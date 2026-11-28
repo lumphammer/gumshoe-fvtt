@@ -3,7 +3,9 @@ import { memo } from "react";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import type { WeaponItem } from "../../module/items/weapon";
 import { absoluteCover } from "../absoluteCover";
+import { InputGrid } from "../inputs/InputGrid";
 import { RichTextEditor } from "../inputs/RichTextEditor";
+import { WeaponAmmoField } from "./WeaponAmmoField";
 import { WeaponAttackPanel } from "./WeaponAttackPanel";
 import { css } from "../../styled-system/css";
 
@@ -28,7 +30,14 @@ export const WeaponMain = memo(function WeaponMain({
     >
       {/* only a character's weapons can attack (an item keeps its parent
           for life, so this can be read live) */}
-      {item.isOwned && <WeaponAttackPanel weapon={item} />}
+      {item.isOwned ? (
+        <WeaponAttackPanel weapon={item} />
+      ) : (
+        // but it can still be loaded
+        <InputGrid>
+          <WeaponAmmoField weapon={item} />
+        </InputGrid>
+      )}
       <div
         className={css({
           flex: "[1]",
