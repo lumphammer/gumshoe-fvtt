@@ -715,10 +715,20 @@ test("lists: headings and column headers are ruled in line, interactive rows are
   });
   const sheet = await openSheet(page, `Actor.${actorId}`);
 
-  // the ability categories
-  const heading = sheet.locator("h2.inv-section-heading").first();
-  await expect(heading).toHaveCSS("border-bottom-style", "solid");
-  await expect(heading).toHaveCSS("border-bottom-color", colors.controlBorder);
+  // the ability categories: centred, ruled with a line that fades out at
+  // its ends instead of a border
+  const centred = sheet.locator("h2.inv-section-heading").first();
+  await expect(centred).toHaveCSS("border-bottom-style", "none");
+  const rule = await resolve(
+    centred,
+    `oklch(from ${colors.controlBorder} l c h / 100%)`,
+  );
+  await expect(centred).toHaveCSS(
+    "background-image",
+    new RegExp(
+      `linear-gradient\\(90deg, .* ${rule.replace(/[()]/g, "\\$&")} 50%`,
+    ),
+  );
 
   // the weapons table: bold, ruled headers, and a row that's highlighted
   // under the pointer and on keyboard focus
@@ -748,6 +758,12 @@ test("lists: headings and column headers are ruled in line, interactive rows are
   await page.keyboard.press("Shift");
   await knife.focus();
   await expect(knife).toHaveCSS("background-image", washed);
+
+  // the ready weapon's panel: a plain section heading, ruled with a border
+  await sheet.getByRole("switch", { name: "Ready Knife" }).click();
+  const heading = sheet.locator(".inv-section-heading", { hasText: "Knife" });
+  await expect(heading).toHaveCSS("border-bottom-style", "solid");
+  await expect(heading).toHaveCSS("border-bottom-color", colors.controlBorder);
 
   // an equipment row, drawn as cells: its bar is highlighted from them, and
   // its column headers are bold
