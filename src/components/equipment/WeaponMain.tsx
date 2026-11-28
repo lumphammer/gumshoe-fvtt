@@ -26,7 +26,9 @@ export const WeaponMain = memo(function WeaponMain({
         flexDirection: "column",
       })}
     >
-      <WeaponAttackPanel weapon={item} />
+      {/* only a character's weapons can attack (an item keeps its parent
+          for life, so this can be read live) */}
+      {item.isOwned && <WeaponAttackPanel weapon={item} />}
       <div
         className={css({
           flex: "[1]",

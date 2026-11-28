@@ -54,7 +54,10 @@ export const AbilityMainBits = memo(function AbilityMainBits({
     void methods.refreshPool();
   }, [methods]);
 
-  const isCombatAbility = settings.combatAbilities.includes(ability.name);
+  // only a character's ability can be their initiative ability
+  const isCombatAbility =
+    isActiveCharacterActor(itemActor) &&
+    settings.combatAbilities.includes(ability.name);
 
   const itemName = ability.name;
   const isAbilityUsed = initiativeAbility === itemName;

@@ -324,9 +324,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   if (ability === undefined) {
     blockers.push({
       key: "ability",
-      message: weaponActor
-        ? getTranslated("WeaponAbilityNotFound", { AbilityName: abilityName })
-        : getTranslated("WeaponHasNoOwner"),
+      message: getTranslated("WeaponAbilityNotFound", {
+        AbilityName: abilityName,
+      }),
     });
   } else if (weaponActor && isPCActor(weaponActor) && !isAbilityUsed) {
     // a PC fights with their active initiative ability

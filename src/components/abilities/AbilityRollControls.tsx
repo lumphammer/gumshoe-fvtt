@@ -22,7 +22,8 @@ interface AbilityRollControlsProps {
 /**
  * How an ability is tested or spent: Moribund World's test and spend box, a
  * push pool's Push button, or a spend/test box. On the ability's sheet, and in
- * the roll popover on a character sheet's ability rows.
+ * the roll popover on a character sheet's ability rows. Nothing for an ability
+ * that isn't on an actor.
  */
 export const AbilityRollControls = memo(function AbilityRollControls({
   item,
@@ -31,9 +32,13 @@ export const AbilityRollControls = memo(function AbilityRollControls({
 }: AbilityRollControlsProps) {
   const useMwStyleAbilities = useSettings((s) => s.useMwStyleAbilities);
 
-  return item.isOwned &&
-    useMwStyleAbilities &&
-    isGeneralAbilitySnapshot(ability) ? (
+  // only a character's abilities can be tested or spent (an item keeps its
+  // parent for life, so this can be read live)
+  if (!item.isOwned) {
+    return null;
+  }
+
+  return useMwStyleAbilities && isGeneralAbilitySnapshot(ability) ? (
     <AbilityTestMW item={item} pool={ability.system.pool} onDone={onDone} />
   ) : isPushOrQuickShock(ability) ? (
     <PushPoolButton item={item} onDone={onDone} />
