@@ -4,14 +4,20 @@
 
 ## Unreleased
 
-Looks & accessibility
+The UX and aesthetics release.
 
+- **New and improved themes (#1534).** Several themes have been tweaked for legibility, and there are three new themes: "Fog" and "Night Fog" are plain, simple themes in light and dark palettes, mainly to demo the new engine. "Cthulhu after midnight" is a moody, 1920s black-marble dark theme.
+- **Overhauled character sheet layout (#1534).** The new layout is cleaner and puts things where they're needed. The PC sheet sidebar is now just for trackers.
+- **Difficulty and resolution for ability tests (#1428).** You can now choose the difficulty before rolling, _or_ "ask the GM", which will prompt the GM to enter it.
+- **Fully reworked flow for performing ability tests from the character sheet (#1580).** instead of hundreds of inline little buttons, now, clicking an ability brings up a little popover with all the test details, including difficulty.
 - **Completely overhauled keyboard and screenreader interaction (#1552).** Tabbing between fields should work correctly now; number inputs, trackets, and tabs work with cursor keys.
+
+### Smaller changes
+
 - **"Detached" sheets look right (#1537).** I'll be real - I didn't even know Foundry had added detached sheets as a core feature. They work the way you'd expect, now.
 - **+/- buttons on number inputs are less "bouncy" (#1565).** The annoying flickering between values is gone.
-- **Overhauled character sheet layout (#1534).** The new layout is cleaner and puts things where they're needed. The PC sheet sidebar is now just for trackers.
 - **New theming engine (#1533).** For those that like to customise their themes! Your old V1 themes will continue to work, but I'll shortly be publishing schemas for the new V2 theme engine, which is far more expressive and powerful.
-- **New and improved themes (#1534).** Several themes have been tweaked for legibility, and there are three new themes: "Fog" and "Night Fog" are plain, simple themes in light and dark palettes, mainly to demo the new engine. "Cthulhu after midnight" is a moody, 1920s black-marble dark theme.
+- **Dialogs now follow Foundry's button order (#1588).** I hate it, but Foundry's standard behaviour is that the primary action is on the left, so INVESTIGATOR is now consistent.
 
 ## 10.131 (2026-11-06)
 
