@@ -25,7 +25,11 @@ export const WeaponSheet = memo(function WeaponSheet() {
   return (
     <ItemSheetFramework>
       <ModeSelect mode={ItemSheetMode.Main}>
-        <WeaponMain item={item} notes={weapon.system.notes} />
+        <WeaponMain
+          item={item}
+          notes={weapon.system.notes}
+          usesAmmo={weapon.system.usesAmmo}
+        />
       </ModeSelect>
       <ModeSelect mode={ItemSheetMode.Config}>
         <WeaponConfig item={item} weapon={weapon} />

@@ -16,13 +16,27 @@ interface SituationalModifierBadgeProps {
   size?: "sm" | "md";
 }
 
-/** A situational modifier, as a badge that toggles it. Active is pressed. */
+/**
+ * A situational modifier, as a badge that toggles it. Active is pressed. Just
+ * the modifier for an ability that isn't on an actor, which can't be rolled.
+ */
 export const SituationalModifierBadge = memo(function SituationalModifierBadge({
   situationalModifier: { situation, modifier, id },
   isActive,
   ability,
   size,
 }: SituationalModifierBadgeProps) {
+  const className = cx(badge({ size }), css({ marginInline: "0.25em" }));
+  const label = (
+    <>
+      {situation}: {modifier >= 0 && "+"}
+      {modifier}
+    </>
+  );
+  // an item keeps its parent for life, so this can be read live
+  if (!ability.isOwned) {
+    return <span className={className}>{label}</span>;
+  }
   const toggle = () => {
     ability.system.toggleSituationalModifier(id);
   };
@@ -31,10 +45,9 @@ export const SituationalModifierBadge = memo(function SituationalModifierBadge({
       {...clickable(toggle)}
       aria-pressed={isActive}
       data-interactive
-      className={cx(badge({ size }), css({ marginInline: "0.25em" }))}
+      className={className}
     >
-      {situation}: {modifier >= 0 && "+"}
-      {modifier}
+      {label}
       {/* aria-pressed says it already */}
       <span
         aria-hidden="true"
