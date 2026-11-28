@@ -445,7 +445,6 @@
   "investigator.WeaponHasNoRanges": "This weapon has no range bands. Turn some on in its settings.",
   "investigator.WeaponAbilityNotActiveForInitiative": "{AbilityName} isn’t this character’s active initiative ability.",
   "investigator.WeaponAbilityNotFound": "This character has no \"{AbilityName}\" ability to attack with.",
-  "investigator.WeaponHasNoOwner": "Only a character's weapons can attack.",
   "investigator.Jammed": "Jammed",
   "investigator.JammedNotice": "Two 1s in a row: the weapon has jammed.",
   "investigator.ShotDryNotice": "The weapon is empty and must be reloaded. Two targets get an extra Lethality die each, or one target gets two.",

@@ -32,6 +32,7 @@ import {
 import { hasAmmoFor } from "./consumeWeaponAmmo";
 import { Callout } from "../Callout";
 import { Panel } from "../Panel";
+import { WeaponAmmoField } from "./WeaponAmmoField";
 import { css, cx } from "../../styled-system/css";
 
 const defaultSpendOptions = Array.from({ length: 8 })
@@ -119,7 +120,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     return { name: snapshot.name, system };
   });
   const system = weapon.system;
-  const { clearJam, setAmmo, reload } = useSystemMethods(item);
+  const { clearJam } = useSystemMethods(item);
   const settings = useSettings((s) => ({
     useExtendedRange: s.useExtendedRange,
     useDamageApplication: s.useDamageApplication,
@@ -324,9 +325,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   if (ability === undefined) {
     blockers.push({
       key: "ability",
-      message: weaponActor
-        ? getTranslated("WeaponAbilityNotFound", { AbilityName: abilityName })
-        : getTranslated("WeaponHasNoOwner"),
+      message: getTranslated("WeaponAbilityNotFound", {
+        AbilityName: abilityName,
+      }),
     });
   } else if (weaponActor && isPCActor(weaponActor) && !isAbilityUsed) {
     // a PC fights with their active initiative ability
@@ -545,37 +546,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
           <AsyncNumberInput onChange={setBonusPool} value={bonusPool} />
         </GridField>
 
-        {system.usesAmmo && (
-          <GridField
-            label={`${getTranslated("Ammo")}/${system.ammo.max}:`}
-            noTranslate
-          >
-            <div
-              className={css({
-                display: "flex",
-                flexDirection: "row",
-              })}
-            >
-              <AsyncNumberInput
-                className={css({ flex: "[1]" })}
-                min={0}
-                max={system.ammo.max}
-                value={system.ammo.value}
-                onChange={setAmmo}
-              />
-              <Button
-                className={css({
-                  flexBasis: "min-content",
-                  flex: "[0]",
-                  lineHeight: "inherit",
-                })}
-                onClick={reload}
-              >
-                <Translate>Reload</Translate>
-              </Button>
-            </div>
-          </GridField>
-        )}
+        <WeaponAmmoField weapon={item} />
       </InputGrid>
     </>
   );
