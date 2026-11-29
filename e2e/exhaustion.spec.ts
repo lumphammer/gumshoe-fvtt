@@ -122,3 +122,20 @@ test("the 24h refresh gives an Exhausted character half their General points bac
   }, actorId);
   await expect.poll(() => getPool(page, actorId, "Athletics")).toBe(6);
 });
+
+test("an Exhausted character's own ability refresh gives half back, and leaves them Exhausted", async ({
+  page,
+}) => {
+  await setSettings(page, { useExhaustion: true });
+  const actorId = await createActor(page, { name: "Haven", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", { rating: 6, pool: 1 });
+  await setExhausted(page, actorId, true);
+
+  await page.evaluate(async (actorId) => {
+    const system = game.actors.get(actorId)!.items.getName("Athletics")!
+      .system as unknown as { refreshPool: () => Promise<void> };
+    await system.refreshPool();
+  }, actorId);
+  await expect.poll(() => getPool(page, actorId, "Athletics")).toBe(4);
+  expect(await isExhausted(page, actorId)).toBe(true);
+});

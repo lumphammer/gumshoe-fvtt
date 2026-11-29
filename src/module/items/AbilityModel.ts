@@ -421,7 +421,10 @@ export abstract class AbilityModel<
 
   /**
    * reset the pool to the rating (short by any refresh penalty, e.g. when
-   * Adapted to Helplessness)
+   * Adapted to Helplessness). An Exhausted owner's General abilities only get
+   * half their spent points back, as in the 24h refresh, e.g. when refreshing
+   * a few in a safe haven (Trail of Cthulhu 2e, PG pp. 101, 115); this doesn't
+   * clear Exhausted.
    */
   async refreshPool(): Promise<void> {
     await this.parent.update({
@@ -431,6 +434,9 @@ export abstract class AbilityModel<
           rating: this.getRefreshTarget(),
           refreshPenalty:
             this.getPCSystem()?.getAdaptationEffects().refreshPenalty ?? 0,
+          halved:
+            this.parent.type === constants.generalAbility &&
+            isExhausted(this.parent.actor),
         }),
       },
     });
