@@ -49,8 +49,10 @@ export function createViteUserConfig({
     "__BASE__",
     `/${packageType}s/${foundryPackageId}/`,
   );
-  const preambleHtml =
-    '\n<script type="module">\n' + customizedPreambleCode + "\n</script>\n";
+  // without the react plugin, nothing serves the `@react-refresh` it imports
+  const preambleHtml = includeReact
+    ? '\n<script type="module">\n' + customizedPreambleCode + "\n</script>\n"
+    : "";
   const headTag = "<head>";
   let foundryUrl = "http://localhost:30000";
   const rootDir = path.dirname(fileURLToPath(importMetaUrl));
