@@ -54,6 +54,8 @@ import {
   isBondBroken,
   isBondRebuildable,
 } from "../bonds/rules";
+import { isExhausted } from "../exhaustion/isExhausted";
+import { exhaustedStatusId } from "../exhaustion/rules";
 import type { BondItem } from "../items/bond";
 import { isBondItem } from "../items/bond";
 import type { CardItem } from "../items/card";
@@ -330,8 +332,14 @@ export class PCModel extends ActiveCharacterModel<
 
   // if we end up with even more types of refresh it may be worth factoring out
   // the actual refresh code but until then - rule of three
+  /**
+   * An Exhausted character's General pools only get half their spent points
+   * back, and the refresh (standing in for a night's sleep) then clears
+   * Exhausted (Trail of Cthulhu 2e, PG p. 101)
+   */
   refresh24h = async (): Promise<void> => {
     const { refreshPenalty } = this.getAdaptationEffects();
+    const exhausted = isExhausted(this.parent);
     const updates = Array.from(this.parent.items).flatMap((item) => {
       if (!isAbilityItem(item) || !item.system.refreshesDaily) {
         return [];
@@ -340,6 +348,7 @@ export class PCModel extends ActiveCharacterModel<
         pool: item.system.pool,
         rating: item.system.getRefreshTarget(),
         refreshPenalty,
+        halved: exhausted && isGeneralAbilityItem(item),
       });
       return pool === item.system.pool
         ? []
@@ -351,6 +360,11 @@ export class PCModel extends ActiveCharacterModel<
       );
     }
     await this.parent.updateEmbeddedDocuments("Item", updates);
+    if (exhausted) {
+      await this.parent.toggleStatusEffect(exhaustedStatusId, {
+        active: false,
+      });
+    }
   };
 
   confirmNuke = async (): Promise<void> => {

@@ -85,6 +85,40 @@ describe("getRefreshedPool", () => {
   );
 });
 
+describe("getRefreshedPool, halved (Exhausted)", () => {
+  it.each([
+    // [pool, rating, after]
+    [0, 4, 2],
+    // 5 spent gives 3 back
+    [1, 6, 4],
+    [3, 4, 4],
+    [4, 4, 4],
+    // pools above the rating still come down to it
+    [6, 4, 4],
+    [-2, 8, 3],
+  ])("%i of %i refreshes to %i", (pool, rating, expected) => {
+    expect(
+      getRefreshedPool({ pool, rating, refreshPenalty: 0, halved: true }),
+    ).toBe(expected);
+  });
+
+  it.each([
+    // halved first, then the penalty comes off what's left
+    [1, 6, 3],
+    [0, 4, 1],
+    // half of 1 rounds up to 1, then the penalty takes it
+    [3, 4, 3],
+    [-2, 8, 2],
+  ])(
+    "with a penalty of 1, %i of %i refreshes to %i",
+    (pool, rating, expected) => {
+      expect(
+        getRefreshedPool({ pool, rating, refreshPenalty: 1, halved: true }),
+      ).toBe(expected);
+    },
+  );
+});
+
 describe("getAdaptationEffects", () => {
   const type = (extra: Partial<TraumaType>): TraumaType => ({
     id: "x",

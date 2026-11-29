@@ -6,6 +6,7 @@
 
 import type { TraumaType } from "@lumphammer/investigator-fvtt-types";
 
+import { getExhaustedRefreshGain } from "../exhaustion/rules";
 import { maxBondPoints } from "./rules";
 
 /** Boxes on the sheet: the last one ticked means adapted */
@@ -83,18 +84,27 @@ export function getCappedRating(rating: number, cap: number | null): number {
  * (e.g. 1 when Adapted to Helplessness) gains that many points fewer, so a
  * pool already within the penalty of its rating gains nothing; a pool above
  * the rating comes down to it either way.
+ *
+ * A halved refresh (an Exhausted character's General pools, Trail of Cthulhu
+ * 2e, PG p. 101) gains half the points spent, rounded up. With both, the
+ * halving comes first, and the penalty comes off what's left: the penalty is
+ * "that many fewer" than the refresh would otherwise give.
  */
 export function getRefreshedPool({
   pool,
   rating,
   refreshPenalty,
+  halved = false,
 }: {
   pool: number;
   rating: number;
   refreshPenalty: number;
+  halved?: boolean;
 }): number {
-  if (refreshPenalty <= 0 || pool >= rating) {
+  if (pool >= rating) {
     return rating;
   }
-  return Math.max(pool, rating - refreshPenalty);
+  const spent = rating - pool;
+  const gain = halved ? getExhaustedRefreshGain(spent) : spent;
+  return pool + Math.max(0, gain - Math.max(0, refreshPenalty));
 }
