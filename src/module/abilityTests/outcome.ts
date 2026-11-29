@@ -3,6 +3,7 @@
 
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse, shakenDifficultyPenalty } from "../stability/states";
+import { exhaustedDifficultyPenalty } from "../exhaustion/rules";
 
 /** The usual Difficulty of a test */
 export const standardDifficulty = 4;
@@ -60,14 +61,69 @@ export function isSuccessfulOutcome(outcome: TestOutcome): boolean {
  * Something which changes a test's Difficulty, recorded with its reason so the
  * card can say where the number came from.
  */
-export type DifficultyModifier = {
-  /** a Stability state: Shaken or worse (Fall of DELTA GREEN, p. 113) */
-  kind: "stabilityState";
-  state: StabilityState;
+export type DifficultyModifier =
+  | {
+      /** a Stability state: Shaken or worse (Fall of DELTA GREEN, p. 113) */
+      kind: "stabilityState";
+      state: StabilityState;
+      amount: number;
+    }
+  | {
+      /** Exhausted (Trail of Cthulhu 2e, PG p. 101) */
+      kind: "exhausted";
+      amount: number;
+    };
+
+export type DifficultyModifierKind = DifficultyModifier["kind"];
+
+export const difficultyModifierKinds = [
+  "stabilityState",
+  "exhausted",
+] as const satisfies readonly DifficultyModifierKind[];
+
+/**
+ * A modifier as a message stores it: every kind has a `state`, null for those
+ * which aren't about a Stability state
+ */
+export type StoredDifficultyModifier = {
+  kind: DifficultyModifierKind;
+  state: StabilityState | null;
   amount: number;
 };
 
-export const difficultyModifierKinds = ["stabilityState"] as const;
+export function toStoredDifficultyModifier(
+  modifier: DifficultyModifier,
+): StoredDifficultyModifier {
+  return modifier.kind === "stabilityState"
+    ? modifier
+    : { ...modifier, state: null };
+}
+
+/**
+ * A stored modifier as a `DifficultyModifier`, or null if it doesn't make
+ * sense (a Stability state modifier without a state)
+ */
+export function fromStoredDifficultyModifier({
+  kind,
+  state,
+  amount,
+}: StoredDifficultyModifier): DifficultyModifier | null {
+  if (kind === "exhausted") return { kind, amount };
+  return state === null ? null : { kind, state, amount };
+}
+
+/**
+ * Stored modifiers as `DifficultyModifier`s, leaving out any which don't make
+ * sense
+ */
+export function fromStoredDifficultyModifiers(
+  stored: readonly StoredDifficultyModifier[],
+): DifficultyModifier[] {
+  return stored.flatMap((modifier) => {
+    const parsed = fromStoredDifficultyModifier(modifier);
+    return parsed === null ? [] : [parsed];
+  });
+}
 
 export function getTestDifficulty(
   base: number,
@@ -78,13 +134,26 @@ export function getTestDifficulty(
 
 /**
  * What changes the Difficulty of a test with a General ability, given the
- * tester's Stability state (null if they don't have one): +1 while Shaken or
- * worse (Fall of DELTA GREEN, p. 113)
+ * tester's Stability state (null if they don't have one) and whether they're
+ * Exhausted: +1 while Shaken or worse (Fall of DELTA GREEN, p. 113), and +1
+ * while Exhausted (Trail of Cthulhu 2e, PG p. 101)
  */
 export function getGeneralTestDifficultyModifiers(
   state: StabilityState | null,
+  exhausted = false,
 ): DifficultyModifier[] {
-  return state !== null && isShakenOrWorse(state)
-    ? [{ kind: "stabilityState", state, amount: shakenDifficultyPenalty }]
-    : [];
+  return [
+    ...(state !== null && isShakenOrWorse(state)
+      ? [
+          {
+            kind: "stabilityState" as const,
+            state,
+            amount: shakenDifficultyPenalty,
+          },
+        ]
+      : []),
+    ...(exhausted
+      ? [{ kind: "exhausted" as const, amount: exhaustedDifficultyPenalty }]
+      : []),
+  ];
 }

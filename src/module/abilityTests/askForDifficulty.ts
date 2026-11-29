@@ -3,10 +3,14 @@
 import { getTranslated } from "../../functions/getTranslated";
 import { DialogV2 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
-import { getStabilityStateName } from "../stability/settings";
+import { getDifficultyModifierName } from "./difficultyModifierName";
 import type { AbilityTestMessage } from "./AbilityTestMessageModel";
 import { editAbilityTest } from "./editAbilityTest";
-import { difficultyChoices, standardDifficulty } from "./outcome";
+import {
+  difficultyChoices,
+  fromStoredDifficultyModifiers,
+  standardDifficulty,
+} from "./outcome";
 
 /** one prompt per request */
 const openDialogs = new Map<string, DialogV2>();
@@ -44,12 +48,12 @@ function buildContent(message: AbilityTestMessage): string {
   wrapper.append(
     element("p", `${getTranslated("Spent")}: ${spends.join(", ")}`),
   );
-  for (const modifier of difficultyModifiers) {
+  for (const modifier of fromStoredDifficultyModifiers(difficultyModifiers)) {
     wrapper.append(
       element(
         "p",
         getTranslated("StateDifficultyReminder", {
-          State: getStabilityStateName(modifier.state),
+          State: getDifficultyModifierName(modifier),
           Penalty: String(modifier.amount),
         }),
       ),

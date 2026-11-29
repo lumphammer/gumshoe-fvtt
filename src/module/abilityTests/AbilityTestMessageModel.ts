@@ -63,7 +63,10 @@ export const abilityTestMessageSchema = {
     }),
     { nullable: false, required: true, initial: () => [] },
   ),
-  /** What changed the Difficulty when the test was made (e.g. Shaken) */
+  /**
+   * What changed the Difficulty when the test was made (e.g. Shaken, or
+   * Exhausted). Read through `fromStoredDifficultyModifier`.
+   */
   difficultyModifiers: new ArrayField(
     new SchemaField({
       kind: new StringField({
@@ -71,9 +74,11 @@ export const abilityTestMessageSchema = {
         required: true,
         choices: difficultyModifierKinds,
       }),
+      /** the Stability state, for that kind; null for the others */
       state: new StringField({
-        nullable: false,
+        nullable: true,
         required: true,
+        initial: null,
         choices: stabilityStates,
       }),
       amount: new NumberField({ nullable: false, required: true }),

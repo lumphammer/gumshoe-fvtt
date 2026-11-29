@@ -31,7 +31,10 @@ import type { MWDifficulty } from "../types";
 import { createCardRootTracker } from "./createCardRootTracker";
 import { isAttackMessage } from "../module/attacks/attackTargets";
 import { isAbilityTestMessage } from "../module/abilityTests/AbilityTestMessageModel";
-import { getGeneralTestDifficultyModifiers } from "../module/abilityTests/outcome";
+import {
+  fromStoredDifficultyModifiers,
+  getGeneralTestDifficultyModifiers,
+} from "../module/abilityTests/outcome";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -130,7 +133,9 @@ export const installAbilityCardChatWrangler = () => {
               status={status}
               spend={spend}
               bondSpends={bondSpends}
-              difficultyModifiers={difficultyModifiers}
+              difficultyModifiers={fromStoredDifficultyModifiers(
+                difficultyModifiers,
+              )}
               difficulty={difficulty}
               isGM={game.user.isGM}
               isRequester={chatMessage.author?.id === game.user.id}

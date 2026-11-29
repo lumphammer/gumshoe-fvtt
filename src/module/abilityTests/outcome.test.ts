@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   difficultyChoices,
+  fromStoredDifficultyModifier,
+  fromStoredDifficultyModifiers,
   getGeneralTestDifficultyModifiers,
   getTestDifficulty,
   getTestOutcome,
   isSuccessfulOutcome,
+  toStoredDifficultyModifier,
 } from "./outcome";
 
 describe("getTestOutcome", () => {
@@ -60,6 +63,50 @@ describe("getGeneralTestDifficultyModifiers", () => {
     expect(getGeneralTestDifficultyModifiers(state)).toEqual([
       { kind: "stabilityState", state, amount: 1 },
     ]);
+  });
+  it("+1 when Exhausted", () => {
+    expect(getGeneralTestDifficultyModifiers(null, true)).toEqual([
+      { kind: "exhausted", amount: 1 },
+    ]);
+    expect(getGeneralTestDifficultyModifiers("steady", true)).toEqual([
+      { kind: "exhausted", amount: 1 },
+    ]);
+  });
+  it("+2 when Shaken and Exhausted, with both reasons", () => {
+    const modifiers = getGeneralTestDifficultyModifiers("shaken", true);
+    expect(modifiers).toEqual([
+      { kind: "stabilityState", state: "shaken", amount: 1 },
+      { kind: "exhausted", amount: 1 },
+    ]);
+    expect(getTestDifficulty(4, modifiers)).toBe(6);
+  });
+});
+
+describe("stored difficulty modifiers", () => {
+  it("store an Exhausted modifier with no state, and read it back", () => {
+    const stored = toStoredDifficultyModifier({ kind: "exhausted", amount: 1 });
+    expect(stored).toEqual({ kind: "exhausted", state: null, amount: 1 });
+    expect(fromStoredDifficultyModifier(stored)).toEqual({
+      kind: "exhausted",
+      amount: 1,
+    });
+  });
+  it("store a Stability state modifier as it is", () => {
+    const modifier = {
+      kind: "stabilityState",
+      state: "shaken",
+      amount: 1,
+    } as const;
+    expect(toStoredDifficultyModifier(modifier)).toEqual(modifier);
+    expect(fromStoredDifficultyModifier(modifier)).toEqual(modifier);
+  });
+  it("leave out a Stability state modifier without a state", () => {
+    expect(
+      fromStoredDifficultyModifiers([
+        { kind: "stabilityState", state: null, amount: 1 },
+        { kind: "exhausted", state: null, amount: 1 },
+      ]),
+    ).toEqual([{ kind: "exhausted", amount: 1 }]);
   });
 });
 

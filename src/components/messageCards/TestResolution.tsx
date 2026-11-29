@@ -4,7 +4,7 @@ import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 
 import { useSettings } from "../../hooks/useSettings";
-import { useStabilityStateName } from "../../hooks/useStabilityStateName";
+import { getDifficultyModifierName } from "../../module/abilityTests/difficultyModifierName";
 import type { AbilityTestEdit } from "../../module/abilityTests/abilityTestEdits";
 import { editAbilityTest } from "../../module/abilityTests/editAbilityTest";
 import type {
@@ -34,12 +34,16 @@ const noDifficulty = "none";
 
 const signed = (amount: number) => (amount < 0 ? `${amount}` : `+${amount}`);
 
+/** what a modifier's called, following the Stability states being renamed */
+const useModifierName = (modifier: DifficultyModifier): string =>
+  useSettings((s) => getDifficultyModifierName(modifier, s));
+
 const ModifierLabel = ({ modifier }: { modifier: DifficultyModifier }) => {
-  const stateName = useStabilityStateName(modifier.state);
+  const name = useModifierName(modifier);
   return (
     <span data-testid="difficulty-modifier">
       {" "}
-      {stateName} {signed(modifier.amount)}
+      {name} {signed(modifier.amount)}
     </span>
   );
 };
@@ -53,12 +57,10 @@ export const DifficultyReminder = ({
 }: {
   modifier: DifficultyModifier;
 }) => {
-  const stateName = useStabilityStateName(modifier.state);
+  const name = useModifierName(modifier);
   return (
     <div data-testid="shaken-reminder">
-      <Translate
-        values={{ State: stateName, Penalty: String(modifier.amount) }}
-      >
+      <Translate values={{ State: name, Penalty: String(modifier.amount) }}>
         StateDifficultyReminder
       </Translate>
     </div>
