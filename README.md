@@ -1,8 +1,8 @@
+![GUMSHOE logo](./assets/cover.webp)
+
 # GUMSHOE for Foundry VTT
 
 The Official GUMSHOE system for Foundry VTT. Ships with easy-to-use presets for several settings, and can be customized to work with any other GUMSHOE game.
-
-![GUMSHOE logo](./assets/cover.webp)
 
 Includes fifteen (as of writing) character sheet themes:
 
