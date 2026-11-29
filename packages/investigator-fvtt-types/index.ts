@@ -468,6 +468,15 @@ export interface PresetV1 {
    */
   defaultTestDifficulty?: number | null;
   /**
+   * Use the optional Exhausted condition (Trail of Cthulhu 2e, PG p. 101)?
+   * While a character has the Exhausted status, their General tests are at +1
+   * Difficulty, their opponents' Hit Thresholds are +1, and a 24h refresh
+   * gives back only half the points spent from their General pools (rounded
+   * up), then clears it. General abilities can be set to exhaust their owner
+   * when their pool reaches 0. Defaults to off.
+   */
+  useExhaustion?: boolean;
+  /**
    * What string to use when a PC's occupation is empty
    * Defaults to "Investigator"
    */

@@ -134,6 +134,11 @@ export const settings = {
     name: "Use Boost",
     default: defaultSettings.useBoost,
   }),
+  useExhaustion: createSettingBoolean({
+    key: "useExhaustion",
+    name: "Use the Exhausted condition?",
+    default: defaultSettings.useExhaustion,
+  }),
   hideTestDifficulty: createSettingBoolean({
     key: "hideTestDifficulty",
     name: "Hide test Difficulty",

@@ -31,6 +31,7 @@ export const defaultSettings: Required<PresetV1> = {
   useBoost: false,
   hideTestDifficulty: false,
   defaultTestDifficulty: null,
+  useExhaustion: false,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,
