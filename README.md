@@ -1,4 +1,4 @@
-# GUMSHOE for Foundry VTT (aka INVESTIGATOR)
+# GUMSHOE for Foundry VTT
 
 The Official GUMSHOE system for Foundry VTT. Ships with easy-to-use presets for several settings, and can be customized to work with any other GUMSHOE game.
 
@@ -188,6 +188,10 @@ You can directly open any ability on any character from the tracker by clicking 
 Totals adjust in real-time as you edit abilities.
 
 You can create multiple "party" actors if you want to track different groups of PCs as needed for your campaign.
+
+## Codename: INVESTIGATOR
+
+"INVESTIGATOR" is the codename for this software project, to avoid ambiguity about whether we're talking about GUMSHOE (the TTRPG system designed by Robin D. Laws) or GUMSHOE (this software.) I use both interchangeably, but I stick to "INVESTIGATOR" or "investigator" in the code.
 
 ## Bug reports and contact
 
