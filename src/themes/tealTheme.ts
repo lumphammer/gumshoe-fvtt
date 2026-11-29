@@ -32,7 +32,7 @@ export const tealTheme = defineThemeV2({
   },
   fonts: {
     baseSize: "16px",
-    body: { family: "'Averia Libre', sans-serif" },
+    body: { family: "'Averia Serif Libre', sans-serif" },
     display: { family: "'Federo', serif", caps: "small-caps" },
   },
   catalogue: {
