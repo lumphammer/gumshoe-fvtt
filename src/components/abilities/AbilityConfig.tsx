@@ -50,6 +50,7 @@ export const AbilityConfig = memo(function AbilityConfig({
   const settings = useSettings((s) => ({
     useNpcCombatBonuses: s.useNpcCombatBonuses,
     useMwStyleAbilities: s.useMwStyleAbilities,
+    useExhaustion: s.useExhaustion,
     categories: isGeneral
       ? s.generalAbilityCategories
       : s.investigativeAbilityCategories,
@@ -248,6 +249,14 @@ export const AbilityConfig = memo(function AbilityConfig({
           <Toggle
             checked={ability.system.isPushPool}
             onChange={generalMethods.setIsPushPool}
+          />
+        </GridField>
+      )}
+      {settings.useExhaustion && isGeneralAbilitySnapshot(ability) && (
+        <GridField label="Exhausts its owner at 0?">
+          <Toggle
+            checked={ability.system.exhaustsAtZero}
+            onChange={generalMethods.setExhaustsAtZero}
           />
         </GridField>
       )}

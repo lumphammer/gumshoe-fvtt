@@ -39,6 +39,7 @@ import { installShowThemeFarmHack } from "./startup/installShowThemeFarmHack";
 import { installSocketActionHandler } from "./startup/installSocketActionHandler";
 import { installTurnPassingHandler } from "./startup/installTurnPassingHandler";
 import { installStabilityStatusHandler } from "./startup/installStabilityStatusHandler";
+import { installExhaustionHandler } from "./startup/installExhaustionHandler";
 import { installSanityCapHandler } from "./startup/installSanityCapHandler";
 import { installWoundStatusHandler } from "./startup/installWoundStatusHandler";
 import { loadCustomThemes } from "./startup/loadCustomThemes";
@@ -106,6 +107,7 @@ installActorCombatAbilityHandler();
 installNextTurnHandler();
 installWoundStatusHandler();
 installStabilityStatusHandler();
+installExhaustionHandler();
 installSanityCapHandler();
 
 /**
