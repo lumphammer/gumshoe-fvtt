@@ -25,7 +25,8 @@ import type { ThemeV2 } from "./themeV2.js";
  */
 export type CSSProperties = CSS.PropertiesFallback<number | string>;
 export type CSSPropertiesWithMultiValues = {
-  [K in keyof CSSProperties]: CSSProperties[K] | ReadonlyArray<Extract<CSSProperties[K], string>>;
+  [K in keyof CSSProperties]:
+    CSSProperties[K] | ReadonlyArray<Extract<CSSProperties[K], string>>;
 };
 export type CSSPseudos = { [K in CSS.Pseudos]?: CSSObject };
 // oxlint-disable-next-line no-empty-object-type -- an interface, not a type alias, so the type can refer to itself (as in Emotion)
@@ -53,7 +54,8 @@ export type CSSInterpolation = InterpolationPrimitive | ArrayCSSInterpolation;
 export interface CSSOthersObject {
   [propertiesName: string]: CSSInterpolation;
 }
-export interface CSSObject extends CSSPropertiesWithMultiValues, CSSPseudos, CSSOthersObject {}
+export interface CSSObject
+  extends CSSPropertiesWithMultiValues, CSSPseudos, CSSOthersObject {}
 
 /**
  * Emotion's serialised styles (from its `css` tag), which a theme's `global`
@@ -683,7 +685,7 @@ interface InvestigatorConfig {
    * Call it in response to something the GM does, not during startup: in a
    * new world, INVESTIGATOR writes its default preset's values during `ready`.
    *
-   * Optional because INVESTIGATOR versions before 10.132 don't have it: check
+   * Optional because INVESTIGATOR versions before 10.133 don't have it: check
    * for it before calling.
    */
   applyPreset?: (id: string) => Promise<void>;

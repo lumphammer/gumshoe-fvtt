@@ -100,7 +100,7 @@ It returns a promise, which rejects without changing anything if no preset is in
 
 Call `applyPreset` in response to something the GM does (a button, a dialog), not while the world is starting up: in a new world, INVESTIGATOR writes its own default preset's values during `ready`, and could overwrite yours.
 
-`applyPreset` was released as part of INVESTIGATOR 10.132, so it won't be present under older versions. For that reason, it's optional in `InvestigatorConfig`: check for it, and fall back on something else if it's
+`applyPreset` was released as part of INVESTIGATOR 10.133, so it won't be present under older versions. For that reason, it's optional in `InvestigatorConfig`: check for it, and fall back on something else if it's
 missing.
 
 ```ts
@@ -120,12 +120,12 @@ The package also has JSON schemas (draft-07) for the formats people write by
 hand, generated from these types, so an editor can check a file and complete
 its names:
 
-| File | Schema |
-| --- | --- |
-| A theme, V1 or V2 (by its `schemaVersion`) | `theme.schema.json` |
-| A V2 theme | `theme-v2.schema.json` |
-| A V1 theme | `theme-v1.schema.json` |
-| A preset (`PresetV1`) | `preset-v1.schema.json` |
+| File                                                                              | Schema                           |
+| --------------------------------------------------------------------------------- | -------------------------------- |
+| A theme, V1 or V2 (by its `schemaVersion`)                                        | `theme.schema.json`              |
+| A V2 theme                                                                        | `theme-v2.schema.json`           |
+| A V1 theme                                                                        | `theme-v1.schema.json`           |
+| A preset (`PresetV1`)                                                             | `preset-v1.schema.json`          |
 | A settings export (`SettingsExportV1`), from Import/Export in the system settings | `settings-export-v1.schema.json` |
 
 Each is published at
