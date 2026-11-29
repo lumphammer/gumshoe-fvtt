@@ -57,7 +57,7 @@ const rewrites: [string, RegExp, string][] = [
   ],
   [
     "index.ts",
-    /export interface CSSObject extends [^\n]*\{\}\n/,
+    /export interface CSSObject\s+extends [^{]*\{\}\n/,
     "export interface CSSObject { [key: string]: unknown }\n",
   ],
   [

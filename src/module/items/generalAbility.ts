@@ -30,6 +30,15 @@ export const generalAbilitySchema = {
     required: true,
     initial: false,
   }),
+  /**
+   * when the pool drops to 0 or below, the owner becomes Exhausted (with the
+   * rule on: Trail of Cthulhu 2e, PG p. 101). ToC's Psi does this (PG p. 64).
+   */
+  exhaustsAtZero: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
 };
 
 export class GeneralAbilityModel extends AbilityModel<
@@ -113,6 +122,10 @@ export class GeneralAbilityModel extends AbilityModel<
 
   setGoesFirstInCombat = async (goesFirstInCombat: boolean): Promise<void> => {
     await this.parent.update({ system: { goesFirstInCombat } });
+  };
+
+  setExhaustsAtZero = async (exhaustsAtZero: boolean): Promise<void> => {
+    await this.parent.update({ system: { exhaustsAtZero } });
   };
 }
 

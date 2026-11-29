@@ -27,6 +27,12 @@ export const AbilityOptionsSettings = ({ setters }: { setters: Setters }) => {
             onChange={setters.hideTestDifficulty}
           />
         </SettingsGridField>
+        <SettingsGridField label="Use the Exhausted condition?">
+          <Toggle
+            checked={settings.useExhaustion}
+            onChange={setters.useExhaustion}
+          />
+        </SettingsGridField>
         <SettingsGridField label="Show empty Investigative categories?">
           <Toggle
             checked={settings.showEmptyInvestigativeCategories}

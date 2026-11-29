@@ -5,6 +5,7 @@ import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
 import { findHealthAbility, getHealth } from "../module/attacks/health";
 import { getWoundState, type WoundState } from "../module/attacks/rules";
+import { exhaustedStatusId } from "../module/exhaustion/rules";
 import {
   getWoundStatusTransition,
   type WoundStatusState,
@@ -16,6 +17,8 @@ const statusIconsPath = `systems/${systemId}/assets/icons/status`;
 /**
  * Our own statuses. They're always available, so they can be used by hand
  * even when they aren't applied automatically. Dead is Foundry's own.
+ * Exhausted (Trail of Cthulhu 2e, PG p. 101) isn't a wound state, but sits
+ * with them: see `installExhaustionHandler`.
  */
 const woundStatusEffects = [
   {
@@ -29,6 +32,12 @@ const woundStatusEffects = [
     _id: "investigSerWound",
     name: "investigator.WoundStateSeriouslyWounded",
     img: `${statusIconsPath}/seriously-wounded.svg`,
+  },
+  {
+    id: exhaustedStatusId,
+    _id: "investigExhaustd",
+    name: "investigator.Exhausted",
+    img: `${statusIconsPath}/exhausted.svg`,
   },
 ];
 
@@ -95,8 +104,8 @@ function updateWoundStatus(
 }
 
 /**
- * Register the Hurt and Seriously Wounded statuses, and (if the setting is on)
- * keep them and Dead in step with Health.
+ * Register the Hurt, Seriously Wounded and Exhausted statuses, and (if the
+ * setting is on) keep Hurt, Seriously Wounded and Dead in step with Health.
  *
  * Health usually lives in a general ability, synced to the actor's "health"
  * resource. A change to either ends up changing the ability, so we watch

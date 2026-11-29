@@ -56,6 +56,7 @@ const initialState: State = {
     useBoost: false,
     hideTestDifficulty: false,
     defaultTestDifficulty: 4,
+    useExhaustion: false,
     defaultThemeName: "",
     useMwInjuryStatus: false,
     useMwStyleAbilities: false,

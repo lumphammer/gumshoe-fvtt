@@ -1,7 +1,7 @@
 // Foundry glue for forming DELTA GREEN Bonds after a team crisis (Fall of
 // DELTA GREEN, p. 046). The rules are in `crisis.ts`.
 
-import { doesTestSucceed } from "../abilityTests/outcome";
+import { doesTestSucceed, getTestDifficulty } from "../abilityTests/outcome";
 import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import { getTranslated } from "../../functions/getTranslated";
@@ -125,8 +125,10 @@ export async function teamCrisis(
     return;
   }
 
-  // from the state before anything's spent: +1 while Shaken (p. 113)
-  const difficulty = actor.system.getStabilityTestDifficulty(crisisDifficulty);
+  // from the state before anything's spent: +1 while Shaken (p. 113), and
+  // +1 while Exhausted (Trail of Cthulhu 2e, PG p. 101)
+  const modifiers = actor.system.getTeamCrisisDifficultyModifiers();
+  const difficulty = getTestDifficulty(crisisDifficulty, modifiers);
   const bondTotal = usedBondSpends.reduce((sum, { spend }) => sum + spend, 0);
   const roll = new Roll("1d6 + @stability + @bonds", {
     stability: stabilitySpend,
@@ -147,6 +149,7 @@ export async function teamCrisis(
   const reformed = new Set<BondItem>();
   const record: CrisisRecord = {
     difficulty,
+    modifiers,
     die,
     total,
     succeeded,

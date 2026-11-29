@@ -1,3 +1,5 @@
+import { useSettings } from "../../hooks/useSettings";
+import { getDifficultyModifierName } from "../../module/abilityTests/difficultyModifierName";
 import type { CrisisRecord } from "../../module/bonds/crisis";
 import { isBondBroken } from "../../module/bonds/rules";
 import { nativeStatus } from "../native/nativeStatus";
@@ -9,6 +11,8 @@ type TeamCrisisCardProps = {
   record: CrisisRecord;
   imageUrl: string | null;
 };
+
+const signed = (amount: number) => (amount < 0 ? `${amount}` : `+${amount}`);
 
 const changeText: Record<CrisisRecord["changes"][number]["kind"], string> = {
   new: "New",
@@ -23,6 +27,12 @@ const changeText: Record<CrisisRecord["changes"][number]["kind"], string> = {
  */
 export const TeamCrisisCard = ({ record, imageUrl }: TeamCrisisCardProps) => {
   const spendTotal = record.total - record.die;
+  const modifierNames = useSettings((s) =>
+    record.modifiers.map(
+      (modifier) =>
+        `${getDifficultyModifierName(modifier, s)} ${signed(modifier.amount)}`,
+    ),
+  );
 
   return (
     <div
@@ -64,6 +74,12 @@ export const TeamCrisisCard = ({ record, imageUrl }: TeamCrisisCardProps) => {
           <Translate values={{ Difficulty: String(record.difficulty) }}>
             DifficultyN
           </Translate>
+          {/* what went into it */}
+          {modifierNames.map((name, i) => (
+            <span key={i} data-testid="difficulty-modifier">
+              {` (${name})`}
+            </span>
+          ))}
         </div>
         {record.spends.length > 0 && (
           <div>

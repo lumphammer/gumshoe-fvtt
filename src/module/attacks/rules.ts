@@ -6,6 +6,8 @@
  * modifiers are standard GUMSHOE.
  */
 
+import { exhaustedHitThresholdPenalty } from "../exhaustion/rules";
+
 export const coverValues = ["exposed", "partial", "full"] as const;
 
 export type Cover = (typeof coverValues)[number];
@@ -140,21 +142,25 @@ export function getCoverHitThresholdModifier(cover: Cover): number {
 
 /**
  * The Hit Threshold the attacker actually needs to meet. A Hurt attacker's
- * pain adds +1 to their opponents' Hit Thresholds (p. 094).
+ * pain adds +1 to their opponents' Hit Thresholds (p. 094), and so does
+ * being Exhausted (Trail of Cthulhu 2e, PG p. 101).
  */
 export function getEffectiveHitThreshold({
   baseHitThreshold,
   cover,
   attackerIsHurt,
+  attackerIsExhausted,
 }: {
   baseHitThreshold: number;
   cover: Cover;
   attackerIsHurt: boolean;
+  attackerIsExhausted: boolean;
 }): number {
   return (
     baseHitThreshold +
     getCoverHitThresholdModifier(cover) +
-    (attackerIsHurt ? 1 : 0)
+    (attackerIsHurt ? 1 : 0) +
+    (attackerIsExhausted ? exhaustedHitThresholdPenalty : 0)
   );
 }
 

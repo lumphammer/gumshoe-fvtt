@@ -17,6 +17,7 @@ import {
 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
 import type { AbilityType, MwRefreshGroup, MwType } from "../../types";
+import type { DifficultyModifier } from "../abilityTests/outcome";
 import type { AdaptationEffects } from "../bonds/adaptation";
 import type { DeepReadonly } from "../snapshots/createSnapshotStore";
 import type { PCView } from "./pcDerived";
@@ -32,6 +33,7 @@ import {
   getRebuildSpendAbilitiesIn,
   getReformableBondsIn,
   getStabilityTestDifficultyIn,
+  getTeamCrisisDifficultyModifiersIn,
   getRatingCapIn,
   getRatingCapsIn,
   getSanityCapIn,
@@ -54,6 +56,8 @@ import {
   isBondBroken,
   isBondRebuildable,
 } from "../bonds/rules";
+import { isExhausted } from "../exhaustion/isExhausted";
+import { exhaustedStatusId } from "../exhaustion/rules";
 import type { BondItem } from "../items/bond";
 import { isBondItem } from "../items/bond";
 import type { CardItem } from "../items/card";
@@ -330,8 +334,14 @@ export class PCModel extends ActiveCharacterModel<
 
   // if we end up with even more types of refresh it may be worth factoring out
   // the actual refresh code but until then - rule of three
+  /**
+   * An Exhausted character's General pools only get half their spent points
+   * back, and the refresh (standing in for a night's sleep) then clears
+   * Exhausted (Trail of Cthulhu 2e, PG p. 101)
+   */
   refresh24h = async (): Promise<void> => {
     const { refreshPenalty } = this.getAdaptationEffects();
+    const exhausted = isExhausted(this.parent);
     const updates = Array.from(this.parent.items).flatMap((item) => {
       if (!isAbilityItem(item) || !item.system.refreshesDaily) {
         return [];
@@ -340,6 +350,7 @@ export class PCModel extends ActiveCharacterModel<
         pool: item.system.pool,
         rating: item.system.getRefreshTarget(),
         refreshPenalty,
+        halved: exhausted && isGeneralAbilityItem(item),
       });
       return pool === item.system.pool
         ? []
@@ -351,6 +362,11 @@ export class PCModel extends ActiveCharacterModel<
       );
     }
     await this.parent.updateEmbeddedDocuments("Item", updates);
+    if (exhausted) {
+      await this.parent.toggleStatusEffect(exhaustedStatusId, {
+        active: false,
+      });
+    }
   };
 
   confirmNuke = async (): Promise<void> => {
@@ -406,7 +422,14 @@ export class PCModel extends ActiveCharacterModel<
 
   /** This PC's data, as the functions in `pcDerived.ts` take it */
   private view(): PCView {
-    return { system: this, items: this.parent.items.contents };
+    return {
+      system: this,
+      items: this.parent.items.contents,
+      effects: this.parent.effects.contents.map((effect) => ({
+        statuses: [...effect.statuses],
+        disabled: effect.disabled,
+      })),
+    };
   }
 
   /** Adapted to this trauma type? (Never, if it can't be adapted to.) */
@@ -565,6 +588,14 @@ export class PCModel extends ActiveCharacterModel<
    */
   getStabilityTestDifficulty(base: number): number {
     return getStabilityTestDifficultyIn(this.view(), base);
+  }
+
+  /**
+   * What changes the Difficulty of this Agent's Stability test after a team
+   * crisis: Shaken or worse, and Exhausted
+   */
+  getTeamCrisisDifficultyModifiers(): DifficultyModifier[] {
+    return getTeamCrisisDifficultyModifiersIn(this.view());
   }
 
   /**

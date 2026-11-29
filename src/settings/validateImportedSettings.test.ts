@@ -42,6 +42,7 @@ it("should accept an older export without the damage application settings", () =
     "networkAbility",
     "hideTestDifficulty",
     "defaultTestDifficulty",
+    "useExhaustion",
   ]) {
     expect(validatedResult).not.toHaveProperty(key);
   }
@@ -97,6 +98,14 @@ it("should preserve the Sanity & Stability settings through a round trip", () =>
       },
     ],
   };
+
+  expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
+    exportedSettings,
+  );
+});
+
+it("should preserve the Exhausted condition setting through a round trip", () => {
+  const exportedSettings = { useExhaustion: true };
 
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,

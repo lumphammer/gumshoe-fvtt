@@ -20,7 +20,9 @@ import {
   getBondCap,
   isAdapted,
 } from "../bonds/adaptation";
+import { crisisDifficulty } from "../bonds/crisis";
 import { compareBonds, isBondBroken } from "../bonds/rules";
+import { exhaustedStatusId } from "../exhaustion/rules";
 import { findGeneralAbilityIn } from "../items/findGeneralAbility";
 import type { DifficultyModifier } from "../abilityTests/outcome";
 import {
@@ -74,10 +76,18 @@ export type ItemView = {
   };
 }[Item.SubType];
 
+/** An actor's own effect: enough to tell which statuses it gives */
+export type EffectView = {
+  readonly statuses: readonly string[];
+  readonly disabled?: boolean;
+};
+
 /** A PC, as a snapshot or a live actor */
 export type PCView = {
   readonly system: DeepReadonly<Pick<PCSystemData, "adaptations">>;
   readonly items: readonly ItemView[];
+  /** the actor's own effects (statuses toggled on it live there) */
+  readonly effects?: readonly EffectView[];
 };
 
 const isAbility = (item: ItemView) =>
@@ -148,8 +158,53 @@ export function getGeneralTestDifficultyModifiersIn(
 }
 
 /**
+ * Whether the Agent is Exhausted (Trail of Cthulhu 2e, PG p. 101): the rule
+ * is on, and one of their own effects gives the status
+ */
+export function isExhaustedIn(
+  pc: PCView,
+  s: SettingsView = liveSettings,
+): boolean {
+  return (
+    s.useExhaustion &&
+    (pc.effects ?? []).some(
+      (effect) =>
+        effect.disabled !== true && effect.statuses.includes(exhaustedStatusId),
+    )
+  );
+}
+
+/**
+ * What changes the Difficulty of the Stability test after a team crisis
+ * (Fall of DELTA GREEN, p. 046): +1 while Shaken or worse (p. 113), and +1
+ * while Exhausted, as it's made mid-operation (Trail of Cthulhu 2e, PG
+ * p. 101)
+ */
+export function getTeamCrisisDifficultyModifiersIn(
+  pc: PCView,
+  s: SettingsView = liveSettings,
+): DifficultyModifier[] {
+  return getGeneralTestDifficultyModifiers(
+    getStabilityStateIn(pc, s),
+    isExhaustedIn(pc, s),
+  );
+}
+
+/** The Difficulty of the Stability test after a team crisis */
+export function getTeamCrisisDifficultyIn(
+  pc: PCView,
+  s: SettingsView = liveSettings,
+): number {
+  return getTestDifficulty(
+    crisisDifficulty,
+    getTeamCrisisDifficultyModifiersIn(pc, s),
+  );
+}
+
+/**
  * A Stability test's Difficulty, from its base: +1 while Shaken or worse
- * (Fall of DELTA GREEN, p. 113)
+ * (Fall of DELTA GREEN, p. 113). Exhaustion doesn't count: this is for
+ * rebuilding Bonds, between operations.
  */
 export function getStabilityTestDifficultyIn(
   pc: PCView,
@@ -365,6 +420,7 @@ export function getTraumaTestDifficultyIn(
   return getTraumaDifficulty({
     ...trauma,
     adapted: isAdaptedToIn(pc, trauma.id, s),
+    exhausted: isExhaustedIn(pc, s),
     state: getTraumaState(
       stability.system.pool ?? 0,
       getStabilityThresholds(s),

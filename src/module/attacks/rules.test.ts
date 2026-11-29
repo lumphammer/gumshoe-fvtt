@@ -35,20 +35,27 @@ describe("getWoundState", () => {
 
 describe("getEffectiveHitThreshold", () => {
   it.each([
-    ["exposed", false, 2],
-    ["partial", false, 3],
-    ["full", false, 4],
-    ["full", true, 5],
-    ["exposed", true, 3],
-  ] as const)("cover %s, attacker hurt %s → %i", (cover, hurt, expected) => {
-    expect(
-      getEffectiveHitThreshold({
-        baseHitThreshold: 3,
-        cover,
-        attackerIsHurt: hurt,
-      }),
-    ).toBe(expected);
-  });
+    ["exposed", false, false, 2],
+    ["partial", false, false, 3],
+    ["full", false, false, 4],
+    ["full", true, false, 5],
+    ["exposed", true, false, 3],
+    // Exhausted (Trail of Cthulhu 2e, PG p. 101)
+    ["partial", false, true, 4],
+    ["full", true, true, 6],
+  ] as const)(
+    "cover %s, attacker hurt %s, exhausted %s → %i",
+    (cover, hurt, exhausted, expected) => {
+      expect(
+        getEffectiveHitThreshold({
+          baseHitThreshold: 3,
+          cover,
+          attackerIsHurt: hurt,
+          attackerIsExhausted: exhausted,
+        }),
+      ).toBe(expected);
+    },
+  );
 });
 
 describe("isCriticalHit", () => {

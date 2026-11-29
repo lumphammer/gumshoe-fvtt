@@ -1,5 +1,6 @@
 import {
   getGeneralTestDifficultyModifiers,
+  toStoredDifficultyModifier,
   standardDifficulty,
 } from "../abilityTests/outcome";
 import { assertGame } from "../../functions/isGame";
@@ -23,6 +24,7 @@ import type { PCModel } from "../actors/pc";
 import { getCappedRating, getRefreshedPool } from "../bonds/adaptation";
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse } from "../stability/states";
+import { isExhausted } from "../exhaustion/isExhausted";
 import { refundSpends } from "../abilityTests/refundSpends";
 import { clampBondPoints, getMaxBondSpend } from "../bonds/rules";
 import type { BondItem } from "./bond";
@@ -103,10 +105,14 @@ export abstract class AbilityModel<
       0,
     );
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
-    // GREEN, p. 113)
+    // GREEN, p. 113), and Exhausted, another +1 (Trail of Cthulhu 2e, PG
+    // p. 101)
     const difficultyModifiers =
       this.parent.type === constants.generalAbility
-        ? getGeneralTestDifficultyModifiers(this.getOwnerStabilityState())
+        ? getGeneralTestDifficultyModifiers(
+            this.getOwnerStabilityState(),
+            isExhausted(this.parent.actor),
+          )
         : [];
     const isBoosted = settings.useBoost.get() && this.boost;
     const boost = isBoosted ? 1 : 0;
@@ -153,7 +159,7 @@ export abstract class AbilityModel<
         name: bond.name ?? "",
         spend,
       })),
-      difficultyModifiers,
+      difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
     };
     // the GM's Difficulty, whether asked for or on their own test
     const hidden =
@@ -415,7 +421,10 @@ export abstract class AbilityModel<
 
   /**
    * reset the pool to the rating (short by any refresh penalty, e.g. when
-   * Adapted to Helplessness)
+   * Adapted to Helplessness). An Exhausted owner's General abilities only get
+   * half their spent points back, as in the 24h refresh, e.g. when refreshing
+   * a few in a safe haven (Trail of Cthulhu 2e, PG pp. 101, 115); this doesn't
+   * clear Exhausted.
    */
   async refreshPool(): Promise<void> {
     await this.parent.update({
@@ -425,6 +434,9 @@ export abstract class AbilityModel<
           rating: this.getRefreshTarget(),
           refreshPenalty:
             this.getPCSystem()?.getAdaptationEffects().refreshPenalty ?? 0,
+          halved:
+            this.parent.type === constants.generalAbility &&
+            isExhausted(this.parent.actor),
         }),
       },
     });

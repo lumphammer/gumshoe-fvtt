@@ -226,7 +226,11 @@ describe("getBondAfterLoss", () => {
 
 describe("parseCrisisRecord", () => {
   const record: CrisisRecord = {
-    difficulty: 4,
+    difficulty: 6,
+    modifiers: [
+      { kind: "stabilityState", state: "shaken", amount: 1 },
+      { kind: "exhausted", amount: 1 },
+    ],
     die: 2,
     total: 3,
     succeeded: false,
@@ -240,6 +244,26 @@ describe("parseCrisisRecord", () => {
 
   it("round-trips", () => {
     expect(parseCrisisRecord(serializeCrisisRecord(record))).toEqual(record);
+  });
+
+  it("reads a card from before modifiers were noted as having none", () => {
+    const { modifiers: _, ...older } = record;
+    expect(parseCrisisRecord(JSON.stringify(older))?.modifiers).toEqual([]);
+  });
+
+  it("leaves out modifiers which don't make sense", () => {
+    const text = JSON.stringify({
+      ...record,
+      modifiers: [
+        { kind: "stabilityState", state: "fine", amount: 1 },
+        { kind: "mystery", amount: 1 },
+        { kind: "exhausted" },
+        { kind: "exhausted", amount: 1 },
+      ],
+    });
+    expect(parseCrisisRecord(text)?.modifiers).toEqual([
+      { kind: "exhausted", amount: 1 },
+    ]);
   });
 
   it.each([
