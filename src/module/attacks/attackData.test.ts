@@ -14,6 +14,7 @@ const attack: AttackData = {
   hitTotal: 6,
   hitDie: 6,
   attackerIsHurt: false,
+  attackerIsExhausted: false,
   isGunfire: true,
   burstSize: 3,
   isShotDry: false,

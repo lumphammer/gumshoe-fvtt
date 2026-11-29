@@ -14,6 +14,7 @@ import {
   rollToRecord,
 } from "../../module/attacks/attackTargets";
 import { getHealth } from "../../module/attacks/health";
+import { isExhausted } from "../../module/exhaustion/isExhausted";
 import type { FireMode } from "../../module/attacks/rules";
 import { getFullAutoLethality } from "../../module/attacks/lethality";
 import {
@@ -94,6 +95,7 @@ async function buildAttackData({
     hitTotal: hitRoll.total ?? 0,
     hitDie: hitRoll.dice[0]?.total ?? 0,
     attackerIsHurt: attackerHealth !== null && attackerHealth <= hurtHealth,
+    attackerIsExhausted: isExhausted(weapon.actor),
     isGunfire: weapon.system.isGunfire,
     burstSize: weapon.system.ammoPerBurst,
     isShotDry:

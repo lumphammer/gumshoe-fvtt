@@ -75,6 +75,7 @@ export function resolveAttackTarget(
     baseHitThreshold: info.hitThreshold ?? defaultHitThreshold,
     cover: target.cover,
     attackerIsHurt: attack.attackerIsHurt,
+    attackerIsExhausted: attack.attackerIsExhausted,
   });
   const isHit = attack.hitTotal >= hitThreshold;
   const isBurst = attack.fireMode === "burst";

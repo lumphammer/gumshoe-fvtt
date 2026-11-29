@@ -86,6 +86,15 @@ export const attackDataSchema = {
     required: true,
     initial: false,
   }),
+  /**
+   * snapshot of whether the attacker was Exhausted when they attacked (with
+   * the rule on)
+   */
+  attackerIsExhausted: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
   isGunfire: new BooleanField({
     nullable: false,
     required: true,

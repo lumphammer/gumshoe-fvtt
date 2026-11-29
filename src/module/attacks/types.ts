@@ -43,6 +43,11 @@ export type AttackData = {
   hitDie: number;
   /** snapshot of whether the attacker was Hurt when they attacked */
   attackerIsHurt: boolean;
+  /**
+   * snapshot of whether the attacker was Exhausted when they attacked (with
+   * the rule on)
+   */
+  attackerIsExhausted: boolean;
   isGunfire: boolean;
   /** snapshot of the weapon's ammo per burst: the bullets a burst shares out */
   burstSize: number;

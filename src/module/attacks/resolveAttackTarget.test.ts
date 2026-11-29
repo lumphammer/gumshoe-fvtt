@@ -13,6 +13,7 @@ const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   hitTotal: 4,
   hitDie: 4,
   attackerIsHurt: false,
+  attackerIsExhausted: false,
   isGunfire: true,
   burstSize: 3,
   isShotDry: false,
@@ -86,6 +87,17 @@ describe("resolveAttackTarget", () => {
       human,
       options,
     );
+    expect(result.isHit).toBe(false);
+  });
+
+  it("raises the Hit Threshold when the attacker is Exhausted", () => {
+    const result = resolveAttackTarget(
+      makeAttack({ hitTotal: 3, attackerIsExhausted: true }),
+      makeTarget(),
+      human,
+      options,
+    );
+    expect(result.hitThreshold).toBe(4);
     expect(result.isHit).toBe(false);
   });
 
