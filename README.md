@@ -37,8 +37,8 @@ Includes fifteen (as of writing) character sheet themes:
 - A character sheet which tracks ratings and pools for all your Investigative and General abilities
 - Spend pool points.
 - Roll general ability tests (optionally, prompt the GM for a secret difficulty.)
-- FUll refreshes and 24-hourly refreshes
-- Built-in presets for several games:
+- Full refreshes and 24-hourly refreshes
+- Built-in presets for several games (includes ability names and rules settings, but not any book text - you'll need to own a copy of the rules):
   - Trail of Cthulhu
   - Night's Black Agents
   - Ashen Stars
@@ -86,8 +86,8 @@ If you want extra or house-ruled abilities on top of a built-in list:
    3. Configure the ability as needed.
    4. Repeat until you have all the additional abilities you need.
 
-3. Right-click the folder and Export to Compendium.
-4. Flip over to the Game Settings tab and click **Open GUMSHOE System Settings**.
+3. Right-click the folder and click **Export to Compendium**.
+4. Open the Game Settings tab and click **GUMSHOE System Settings**.
 5. Under **Core**, pick the System Preset that you want.
 6. Under **Abilities**, go to **PC Ability compendiums** and put a tick (check) next to the name of your new "Extra abilities" compendium, as well as the built-in one.
 
@@ -155,18 +155,18 @@ Using Investigative abilities doesn't require any active effort - you just tell 
 
 1. Click the ability on your character sheet. A small popup opens.
 2. Choose the number of points to spend.
-3. Click **Spend**.
+3. Click **Spend** or (**Simple Spend** for General abilities).
 
 ### Making a General ability test
 
 1. Click the ability on your character sheet. A small popup opens.
 2. Choose the difficulty to roll against, or "Ask the GM".
 3. Choose the number of points to spend.
-4. Click **Spend**.
+4. Click **Test**.
 
 If you chose the difficulty yourself, the roll happens now and is shown in Foundry's chat log.
 
-If you chose to "Ask the GM", they will be prompted to give a difficulty in secret, and _then_ the roll happens.
+If you chose to "Ask the GM", they will be prompted to give a difficulty, and _then_ the roll happens.
 
 If the GM isn't available after you've "Asked the GM":
 
@@ -183,7 +183,7 @@ To create a party tracker:
 1. Open the **Actors** sidebar.
 2. Click **Create Actor**.
 3. Enter a name.
-4. Make sure **Player Character** is selected.
+4. Make sure **Party** is selected.
 5. Click **Create Actor**. The party sheet opens - the party is empty for now.
 6. **Drag** PC actors from the sidebar into the party tracker sheet to add them.
 
