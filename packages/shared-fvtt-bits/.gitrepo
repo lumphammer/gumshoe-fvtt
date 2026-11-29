@@ -6,7 +6,7 @@
 [subrepo]
 	remote = git@github.com:n3dst4/shared-fvtt-bits.git
 	branch = main
-	commit = 24b75b1121b5c7fc5dff1adbb12e7a0f916da02d
-	parent = 7834019e63c8403d99a66b95430b2ba0611a6c40
+	commit = d8e784eb67523d0059f59f27c34a3068f74aad45
+	parent = c8d0c3856e7a228cfa3904b2ddfb6fe57a19021e
 	method = merge
 	cmdver = 0.4.9
