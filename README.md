@@ -10,7 +10,7 @@ Includes fifteen (as of writing) character sheet themes:
 
 ## Contents
 
-- [GUMSHOE for Foundry VTT (aka INVESTIGATOR)](#gumshoe-for-foundry-vtt-aka-investigator)
+- [GUMSHOE for Foundry VTT](#gumshoe-for-foundry-vtt)
   - [Contents](#contents)
   - [Features](#features)
   - [How to install](#how-to-install)
@@ -19,8 +19,12 @@ Includes fifteen (as of writing) character sheet themes:
   - [Translations](#translations)
   - [Setting up any system that isn't built in](#setting-up-any-system-that-isnt-built-in)
   - [Creating Characters](#creating-characters)
+    - [Setting ability ratings](#setting-ability-ratings)
   - [Using Abilities](#using-abilities)
+    - [Spending ability points](#spending-ability-points)
+    - [Making a General ability test](#making-a-general-ability-test)
   - [Party Tracker](#party-tracker)
+  - [Codename: INVESTIGATOR](#codename-investigator)
   - [Bug reports and contact](#bug-reports-and-contact)
   - [Development \& general hacking](#development--general-hacking)
   - [Custom themes](#custom-themes)
