@@ -1,15 +1,16 @@
-# GUMSHOE for Foundry VTT (aka INVESTIGATOR)
+![GUMSHOE logo](./assets/cover.webp)
 
-Official GUMSHOE SRD-compatible system for Foundry VTT. Ships with compatibility for several settings, and can be customized to work with any other setting. Rules relating to anything outside of the character sheet are not included, so you'll need to own a compatible game in order to play.
+# GUMSHOE for Foundry VTT
 
-Includes over a dozen character sheet themes, including a high-contrast accessible theme.
+The Official GUMSHOE system for Foundry VTT. Ships with easy-to-use presets for several settings, and can be customized to work with any other GUMSHOE game.
 
-![A screenshot of seven different character sheet themes](./assets/screenshots/theme_lineup_thumbnail.jpg)
+Includes fifteen (as of writing) character sheet themes:
 
-[(Full size image)](assets/screenshots/theme_lineup.webp)
+[![A screenshot of fifteen different character sheet themes built-in to the system](./assets/screenshots/theme_lineup_thumbnail.webp)](assets/screenshots/theme_lineup.webp)
 
 ## Contents
-- [GUMSHOE for Foundry VTT (aka INVESTIGATOR)](#gumshoe-for-foundry-vtt-aka-investigator)
+
+- [GUMSHOE for Foundry VTT](#gumshoe-for-foundry-vtt)
   - [Contents](#contents)
   - [Features](#features)
   - [How to install](#how-to-install)
@@ -18,8 +19,12 @@ Includes over a dozen character sheet themes, including a high-contrast accessib
   - [Translations](#translations)
   - [Setting up any system that isn't built in](#setting-up-any-system-that-isnt-built-in)
   - [Creating Characters](#creating-characters)
+    - [Setting ability ratings](#setting-ability-ratings)
   - [Using Abilities](#using-abilities)
+    - [Spending ability points](#spending-ability-points)
+    - [Making a General ability test](#making-a-general-ability-test)
   - [Party Tracker](#party-tracker)
+  - [Codename: INVESTIGATOR](#codename-investigator)
   - [Bug reports and contact](#bug-reports-and-contact)
   - [Development \& general hacking](#development--general-hacking)
   - [Custom themes](#custom-themes)
@@ -27,30 +32,27 @@ Includes over a dozen character sheet themes, including a high-contrast accessib
   - [Credits](#credits)
     - [GUMSHOE SRD Creative Commons](#gumshoe-srd-creative-commons)
 
-
 ## Features
 
-* A character sheet which tracks ratings and pools for all your Investigative and General abilities!
-* Spend pool points!
-* Roll general ability tests!
-* Refresh an individual ability or refresh all your pools at once!
-* Built-in presets for several games:
-  * Trail of Cthulhu
-  * Night's Black Agents
-  * Ashen Stars
-  * Fear Itself
-  * The Esoterrorists
-  * Mutant City Blues
-  * Casting the Runes
-  * Dying Earth
-* Fully extensible to support any GUMSHOE-compatible game
-* Equipment and weapons, with weapon attacks from the character sheet
-* Optional combat rules: turn-passing initiative, NPC combat bonuses, and damage application (targets, Hit Thresholds, cover, armor, critical hits), plus the crunchier *Fall of DELTA GREEN* rules (Lethality, three-round bursts, full-auto, Shot Dry, weapon jams, and walking fire)
-* Cards (e.g. *Mutant City Blues* stresses and genetic risk factors)
-* Party tracker (aka investigator matrix)
-* Multiple visual themes
-* A high-contrast, (hopefully) accessibility-enhanced theme.
-
+- A character sheet which tracks ratings and pools for all your Investigative and General abilities
+- Spend pool points.
+- Roll general ability tests (optionally, prompt the GM for a secret difficulty.)
+- Full refreshes and 24-hourly refreshes
+- Built-in presets for several games (includes ability names and rules settings, but not any book text - you'll need to own a copy of the rules):
+  - Trail of Cthulhu
+  - Night's Black Agents
+  - Ashen Stars
+  - Fear Itself
+  - The Esoterrorists
+  - Mutant City Blues
+  - Casting the Runes
+  - Dying Earth
+  - Fall of DELTA GREEN
+- Fully extensible to support any GUMSHOE-compatible game
+- Equipment and weapons, with weapon attacks from the character sheet
+- Optional combat rules: turn-passing initiative, NPC combat bonuses, and damage application (targets, Hit Thresholds, cover, armor, critical hits), plus the crunchier _Fall of DELTA GREEN_ rules (Lethality, three-round bursts, full-auto, Shot Dry, weapon jams, and walking fire)
+- Cards (e.g. _Mutant City Blues_ stresses and genetic risk factors)
+- Party tracker (aka investigator matrix)
 
 ## How to install
 
@@ -68,10 +70,9 @@ Now you can create a new world and choose this as the system.
 
 The system comes preconfigured for **Trail of Cthulhu**. If that's what you want to play, you can skip this section and start making PCs.
 
-If you want to use one of the other built-in systems, open the Settings sidebar tab and click the **Open GUMSHOE System Settings** button. You can ignore 90% of this window and just choose one of the presets under **Core**! If you want to tweak the other settings you can do so.
+If you want to use one of the other built-in systems, open the Settings sidebar tab and click the **GUMSHOE System Settings** button. You can ignore 90% of this window and just choose one of the presets under **Core**! If you want to tweak the other settings you can do so.
 
 Each built-in system comes with its full list of abilities, under their own names, thanks to the good people at Pelgrane Press.
-
 
 ## Adding your own abilities
 
@@ -80,13 +81,13 @@ If you want extra or house-ruled abilities on top of a built-in list:
 1. In the Items tab, create a new folder. Give it a name like "Cthulhu extra abilities" or whatever.
 2. Add abilities as follows:
 
-    1. Click the button to create an item in the folder.
-    2. Pick "Investigative Ability" or "General Ability"
-    3. Configure the ability as needed.
-    4. Repeat until you have all the additional abilities you need.
+   1. Click the button to create an item in the folder.
+   2. Pick "Investigative Ability" or "General Ability"
+   3. Configure the ability as needed.
+   4. Repeat until you have all the additional abilities you need.
 
-3. Right-click the folder and Export to Compendium.
-4. Flip over to the Game Settings tab and click **Open GUMSHOE System Settings**.
+3. Right-click the folder and click **Export to Compendium**.
+4. Open the Game Settings tab and click **GUMSHOE System Settings**.
 5. Under **Core**, pick the System Preset that you want.
 6. Under **Abilities**, go to **PC Ability compendiums** and put a tick (check) next to the name of your new "Extra abilities" compendium, as well as the built-in one.
 
@@ -95,7 +96,6 @@ Done! New PCs will now automatically be given the abilities in your new compendi
 ## Translations
 
 Thanks to Foundry's translation systems, plus the excellent [Babele](https://gitlab.com/riccisi/foundryvtt-babele) module, and the enormous contributions from many volunteers, INVESTIGATOR will work in more languages than just my native English! Check out the [Translations page on the wiki](https://github.com/lumphammer/gumshoe-fvtt/wiki/Translations) to see what has been translated into which languages and get instructions if you'd like to contribute a translation.
-
 
 ## Setting up any system that isn't built in
 
@@ -107,93 +107,131 @@ So, first up, create a compendium pack to house your custom abilities. Give it a
 
 Now open the **Game Settings** sidebar tab and click the **Open GUMSHOE System Settings** button. Under **Core**, pick any built-in system as a starting point, then customize the settings to match your needs. The most important ones are:
 
-* **Core > Visual Theme** We ship with a bunch of visual themes to support our built-in systems. You can pick whichever one you like.
-* **Abilities > PC Ability compendiums** This is a really important one. This selects what abilities will be automatically added to newly-created characters. Select the compendium you created for your custom abilities and **UNSELECT** everything else. You *could* leave multiple packs selected but you probably don't want to. (There's an equivalent for NPCs.)
-* **Abilities > Investigative ability categories** These are just the headings that investigative abilities can appear under. It's worth noting that any ability can define its own category, so this setting is mainly for convenience when you're setting up new abilities.
-* **Abilities > General ability categories** Like above, but for General abilities. Many games only have one category for General abilities, called "General".
-* **Combat > Combat abilities** This is a list of the abilities (by name) which can be used to make attacks in combat.
-* **Actors > Personal details** The "small" fields on the character sheet, after **Name** and **Occupation**, for things like "Drive" and "Previous Patron".
-* **Actors > Notes Fields** A list of all the long text areas on the character sheet, like "Notes", "Background", "Contacts" etc.
+- **Core > Visual Theme** We ship with a bunch of visual themes to support our built-in systems. You can pick whichever one you like.
+- **Abilities > PC Ability compendiums** This is a really important one. This selects what abilities will be automatically added to newly-created characters. Select the compendium you created for your custom abilities and **UNSELECT** everything else. You _could_ leave multiple packs selected but you probably don't want to. (There's an equivalent for NPCs.)
+- **Abilities > Investigative ability categories** These are just the headings that investigative abilities can appear under. It's worth noting that any ability can define its own category, so this setting is mainly for convenience when you're setting up new abilities.
+- **Abilities > General ability categories** Like above, but for General abilities. Many games only have one category for General abilities, called "General".
+- **Combat > Combat abilities** This is a list of the abilities (by name) which can be used to make attacks in combat.
+- **Actors > Personal details** The "small" fields on the character sheet, after **Name** and **Occupation**, for things like "Drive" and "Previous Patron".
+- **Actors > Notes Fields** A list of all the long text areas on the character sheet, like "Notes", "Background", "Contacts" etc.
 
 Now you can create the abilities you need as items in the **Items directory**, and then add them to your compendium pack.
 
-* **Pool** and **Rating** should be clear if you're familiar with investigative game systems like this. Set the rating if you want characters to automatically start with a certain amount in that ability. Set the pool to match if you like, so they don't start out with an empty pool.
+- **Pool** and **Rating** should be clear if you're familiar with investigative game systems like this. Set the rating if you want characters to automatically start with a certain amount in that ability. Set the pool to match if you like, so they don't start out with an empty pool.
 
 Click the cog to see all the other config for an ability:
 
-* **Name** e.g. "Philately", "Rock climbing" (you can also type this in directly at the top of the window)
-* **Category** the drop-down will give you quick access to the **ability categories** you set up before. Abilities can also have custom categories.
-* **Min** and **Max** Some abilities can go negative, like Health and Stability, so you can give them a negative Min here. The Max is probably overkill and will likely be removed in a future update.
-* **Has Specialities?** If ticked, you will be able to add individual specialities to the ability. This is for abilities like **Language**, where you can add the individual languages your character knows.
-* **Occupational?** This is more for use when you're setting up an individual character - you can mark an ability as occupational for your own reference. We don't support points-based character generation (yet) so this is just for informational purposes.
-* **Can be investigative?** Another informational field. Some General Abilities are deemed to have an investigative usage, so they can be used "just by having them".
-* **Show Tracker?** Another important one - if ticked, the character sheet will show a clickable pool tracker for this ability. This is key for abilities like Health, Sanity, etc.
-
+- **Name** e.g. "Philately", "Rock climbing" (you can also type this in directly at the top of the window)
+- **Category** the drop-down will give you quick access to the **ability categories** you set up before. Abilities can also have custom categories.
+- **Min** and **Max** Some abilities can go negative, like Health and Stability, so you can give them a negative Min here. The Max is probably overkill and will likely be removed in a future update.
+- **Has Specialities?** If ticked, you will be able to add individual specialities to the ability. This is for abilities like **Language**, where you can add the individual languages your character knows.
+- **Occupational?** This is more for use when you're setting up an individual character - you can mark an ability as occupational for your own reference. We don't support points-based character generation (yet) so this is just for informational purposes.
+- **Can be investigative?** Another informational field. Some General Abilities are deemed to have an investigative usage, so they can be used "just by having them".
+- **Show Tracker?** Another important one - if ticked, the character sheet will show a clickable pool tracker for this ability. This is key for abilities like Health, Sanity, etc.
 
 ## Creating Characters
 
-Create a character in the normal way, through the **Actors directory**. It should be pre-populated with the right abilities for your system.
+Create a character in the normal Foundry way:
 
-Most of the character sheet should be self explanatory.
+1. Open the **Actors** sidebar.
+2. Click **Create Actor**.
+3. Enter a name.
+4. Make sure **Player Character** is selected.
+5. Click **Create Actor**.
+
+The new actor's character sheet will open, pre-populated with the right abilities for the system that the GM has configured.
+
+### Setting ability ratings
+
+1. On the "Abilities" tab, click **Edit mode**.
+2. You're now seeing all your abilities' _ratings_. Type them in or use the +/- buttons.
+3. When you're done, click **Edit mode** again to go back to play mode.
 
 ## Using Abilities
 
 Using Investigative abilities doesn't require any active effort - you just tell the GM that you're using `Geology` or whatever.
 
-If you want to **spend points**, open the ability from your character sheet and choose the number of points to spend.
+### Spending ability points
 
-General abilities can also be **rolled** - choose the number of points to expend and click **Test**.
+1. Click the ability on your character sheet. A small popup opens.
+2. Choose the number of points to spend.
+3. Click **Spend** or (**Simple Spend** for General abilities).
+
+### Making a General ability test
+
+1. Click the ability on your character sheet. A small popup opens.
+2. Choose the difficulty to roll against, or "Ask the GM".
+3. Choose the number of points to spend.
+4. Click **Test**.
+
+If you chose the difficulty yourself, the roll happens now and is shown in Foundry's chat log.
+
+If you chose to "Ask the GM", they will be prompted to give a difficulty, and _then_ the roll happens.
+
+If the GM isn't available after you've "Asked the GM":
+
+1. Find the pending test message in the Foundry chat log.
+2. Click **Roll without a difficulty** to just roll the dice, or
+3. Click **Cancel test** to abort and get your point spend back.
 
 ## Party Tracker
 
-As a GM, maybe you want to see a quick overview of all the abilities your players have between them, to make sure all your investigative bases are covered. This is sometimes called an "investigator matrix".
+A Party is a special type of Actor that represents a whole investigative team, and shows you a table of all their ability ratings. It's what the GUMSHOE rules sometimes call an "Investigator Matrix".
 
 To create a party tracker:
 
-1. Create a new actor, and choose "party" as the type.
-2. The "sheet" for this party will open, showing you all the standard abilities configured at the moment.
-3. **Drag** PC actors from the sidebar into the party tracker sheet to add them.
-4. You can directly pop open a character's ability from the tracker, for rapid adjusting.
-5. Totals adjust in real-time as you edit abilities.
+1. Open the **Actors** sidebar.
+2. Click **Create Actor**.
+3. Enter a name.
+4. Make sure **Party** is selected.
+5. Click **Create Actor**. The party sheet opens - the party is empty for now.
+6. **Drag** PC actors from the sidebar into the party tracker sheet to add them.
+
+You can directly open any ability on any character from the tracker by clicking it's rating.
+
+Totals adjust in real-time as you edit abilities.
 
 You can create multiple "party" actors if you want to track different groups of PCs as needed for your campaign.
 
+## Codename: INVESTIGATOR
+
+"INVESTIGATOR" is the codename for this software project, to avoid ambiguity about whether we're talking about GUMSHOE (the TTRPG system designed by Robin D. Laws) or GUMSHOE (this software.) I use both interchangeably, but I stick to "INVESTIGATOR" or "investigator" in the code.
 
 ## Bug reports and contact
 
-If you have a GitHub account, then by all means log an issue over at [the project site][project-site]. Pull requests are also welcome!
+I love feedback! Good, bad, sarcastic, helpful - I want it all.
 
-Otherwise you can email me at `neil at lumphammer.com`, or hit me up on Discord (search for `n3dst4`.)
+The official discussion location is [the "Virtual Tabletops" channel on the Pelgrane Press Discord](https://discord.gg/Hpgke3Nn8H). Please tag me (`@Lumphammer`) to get my attention.
 
+If you have a GitHub account, then by all means log an issue over at [the project site][project-site]. Pull requests are also welcome.
+
+Otherwise you can email me at `neil at lumphammer.com`.
 
 ## Development & general hacking
 
 Contributions, bug fixes, pull requests all welcome! Please see [DEVELOPMENT.md](DEVELOPMENT.md).
 
-
 ## Custom themes
 
 You can create new themes for INVESTIGATOR in two ways:
 
-* [By writing a Foundry VTT module which uses INVESTIGATOR's API to inject a new theme](https://github.com/lumphammer/gumshoe-fvtt/wiki/Adding-new-content-from-third-party-code) (this is intended for developers and module authors.)
-* [By dropping a JSON file in a folder in your local data](https://github.com/lumphammer/gumshoe-fvtt/wiki/Adding-new-themes-from-local-data) (this is intended for technical users who are not authoring modules.)
-
+- [By writing a Foundry VTT module which uses INVESTIGATOR's API to inject a new theme](https://github.com/lumphammer/gumshoe-fvtt/wiki/Adding-new-content-from-third-party-code) (this is intended for developers and module authors.)
+- [By dropping a JSON file in a folder in your local data](https://github.com/lumphammer/gumshoe-fvtt/wiki/Adding-new-themes-from-local-data) (this is intended for technical users who are not authoring modules.)
 
 ## Brief history of major versions
 
-| Version | Date       | Reason                             |
-| --------| ---------- | ---------------------------------- |
-| 1.0.0   | 2021-01-31 | Initial *Trail of Cthulhu* system  |
-| 2.0.0   | 2021-02-26 | Re-launch as *GUMSHOE*             |
-| 3.0.0   | 2021-07-03 | Re-branded as *INVESTIGATOR*       |
-| 4.0.0   | 2021-08-14 | Minimum Foundry version 0.8.0      |
-| 5.0.0   | 2022-08-08 | Minimum Foundry version 9          |
-| 6.0.0   | 2023-01-08 | Minimum Foundry version 10         |
-| 7.0.0   | 2023-06-01 | Return to *GUMSHOE* branding       |
-| 8.0.0   | 2024-05-30 | Minimum Foundry version 11         |
-| 9.4     | 2025-05-24 | Minimum Foundry version 13         |
-| 10.115  | 2026-04-08 | Minimum Foundry version 14         |
-
+| Version | Date       | Reason                            |
+| ------- | ---------- | --------------------------------- |
+| 1.0.0   | 2021-01-31 | Initial _Trail of Cthulhu_ system |
+| 2.0.0   | 2021-02-26 | Re-launch as _GUMSHOE_            |
+| 3.0.0   | 2021-07-03 | Re-branded as _INVESTIGATOR_      |
+| 4.0.0   | 2021-08-14 | Minimum Foundry version 0.8.0     |
+| 5.0.0   | 2022-08-08 | Minimum Foundry version 9         |
+| 6.0.0   | 2023-01-08 | Minimum Foundry version 10        |
+| 7.0.0   | 2023-06-01 | Return to _GUMSHOE_ branding      |
+| 8.0.0   | 2024-05-30 | Minimum Foundry version 11        |
+| 9.4     | 2025-05-24 | Minimum Foundry version 13        |
+| 10.115  | 2026-04-08 | Minimum Foundry version 14        |
 
 ## Credits
 
