@@ -12,8 +12,8 @@
     "typecheck": "tsc",
     "lint:check": "oxlint --type-aware --report-unused-disable-directives-severity=error",
     "lint:fix": "oxlint --type-aware --report-unused-disable-directives-severity=error --fix",
-    "format:check": "npx prettier --check src task-core dotfiles",
-    "format:fix": "npx prettier --check src task-core dotfiles --write",
+    "format:check": "oxfmt --check src task-core dotfiles",
+    "format:fix": "oxfmt --write src task-core dotfiles",
     "check": "pnpm run typecheck && pnpm run lint:check && pnpm run format:check"
   },
   "dependencies": {
@@ -37,6 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "catalog:",
     "oxc-transform-react": "catalog:",
+    "oxfmt": "^0.79.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2008",
     "prettier": "^3.10.1",

@@ -522,6 +522,9 @@ importers:
       oxc-transform-react:
         specifier: 0.158.0
         version: 0.158.0
+      oxfmt:
+        specifier: ^0.79.0
+        version: 0.79.0
       oxlint:
         specifier: ^1.94.0
         version: 1.94.0(oxlint-tsgolint@7.0.2008)
