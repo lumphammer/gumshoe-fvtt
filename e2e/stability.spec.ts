@@ -190,6 +190,36 @@ test("a Stability test against Violence leaves the Agent Shaken", async ({
   );
 });
 
+test("an Exhausted Agent's Stability test against trauma is at +1", async ({
+  page,
+}) => {
+  await setSettings(page, { useExhaustion: true });
+  const actorId = await createActor(page, { name: "Bleary", type: "pc" });
+  await updateAbility(page, actorId, "Stability", { rating: 6, pool: 6 });
+
+  const sheet = await openAbilitySheet(page, actorId, "Stability");
+  await sheet.getByLabel("Trauma").selectOption("violence");
+  await sheet.getByLabel("Potential loss").selectOption("3");
+  await expect(sheet.getByTestId("trauma-difficulty")).toHaveText(
+    "(Difficulty 4)",
+  );
+  // the sheet follows the status
+  await page.evaluate(async (actorId) => {
+    await game.actors
+      .get(actorId)!
+      .toggleStatusEffect("exhausted", { active: true });
+  }, actorId);
+  await expect(sheet.getByTestId("trauma-difficulty")).toHaveText(
+    "(Difficulty 5)",
+  );
+
+  await forceDice(page, 6);
+  await sheet.getByRole("button", { name: "Test", exact: true }).click();
+  const card = lastChatMessage(page).getByTestId("trauma-test-card");
+  await expect(card).toContainText("Difficulty 5");
+  await expect(card).toContainText("(Exhausted +1)");
+});
+
 test("a third loss to Violence adapts the Agent", async ({ page }) => {
   const actorId = await createActor(page, { name: "Calloused", type: "pc" });
   await updateAbility(page, actorId, "Stability", { rating: 8, pool: 8 });

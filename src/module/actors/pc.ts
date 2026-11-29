@@ -17,6 +17,7 @@ import {
 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
 import type { AbilityType, MwRefreshGroup, MwType } from "../../types";
+import type { DifficultyModifier } from "../abilityTests/outcome";
 import type { AdaptationEffects } from "../bonds/adaptation";
 import type { DeepReadonly } from "../snapshots/createSnapshotStore";
 import type { PCView } from "./pcDerived";
@@ -32,6 +33,7 @@ import {
   getRebuildSpendAbilitiesIn,
   getReformableBondsIn,
   getStabilityTestDifficultyIn,
+  getTeamCrisisDifficultyModifiersIn,
   getRatingCapIn,
   getRatingCapsIn,
   getSanityCapIn,
@@ -420,7 +422,14 @@ export class PCModel extends ActiveCharacterModel<
 
   /** This PC's data, as the functions in `pcDerived.ts` take it */
   private view(): PCView {
-    return { system: this, items: this.parent.items.contents };
+    return {
+      system: this,
+      items: this.parent.items.contents,
+      effects: this.parent.effects.contents.map((effect) => ({
+        statuses: [...effect.statuses],
+        disabled: effect.disabled,
+      })),
+    };
   }
 
   /** Adapted to this trauma type? (Never, if it can't be adapted to.) */
@@ -579,6 +588,14 @@ export class PCModel extends ActiveCharacterModel<
    */
   getStabilityTestDifficulty(base: number): number {
     return getStabilityTestDifficultyIn(this.view(), base);
+  }
+
+  /**
+   * What changes the Difficulty of this Agent's Stability test after a team
+   * crisis: Shaken or worse, and Exhausted
+   */
+  getTeamCrisisDifficultyModifiers(): DifficultyModifier[] {
+    return getTeamCrisisDifficultyModifiersIn(this.view());
   }
 
   /**

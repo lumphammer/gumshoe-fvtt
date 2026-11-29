@@ -12,7 +12,6 @@ import type {
   CrisisTeammate,
 } from "../../module/bonds/crisis";
 import {
-  crisisDifficulty,
   getCrisisTeammateCandidatesIn,
   getBondAfterLoss,
   getTotalLosses,
@@ -26,7 +25,7 @@ import {
   getBondPointsOf,
   getBondsIn,
   getStabilityViewIn,
-  getStabilityTestDifficultyIn,
+  getTeamCrisisDifficultyIn,
 } from "../../module/actors/pcDerived";
 import { isBondItem } from "../../module/items/bond";
 import { BondCapNote, getBondCapOf } from "./BondCapNote";
@@ -86,7 +85,7 @@ export const TeamCrisisPanel = ({
         actorUuid: bond.system.actorUuid ?? null,
       }),
     ),
-    difficulty: getStabilityTestDifficultyIn(pc, crisisDifficulty, settings),
+    difficulty: getTeamCrisisDifficultyIn(pc, settings),
     bondCap: getBondCapOf(pc, settings),
   }));
   const [selected, setSelected] = useState<string[]>(() =>

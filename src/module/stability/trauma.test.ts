@@ -36,6 +36,22 @@ describe("getTraumaDifficulty", () => {
       ).toBe(expected);
     },
   );
+
+  it.each([
+    [false, "steady", 5],
+    [true, "steady", 3],
+    [false, "shaken", 6],
+  ] as const)("Exhausted, adapted %s, %s: %i", (adapted, state, expected) => {
+    expect(
+      getTraumaDifficulty({
+        difficulty: 4,
+        adaptedDifficulty: 2,
+        adapted,
+        state,
+        exhausted: true,
+      }),
+    ).toBe(expected);
+  });
 });
 
 // Violence and the Unnatural, as in the Fall of DELTA GREEN preset
@@ -204,6 +220,7 @@ describe("trauma test records", () => {
     difficulty: 6,
     adapted: false,
     shaken: true,
+    exhausted: true,
     potentialLoss: 3,
     die: 2,
     total: 3,
@@ -225,6 +242,11 @@ describe("trauma test records", () => {
       ...record,
       spends: [{ name: "Stability", spend: 1 }],
     });
+  });
+
+  it("reads a card from before the Exhausted rule as not Exhausted", () => {
+    const { exhausted: _, ...older } = record;
+    expect(parseTraumaTestRecord(JSON.stringify(older))?.exhausted).toBe(false);
   });
 
   it.each([

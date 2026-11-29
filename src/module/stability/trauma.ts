@@ -4,6 +4,7 @@
 // Foundry out of this file.
 
 import { doesTestSucceed } from "../abilityTests/outcome";
+import { exhaustedDifficultyPenalty } from "../exhaustion/rules";
 import { adaptationThreshold, isAdapted } from "../bonds/adaptation";
 import type { StabilityState, StabilityThresholds } from "./states";
 import {
@@ -33,6 +34,7 @@ export function getTraumaDifficulty({
   adaptedDifficulty,
   adapted,
   state,
+  exhausted = false,
 }: {
   difficulty: number;
   adaptedDifficulty: number;
@@ -40,10 +42,13 @@ export function getTraumaDifficulty({
   adapted: boolean;
   /** the state before the test */
   state: StabilityState;
+  /** Exhausted, with the rule on (Trail of Cthulhu 2e, PG p. 101) */
+  exhausted?: boolean;
 }): number {
   return (
     (adapted ? adaptedDifficulty : difficulty) +
-    (isShakenOrWorse(state) ? shakenDifficultyPenalty : 0)
+    (isShakenOrWorse(state) ? shakenDifficultyPenalty : 0) +
+    (exhausted ? exhaustedDifficultyPenalty : 0)
   );
 }
 
@@ -216,6 +221,8 @@ export type TraumaTestRecord = {
   /** what went into the Difficulty */
   adapted: boolean;
   shaken: boolean;
+  /** missing on cards from before the Exhausted rule */
+  exhausted: boolean;
   potentialLoss: number;
   die: number;
   total: number;
@@ -314,6 +321,7 @@ export function parseTraumaTestRecord(
     difficulty: record["difficulty"] as number,
     adapted: record["adapted"] as boolean,
     shaken: record["shaken"] as boolean,
+    exhausted: record["exhausted"] === true,
     potentialLoss: record["potentialLoss"] as number,
     die: record["die"] as number,
     total: record["total"] as number,

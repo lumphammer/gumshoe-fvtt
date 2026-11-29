@@ -95,6 +95,13 @@ export const TraumaTestCard = ({ record, imageUrl }: TraumaTestCardProps) => {
               {" +1)"}
             </>
           )}
+          {record.exhausted && (
+            <>
+              {" ("}
+              <Translate>Exhausted</Translate>
+              {" +1)"}
+            </>
+          )}
         </div>
         {record.spends.length > 0 && (
           <div>

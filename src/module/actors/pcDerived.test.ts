@@ -26,8 +26,11 @@ import {
   getRatingCapIn,
   getRatingCapsIn,
   getStabilityStateIn,
+  getTeamCrisisDifficultyIn,
+  getTeamCrisisDifficultyModifiersIn,
   getTraumaTestDifficultyIn,
   isAdaptedToIn,
+  isExhaustedIn,
 } from "./pcDerived";
 
 const violence = {
@@ -59,6 +62,7 @@ const settings = {
   sanityCapBase: 10,
   sanityCapAbility: "Cthulhu Mythos",
   networkAbility: "Network",
+  useExhaustion: false,
 } as unknown as SettingsView;
 
 const item = <T extends ItemView["type"]>(
@@ -71,6 +75,8 @@ const pc = (
   items: ItemView[],
   adaptations: Record<string, number> = {},
 ): PCView => ({ system: { adaptations }, items });
+
+const exhaustedEffect = { statuses: ["exhausted"], disabled: false };
 
 beforeEach(() => {
   vi.stubGlobal("game", { i18n: { lang: "en" } });
@@ -268,6 +274,77 @@ describe("getTraumaTestDifficultyIn", () => {
       getTraumaTestDifficultyIn(pc([stability(0)]), violence, settings),
     ).toBe(4);
     expect(getTraumaTestDifficultyIn(pc([]), violence, settings)).toBeNull();
+  });
+
+  it("is 1 more while Exhausted", () => {
+    const agent = {
+      ...pc([item("generalAbility", "Stability", { pool: 0 })]),
+      effects: [exhaustedEffect],
+    };
+    expect(
+      getTraumaTestDifficultyIn(agent, violence, {
+        ...settings,
+        useExhaustion: true,
+      }),
+    ).toBe(5);
+    expect(getTraumaTestDifficultyIn(agent, violence, settings)).toBe(4);
+  });
+});
+
+describe("isExhaustedIn", () => {
+  const on = { ...settings, useExhaustion: true };
+  it("is Exhausted with the status, and the rule on", () => {
+    const agent = { ...pc([]), effects: [exhaustedEffect] };
+    expect(isExhaustedIn(agent, on)).toBe(true);
+    expect(isExhaustedIn(agent, settings)).toBe(false);
+  });
+  it("isn't without the status, or with it disabled", () => {
+    expect(isExhaustedIn(pc([]), on)).toBe(false);
+    expect(
+      isExhaustedIn({ ...pc([]), effects: [{ statuses: ["hurt"] }] }, on),
+    ).toBe(false);
+    expect(
+      isExhaustedIn(
+        { ...pc([]), effects: [{ ...exhaustedEffect, disabled: true }] },
+        on,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("getTeamCrisisDifficultyIn", () => {
+  const on = { ...settings, useExhaustion: true };
+  const agent = (pool: number, exhausted: boolean) => ({
+    ...pc([item("generalAbility", "Stability", { pool })]),
+    effects: exhausted ? [exhaustedEffect] : [],
+  });
+  it("is 4, 1 more while Shaken, and 1 more while Exhausted", () => {
+    expect(getTeamCrisisDifficultyIn(agent(5, false), on)).toBe(4);
+    expect(getTeamCrisisDifficultyIn(agent(0, false), on)).toBe(5);
+    expect(getTeamCrisisDifficultyIn(agent(5, true), on)).toBe(5);
+    expect(getTeamCrisisDifficultyIn(agent(0, true), on)).toBe(6);
+    expect(getTeamCrisisDifficultyIn(agent(0, true), settings)).toBe(5);
+  });
+  it("says why", () => {
+    expect(getTeamCrisisDifficultyModifiersIn(agent(0, true), on)).toEqual([
+      { kind: "stabilityState", state: "shaken", amount: 1 },
+      { kind: "exhausted", amount: 1 },
+    ]);
+  });
+});
+
+describe("getStabilityTestDifficultyIn, for rebuilding Bonds", () => {
+  it("leaves Exhaustion out: it's between operations", () => {
+    const agent = {
+      ...pc([item("generalAbility", "Stability", { pool: 5 })]),
+      effects: [exhaustedEffect],
+    };
+    expect(
+      getStabilityTestDifficultyIn(agent, 4, {
+        ...settings,
+        useExhaustion: true,
+      }),
+    ).toBe(4);
   });
 });
 

@@ -2,6 +2,12 @@
 // as we've ruled on it (see docs/fodg-bonds-plan.md). Pure functions: keep
 // Foundry out of this file.
 
+import type { DifficultyModifier } from "../abilityTests/outcome";
+import {
+  difficultyModifierKinds,
+  fromStoredDifficultyModifier,
+} from "../abilityTests/outcome";
+import { parseStabilityState } from "../stability/states";
 import {
   addBondPoints,
   clampBondPoints,
@@ -222,6 +228,8 @@ export function getBondAfterLoss(points: number, loss: number): number {
  */
 export type CrisisRecord = {
   difficulty: number;
+  /** what changed the Difficulty (e.g. Shaken, Exhausted) */
+  modifiers: DifficultyModifier[];
   die: number;
   total: number;
   succeeded: boolean;
@@ -246,6 +254,33 @@ const kinds = ["new", "reform", "strengthen"];
 
 function isRecordObject(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+/**
+ * The modifiers from a record: none on cards from before they were noted, and
+ * any which don't make sense left out
+ */
+function parseModifiers(value: unknown): DifficultyModifier[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((m: unknown) => {
+    if (
+      !isRecordObject(m) ||
+      !difficultyModifierKinds.includes(
+        m["kind"] as (typeof difficultyModifierKinds)[number],
+      ) ||
+      typeof m["amount"] !== "number"
+    ) {
+      return [];
+    }
+    const modifier = fromStoredDifficultyModifier({
+      kind: m["kind"] as (typeof difficultyModifierKinds)[number],
+      state: parseStabilityState(
+        typeof m["state"] === "string" ? m["state"] : null,
+      ),
+      amount: m["amount"],
+    });
+    return modifier === null ? [] : [modifier];
+  });
 }
 
 /**
@@ -304,6 +339,7 @@ export function parseCrisisRecord(text: string | null): CrisisRecord | null {
   }
   return {
     difficulty: parsed["difficulty"],
+    modifiers: parseModifiers(parsed["modifiers"]),
     die: parsed["die"],
     total: parsed["total"],
     succeeded: parsed["succeeded"],
