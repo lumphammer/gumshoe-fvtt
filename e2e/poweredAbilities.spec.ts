@@ -49,14 +49,31 @@ test("testing a powered ability pays its activation cost, and can spend from its
   const actorId = await createPsychic(page, "Medium");
   const sheet = await openAbilitySheet(page, actorId, "Driving");
   const poweringRow = sheet
-    .locator("label", { hasText: /^Athletics$/ })
+    .locator("label", { hasText: /^Athletics/ })
     .locator("xpath=following-sibling::div[1]");
-  await expect(poweringRow.getByTestId("activation-cost")).toHaveText(
+  await expect(sheet.getByTestId("activation-cost")).toHaveText(
     "2 to activate",
   );
   // 4 points, 2 of them to activate
   await expect(poweringRow.getByRole("radio", { name: "2" })).toBeEnabled();
   await expect(poweringRow.getByRole("radio", { name: "3" })).toBeDisabled();
+
+  // the name opens the powering ability's sheet, without picking a spend
+  await sheet.getByText("Athletics", { exact: true }).click();
+  const isAthleticsSheetOpen = () =>
+    page.evaluate(
+      (actorId) =>
+        game.actors.get(actorId)!.items.getName("Athletics")!.sheet!.rendered,
+      actorId,
+    );
+  await expect.poll(isAthleticsSheetOpen).toBe(true);
+  await expect(poweringRow.getByRole("radio", { name: "0" })).toBeChecked();
+  await page.evaluate(
+    (actorId) =>
+      game.actors.get(actorId)!.items.getName("Athletics")!.sheet!.close(),
+    actorId,
+  );
+  await expect.poll(isAthleticsSheetOpen).toBe(false);
 
   await poweringRow.getByText("1", { exact: true }).click();
   await forceDice(page, 6);
@@ -104,7 +121,7 @@ test("a test which takes a powering pool which exhausts its owner to 0 warns fir
   const sheet = await openAbilitySheet(page, actorId, "Driving");
   await expect(sheet.getByText(warning)).toHaveCount(0);
   await sheet
-    .locator("label", { hasText: /^Athletics$/ })
+    .locator("label", { hasText: /^Athletics/ })
     .locator("xpath=following-sibling::div[1]")
     .getByText("1", { exact: true })
     .click();

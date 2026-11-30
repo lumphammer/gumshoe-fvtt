@@ -114,6 +114,8 @@ export const AbilityTest = memo(function AbilityTest({
         poweredBy !== "" && poweredBy !== ability.name
           ? {
               name: powering?.name ?? poweredBy,
+              // to open its sheet; null if it isn't there
+              id: powering?._id ?? null,
               // none if it isn't there
               pool: powering?.system.pool ?? 0,
               exhausts: !exhausted && powering?.system.exhaustsAtZero === true,
@@ -315,29 +317,39 @@ export const AbilityTest = memo(function AbilityTest({
         />
       </GridField>
       {powered !== null && (
-        <GridField label={powered.name} noTranslate>
-          <div
-            className={css({
-              display: "flex",
-              gap: "0.5em",
-              alignItems: "center",
-              flexWrap: "wrap",
-            })}
-          >
-            <SpendButtons
-              value={usedPoweringSpend}
-              onChange={setPoweringSpend}
-              max={maxPoweringSpend}
-              disabled={!canTest}
-            />
-            {activationCost > 0 && (
-              <span data-testid="activation-cost">
-                <Translate values={{ N: String(activationCost) }}>
-                  NToActivate
-                </Translate>
-              </span>
-            )}
-          </div>
+        <GridField
+          label={
+            <>
+              {powered.id === null ? (
+                powered.name
+              ) : (
+                <EmbeddedItemSheetLink
+                  actor={actor}
+                  id={powered.id}
+                  name={powered.name}
+                />
+              )}
+              {activationCost > 0 && (
+                <div
+                  data-testid="activation-cost"
+                  className={css({ fontSize: "0.85em", fontWeight: "normal" })}
+                >
+                  <Translate values={{ N: String(activationCost) }}>
+                    NToActivate
+                  </Translate>
+                </div>
+              )}
+            </>
+          }
+          // a label would pass clicks on the link to the buttons
+          noLabel
+        >
+          <SpendButtons
+            value={usedPoweringSpend}
+            onChange={setPoweringSpend}
+            max={maxPoweringSpend}
+            disabled={!canTest}
+          />
         </GridField>
       )}
       {bonds.map((bond) => (
