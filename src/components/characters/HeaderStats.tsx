@@ -6,6 +6,7 @@ import { useIsEditable } from "../../hooks/useIsEditable";
 import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { assertPCActor } from "../../module/actors/pc";
+import { woundStatusStates } from "../../module/attacks/woundStatus";
 import { css, cx } from "../../styled-system/css";
 import { badge } from "../../styled-system/recipes";
 import { openSheet } from "../../functions/openSheet";
@@ -154,15 +155,28 @@ const HeaderStatBadge = ({ id, stat }: { id: string; stat: Stat }) => {
 };
 
 /**
- * The actor's own effects which are on: statuses toggled on it (Exhausted,
- * Hurt) and any made by hand. Not those an item brings (an ability's), which
- * show with the item.
+ * Whether an effect gives a wound status (Hurt, Seriously Wounded, Dead or
+ * Foundry's own Defeated): Health shows those already
+ */
+const isWoundStatusEffect = (effect: { statuses: readonly string[] }) =>
+  effect.statuses.some(
+    (status) =>
+      (woundStatusStates as readonly string[]).includes(status) ||
+      status === CONFIG.specialStatusEffects.DEFEATED,
+  );
+
+/**
+ * The actor's own effects which are on: statuses toggled on it (Exhausted)
+ * and any made by hand, but not the wound statuses, which Health shows. Not
+ * those an item brings (an ability's) either, which show with the item.
  */
 export const useHeaderEffects = () => {
   const { actor } = useActorSheetContext();
   return useActorSnapshot(actor, (snapshot) =>
     snapshot.effects
-      .filter((effect) => effect.disabled !== true)
+      .filter(
+        (effect) => effect.disabled !== true && !isWoundStatusEffect(effect),
+      )
       .map((effect) => ({
         id: effect._id ?? "",
         name: effect.name,

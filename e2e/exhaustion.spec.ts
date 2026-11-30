@@ -163,7 +163,7 @@ test("spending the last points of an ability which exhausts its owner warns firs
   await expect(athletics.getByText(warning)).toHaveCount(0);
 });
 
-test("the character sheet shows the Exhausted status as a badge", async ({
+test("the character sheet shows the Exhausted status as a badge, but not wound statuses", async ({
   page,
 }) => {
   const actorId = await createActor(page, { name: "Sleepless", type: "pc" });
@@ -172,6 +172,15 @@ test("the character sheet shows the Exhausted status as a badge", async ({
   await expect(badges).toHaveCount(0);
 
   await setExhausted(page, actorId, true);
+  await expect(badges).toHaveText(["Exhausted"]);
+
+  // not the wound statuses: Health shows those
+  await page.evaluate(async (actorId) => {
+    const actor = game.actors.get(actorId)!;
+    for (const id of ["hurt", "seriouslyWounded", "dead"]) {
+      await actor.toggleStatusEffect(id, { active: true });
+    }
+  }, actorId);
   await expect(badges).toHaveText(["Exhausted"]);
 
   await setExhausted(page, actorId, false);
