@@ -25,8 +25,7 @@ import type { ThemeV2 } from "./themeV2.js";
  */
 export type CSSProperties = CSS.PropertiesFallback<number | string>;
 export type CSSPropertiesWithMultiValues = {
-  [K in keyof CSSProperties]:
-    CSSProperties[K] | ReadonlyArray<Extract<CSSProperties[K], string>>;
+  [K in keyof CSSProperties]: CSSProperties[K] | ReadonlyArray<Extract<CSSProperties[K], string>>;
 };
 export type CSSPseudos = { [K in CSS.Pseudos]?: CSSObject };
 // oxlint-disable-next-line no-empty-object-type -- an interface, not a type alias, so the type can refer to itself (as in Emotion)
@@ -54,8 +53,7 @@ export type CSSInterpolation = InterpolationPrimitive | ArrayCSSInterpolation;
 export interface CSSOthersObject {
   [propertiesName: string]: CSSInterpolation;
 }
-export interface CSSObject
-  extends CSSPropertiesWithMultiValues, CSSPseudos, CSSOthersObject {}
+export interface CSSObject extends CSSPropertiesWithMultiValues, CSSPseudos, CSSOthersObject {}
 
 /**
  * Emotion's serialised styles (from its `css` tag), which a theme's `global`
@@ -408,6 +406,25 @@ export interface PersonalDetail {
   type: PersonalDetailType;
 }
 
+/**
+ * An ability category. Abilities refer to their category by its name.
+ */
+export interface AbilityCategory {
+  name: string;
+  /**
+   * Path to an image marking the category's abilities on the character sheet,
+   * when they're all in one list. Only its shape is used: it's drawn as a mask
+   * in the sheet's text colour.
+   */
+  iconPath?: string;
+}
+
+/**
+ * An ability category in a preset: a plain string is a category with that
+ * name, and no icon.
+ */
+export type AbilityCategoryInPreset = string | AbilityCategory;
+
 export interface PresetV1 {
   schemaVersion: "v1";
   /** The name that this preset will appear as in the Foundry UI */
@@ -420,12 +437,12 @@ export interface PresetV1 {
   /**
    * Categories for investigative abilities, e.g. "Academic", "Interpersonal"
    */
-  investigativeAbilityCategories: string[];
+  investigativeAbilityCategories: AbilityCategoryInPreset[];
   /**
    * Categories for general abilities. For many systems, this will just be
    * "General".
    */
-  generalAbilityCategories: string[];
+  generalAbilityCategories: AbilityCategoryInPreset[];
   /**
    * List of ability names that can be used in combat.
    * This may be removed in future in favour or just flagging abilities as

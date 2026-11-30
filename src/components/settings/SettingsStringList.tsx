@@ -9,9 +9,17 @@ import { SettingsEmptyState } from "./SettingsEmptyState";
 import { input } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
 
-type SettingsStringListProps = {
-  value: string[];
-  onChange: (value: string[]) => void;
+type SettingsListProps<T> = {
+  value: readonly T[];
+  onChange: (value: T[]) => void;
+  /** the text each row edits */
+  getName: (item: T) => string;
+  /** the item with its text changed */
+  withName: (item: T, name: string) => T;
+  /** a new, blank item */
+  create: () => T;
+  /** anything else a row shows, before its text box */
+  renderExtra?: (item: T, onChangeItem: (item: T) => void) => React.ReactNode;
   /** don't allow deleting the last item */
   nonempty?: boolean;
   /** allow drag-to-reorder. Turn this off where order doesn't mean anything */
@@ -23,18 +31,23 @@ type SettingsStringListProps = {
 };
 
 /**
- * An editable list of strings: each row is a text box and a delete button,
- * optionally with a drag handle for reordering.
+ * An editable list: each row is a text box (for whatever `getName` and
+ * `withName` say it edits) and a delete button, optionally with a drag handle
+ * for reordering, and anything else `renderExtra` gives.
  */
-export const SettingsStringList = ({
+export const SettingsList = <T,>({
   value,
   onChange,
+  getName,
+  withName,
+  create,
+  renderExtra,
   nonempty = false,
   sortable = true,
   addLabel = "Add item",
   emptyMessage = "Nothing here yet.",
   className,
-}: SettingsStringListProps) => {
+}: SettingsListProps<T>) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // index of a row whose input should grab focus after the next render
   const focusIndexRef = useRef<number | null>(null);
@@ -51,36 +64,36 @@ export const SettingsStringList = ({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const index = Number(e.currentTarget.dataset["index"]);
       const newList = [...value];
-      newList[index] = e.currentTarget.value;
+      newList[index] = withName(value[index], e.currentTarget.value);
       onChange(newList);
     },
-    [onChange, value],
+    [onChange, value, withName],
   );
 
   const handleDelete = useCallback(
     async (index: number) => {
-      const item = value[index];
+      const name = getName(value[index]);
       // no need to ask about blank rows
-      if (item.trim() !== "") {
+      if (name.trim() !== "") {
         const aye = await confirmADoodleDo({
           message: "DeleteItemName",
           confirmText: "Delete",
           cancelText: "Cancel",
           confirmIconClass: "fa-trash",
           resolveFalseOnCancel: true,
-          values: { Name: item },
+          values: { Name: name },
         });
         if (!aye) return;
       }
       onChange(value.toSpliced(index, 1));
     },
-    [onChange, value],
+    [getName, onChange, value],
   );
 
   const handleAdd = useCallback(() => {
     focusIndexRef.current = value.length;
-    onChange([...value, ""]);
-  }, [onChange, value]);
+    onChange([...value, create()]);
+  }, [create, onChange, value]);
 
   const handleReorder = useCallback(
     (newOrder: string[]) => {
@@ -92,6 +105,7 @@ export const SettingsStringList = ({
   const renderRow = useCallback(
     (id: string) => {
       const index = Number(id);
+      const name = getName(value[index]);
       return (
         <div
           className={css({
@@ -102,27 +116,38 @@ export const SettingsStringList = ({
             gap: "0.5em",
           })}
         >
+          {renderExtra?.(value[index], (item) =>
+            onChange(value.with(index, item)),
+          )}
           <input
             className={cx(input(), css({ flex: "[1]", minWidth: 0 }))}
             type="text"
             data-index={index}
             aria-label={`Item ${index + 1}`}
-            value={value[index]}
+            value={name}
             onChange={handleChangeItem}
           />
           <Button
             className={css({ flex: "[0 0 auto]", width: "auto", margin: 0 })}
             onClick={() => void handleDelete(index)}
             disabled={nonempty && value.length < 2}
-            title={value[index]}
-            aria-label={`Delete ${value[index]}`}
+            title={name}
+            aria-label={`Delete ${name}`}
           >
             <i className="fas fa-trash" />
           </Button>
         </div>
       );
     },
-    [handleChangeItem, handleDelete, nonempty, value],
+    [
+      getName,
+      handleChangeItem,
+      handleDelete,
+      nonempty,
+      onChange,
+      renderExtra,
+      value,
+    ],
   );
 
   const ids = value.map((_, i) => i.toString());
@@ -164,5 +189,32 @@ export const SettingsStringList = ({
     </div>
   );
 };
+
+SettingsList.displayName = "SettingsList";
+
+const identity = (item: string) => item;
+const replace = (_: string, name: string) => name;
+const blank = () => "";
+
+type SettingsStringListProps = Omit<
+  SettingsListProps<string>,
+  "value" | "onChange" | "getName" | "withName" | "create" | "renderExtra"
+> & {
+  value: readonly string[];
+  onChange: (value: string[]) => void;
+};
+
+/**
+ * An editable list of strings: each row is a text box and a delete button,
+ * optionally with a drag handle for reordering.
+ */
+export const SettingsStringList = (props: SettingsStringListProps) => (
+  <SettingsList
+    {...props}
+    getName={identity}
+    withName={replace}
+    create={blank}
+  />
+);
 
 SettingsStringList.displayName = "SettingsStringList";

@@ -324,6 +324,8 @@
   "investigator.AddCombatAbility": "Add combat ability",
   "investigator.AddNotesField": "Add notes field",
   "investigator.AddAbilityCategory": "Add ability category",
+  "investigator.ChooseIcon": "Choose icon",
+  "investigator.RemoveIcon": "Remove icon",
   "investigator.CombatAbilitiesNote": "Abilities are matched to these by name, so check the spelling matches your abilities exactly.",
   "investigator.AbilityCategoriesNote": "Abilities refer to their category by name. If you rename or delete a category, abilities that were in it keep the old name (and still appear under it on character sheets) until you edit them.",
   "investigator.PositionalFieldsNote": "Characters store these by position, not by name. If you reorder or delete entries, existing characters' text won't move with them: it will appear under whichever entry is now in that position.",

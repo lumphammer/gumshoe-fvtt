@@ -1,9 +1,9 @@
 import { idPattern } from "@lumphammer/fvtt-telemetry-schema";
 import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 
-import { defaultSettings } from "../presets";
 import type { InstallSource, RuntimeConfig } from "../runtime";
 import { getPresetSettingChanges } from "../settings/getPresetSettingChanges";
+import { resolvePresetSettings } from "../settings/resolvePresetSettings";
 import type { SettingsDict } from "../settings/settings";
 
 type BooleanSetting = {
@@ -141,7 +141,7 @@ export function buildReportedSettings(
   );
   const changed = presetValues
     ? getPresetSettingChanges(
-        { ...defaultSettings, ...presetValues },
+        resolvePresetSettings(presetValues),
         lists,
         settings,
       )

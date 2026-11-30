@@ -1,4 +1,10 @@
-import { expect, openSheet, setSettings, test } from "./foundry.ts";
+import {
+  createActor,
+  expect,
+  openSheet,
+  setSettings,
+  test,
+} from "./foundry.ts";
 import { goTo, markMenuLinks, openSystemSettings } from "./systemSettings.ts";
 
 test("every settings page renders", async ({ page }) => {
@@ -169,4 +175,62 @@ test("a selected pack which no longer exists can be unticked", async ({
       () => game.settings.get("investigator", "newPCPacks" as never) as unknown,
     ),
   ).toEqual(["investigator.srdAbilities"]);
+});
+
+test("ability categories a world saved as names still work", async ({
+  page,
+}) => {
+  // as every world had them before categories had icons
+  await setSettings(page, {
+    investigativeAbilityCategories: ["Academic", "Lore"],
+    showEmptyInvestigativeCategories: true,
+  });
+  const id = await createActor(page, { name: "Old world PC", type: "pc" });
+  const sheet = await openSheet(page, `Actor.${id}`);
+  await expect(sheet.getByRole("heading", { name: "Lore" })).toBeVisible();
+
+  const app = await openSystemSettings(page);
+  await goTo(app, "Abilities", "Investigative ability categories");
+  await expect(app.getByLabel("Item 2")).toHaveValue("Lore");
+  await app.getByRole("button", { name: "Cancel" }).click();
+  await expect(app).toBeHidden();
+});
+
+test("an ability category's icon can be chosen and removed", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    investigativeAbilityCategories: [
+      { name: "Academic", iconPath: "icons/svg/book.svg" },
+      { name: "Technical" },
+    ],
+  });
+  const app = await openSystemSettings(page);
+  await goTo(app, "Abilities", "Investigative ability categories");
+  await expect(app.getByRole("img", { name: "Academic" })).toBeVisible();
+  await app.getByRole("button", { name: "Remove icon" }).click();
+  await expect(app.getByRole("img", { name: "Academic" })).toBeHidden();
+
+  // choose one for Technical, through Foundry's file picker
+  await app.getByRole("button", { name: "Choose icon" }).nth(1).click();
+  const picker = page.locator("form#file-picker");
+  await expect(picker).toBeVisible();
+  await picker.getByLabel("Selected").fill("icons/svg/d20.svg");
+  await picker.getByRole("button", { name: "Select File" }).click();
+  await expect(app.getByRole("img", { name: "Technical" })).toBeVisible();
+
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect(
+    await page.evaluate(
+      () =>
+        game.settings.get(
+          "investigator",
+          "investigativeAbilityCategories" as never,
+        ) as unknown,
+    ),
+  ).toEqual([
+    { name: "Academic" },
+    { name: "Technical", iconPath: "icons/svg/d20.svg" },
+  ]);
 });

@@ -2,12 +2,9 @@ import { maxSettings, parseReport } from "@lumphammer/fvtt-telemetry-schema";
 import { makeReport } from "@lumphammer/fvtt-telemetry-schema/testReports";
 import { describe, expect, it } from "vitest";
 
-import {
-  defaultSettings,
-  fallOfDeltaGreenPreset,
-  basePresets,
-} from "../presets";
+import { fallOfDeltaGreenPreset, basePresets } from "../presets";
 import type { RuntimeConfig } from "../runtime";
+import { resolvePresetSettings } from "../settings/resolvePresetSettings";
 import { baseThemes } from "../themes/baseThemes";
 import { tealTheme } from "../themes/tealTheme";
 import {
@@ -42,8 +39,7 @@ const options = {
 
 /** A world freshly set up with the Fall of DELTA GREEN preset. */
 const deltaGreenWorld: ReportableSettings = {
-  ...defaultSettings,
-  ...fallOfDeltaGreenPreset,
+  ...resolvePresetSettings(fallOfDeltaGreenPreset),
   systemPreset: "fallOfDeltaGreenPreset",
   notifyItemAddedToActor: false,
 };
@@ -138,6 +134,25 @@ describe("buildReportedSettings", () => {
       "changed.equipmentCategories": true,
       "changed.longNotes": true,
       "changed.personalDetails": false,
+    });
+  });
+
+  it("compares ability categories as the settings hold them", () => {
+    // the preset's are plain names; the world's are always objects
+    expect(report()).toMatchObject({
+      "changed.investigativeAbilityCategories": false,
+    });
+    expect(
+      report({
+        investigativeAbilityCategories: [
+          { name: "Academic", iconPath: "academic.svg" },
+          { name: "Interpersonal" },
+          { name: "Technical" },
+        ],
+      }),
+    ).toMatchObject({
+      "changed.investigativeAbilityCategories": true,
+      "changed.generalAbilityCategories": false,
     });
   });
 

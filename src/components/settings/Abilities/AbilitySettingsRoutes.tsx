@@ -4,8 +4,8 @@ import { Translate } from "../../Translate";
 import { SlideInNestedPanelRoute } from "../../nestedPanels/SlideInNestedPanelRoute";
 import { StateContext } from "../contexts";
 import { SettingsNote } from "../SettingsNote";
-import { SettingsStringList } from "../SettingsStringList";
 import type { Setters } from "../types";
+import { AbilityCategoriesSettings } from "./AbilityCategoriesSettings";
 import { AbilityOptionsSettings } from "./AbilityOptionsSettings";
 import { AbilityPacksSettings } from "./AbilityPacksSettings";
 import { NetworkContactsSettings } from "./NetworkContactsSettings";
@@ -35,12 +35,9 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
         <SettingsNote>
           <Translate>AbilityCategoriesNote</Translate>
         </SettingsNote>
-        <SettingsStringList
+        <AbilityCategoriesSettings
           value={settings.investigativeAbilityCategories}
           onChange={setters.investigativeAbilityCategories}
-          nonempty
-          addLabel="Add ability category"
-          emptyMessage="No categories yet."
         />
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute
@@ -50,12 +47,9 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
         <SettingsNote>
           <Translate>AbilityCategoriesNote</Translate>
         </SettingsNote>
-        <SettingsStringList
+        <AbilityCategoriesSettings
           value={settings.generalAbilityCategories}
           onChange={setters.generalAbilityCategories}
-          nonempty
-          addLabel="Add ability category"
-          emptyMessage="No categories yet."
         />
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={pcAbilityPacks} margin="0em">

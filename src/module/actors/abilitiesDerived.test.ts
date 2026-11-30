@@ -13,8 +13,11 @@ import {
 import type { ItemView } from "./pcDerived";
 
 const settings = {
-  investigativeAbilityCategories: ["Academic", "Interpersonal"],
-  generalAbilityCategories: ["General"],
+  investigativeAbilityCategories: [
+    { name: "Academic" },
+    { name: "Interpersonal" },
+  ],
+  generalAbilityCategories: [{ name: "General" }],
 } as unknown as SettingsView;
 
 const item = <T extends ItemView["type"]>(

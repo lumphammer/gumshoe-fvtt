@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { defaultSettings } from "../presets";
 import { createSetting } from "./createSettings";
+import { resolvePresetSettings } from "./resolvePresetSettings";
 import { settings } from "./settings";
 
 describe("createSetting", () => {
@@ -55,11 +56,14 @@ describe("settings", () => {
     (key) => key in settings,
   );
 
+  // as the settings hold them (ability categories become objects)
+  const resolvedDefaults = resolvePresetSettings(defaultSettings);
+
   it.each(presetBackedSettings)(
     "registers the matching preset default for %s",
     (key) => {
       expect(settings[key as keyof typeof settings].default).toEqual(
-        defaultSettings[key as keyof typeof defaultSettings],
+        resolvedDefaults[key as keyof typeof resolvedDefaults],
       );
     },
   );
@@ -77,9 +81,11 @@ describe("settings", () => {
     const definitions = source.split(/^ {4}key: "/m).slice(1);
     const presetBackedDefinitions = definitions.flatMap((definition) => {
       const key = definition.slice(0, definition.indexOf('"'));
-      const presetProperty = /^ {4}default: defaultSettings\.(\w+),$/m.exec(
-        definition,
-      )?.[1];
+      // possibly through a function, as `normalize(defaultSettings.foo)`
+      const presetProperty =
+        /^ {4}default: (?:\w+\()?defaultSettings\.(\w+)\)?,$/m.exec(
+          definition,
+        )?.[1];
       return presetProperty === undefined ? [] : [[key, presetProperty]];
     });
 

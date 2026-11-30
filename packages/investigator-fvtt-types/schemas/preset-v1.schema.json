@@ -40,14 +40,14 @@
     "investigativeAbilityCategories": {
       "type": "array",
       "items": {
-        "type": "string"
+        "$ref": "#/definitions/AbilityCategoryInPreset"
       },
       "description": "Categories for investigative abilities, e.g. \"Academic\", \"Interpersonal\""
     },
     "generalAbilityCategories": {
       "type": "array",
       "items": {
-        "type": "string"
+        "$ref": "#/definitions/AbilityCategoryInPreset"
       },
       "description": "Categories for general abilities. For many systems, this will just be \"General\"."
     },
@@ -280,6 +280,32 @@
     }
   },
   "definitions": {
+    "AbilityCategoryInPreset": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/AbilityCategory"
+        }
+      ],
+      "description": "An ability category in a preset: a plain string is a category with that name, and no icon."
+    },
+    "AbilityCategory": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "iconPath": {
+          "type": "string",
+          "description": "Path to an image marking the category's abilities on the character sheet, when they're all in one list. Only its shape is used: it's drawn as a mask in the sheet's text colour."
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false,
+      "description": "An ability category. Abilities refer to their category by its name."
+    },
     "PersonalDetail": {
       "type": "object",
       "properties": {

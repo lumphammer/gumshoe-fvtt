@@ -4,11 +4,46 @@ import { settingsExportSchemaUrl } from "../constants";
 import ashenStarsExport from "./test_data/ashen_stars_export.json";
 import { validateImportedSettings } from "./validateImportedSettings";
 
+/** The export, as it comes in: its ability categories were plain names */
+const ashenStarsImported = {
+  ...ashenStarsExport,
+  generalAbilityCategories: [{ name: "General" }],
+  investigativeAbilityCategories: [
+    { name: "Academic" },
+    { name: "Interpersonal" },
+    { name: "Technical" },
+    { name: "Special" },
+  ],
+};
+
 it("should validate valid settings", () => {
   const validatedResult = validateImportedSettings(
     JSON.stringify(ashenStarsExport),
   );
-  expect(validatedResult).toEqual(ashenStarsExport);
+  expect(validatedResult).toEqual(ashenStarsImported);
+});
+
+it("should preserve ability category icons through a round trip", () => {
+  const exportedSettings = {
+    investigativeAbilityCategories: [
+      { name: "Academic", iconPath: "systems/investigator/academic.svg" },
+      { name: "Interpersonal" },
+    ],
+    generalAbilityCategories: [{ name: "General" }],
+  };
+  expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
+    exportedSettings,
+  );
+});
+
+it("should reject an ability category without a name", () => {
+  expect(() =>
+    validateImportedSettings(
+      JSON.stringify({
+        investigativeAbilityCategories: [{ iconPath: "academic.svg" }],
+      }),
+    ),
+  ).toThrow();
 });
 
 it("should accept an older export without the damage application settings", () => {
@@ -153,7 +188,7 @@ it("should ignore a $schema, and a preset's name and version", () => {
 it("should import an export, with its $schema", () => {
   const exported = { $schema: settingsExportSchemaUrl, ...ashenStarsExport };
   expect(validateImportedSettings(JSON.stringify(exported))).toEqual(
-    ashenStarsExport,
+    ashenStarsImported,
   );
 });
 
