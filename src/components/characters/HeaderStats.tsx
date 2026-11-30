@@ -8,7 +8,8 @@ import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { assertPCActor } from "../../module/actors/pc";
 import { css, cx } from "../../styled-system/css";
 import { badge } from "../../styled-system/recipes";
-import { buttonKeys } from "../clickable";
+import { openSheet } from "../../functions/openSheet";
+import { buttonKeys, clickable } from "../clickable";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 
 /**
@@ -153,14 +154,106 @@ const HeaderStatBadge = ({ id, stat }: { id: string; stat: Stat }) => {
 };
 
 /**
- * A PC's stats as a line of badges, under the personal details. They're set
- * once and read now and then, unlike the pools in the sidebar, so each shows
- * its value, and becomes an input when clicked.
+ * The actor's own effects which are on: statuses toggled on it (Exhausted,
+ * Hurt) and any made by hand. Not those an item brings (an ability's), which
+ * show with the item.
+ */
+export const useHeaderEffects = () => {
+  const { actor } = useActorSheetContext();
+  return useActorSnapshot(actor, (snapshot) =>
+    snapshot.effects
+      .filter((effect) => effect.disabled !== true)
+      .map((effect) => ({
+        id: effect._id ?? "",
+        name: effect.name,
+        img: effect.img,
+      })),
+  );
+};
+
+/** Whether an effect's image is an SVG, so can be drawn in the text colour */
+const isSvg = (img: string) => /\.svg(?:[?#]|$)/i.test(img);
+
+const effectIconClass = css({
+  display: "inline-block",
+  width: "1.1em",
+  height: "1.1em",
+  marginInlineEnd: "0.3em",
+  verticalAlign: "middle",
+  objectFit: "contain",
+  border: "none",
+});
+
+const svgIconClass = css({
+  // status icons are usually white on transparent: draw them in the badge's
+  // own colour, whatever the theme
+  backgroundColor: "currentColor",
+  maskSize: "contain",
+  maskRepeat: "no-repeat",
+  maskPosition: "center",
+});
+
+/**
+ * An effect on the actor, as a badge with its icon. Opens the effect's sheet
+ * when clicked, for anyone who can edit the actor.
+ */
+const HeaderEffectBadge = ({
+  id,
+  name,
+  img,
+}: {
+  id: string;
+  name: string;
+  img: string | null | undefined;
+}) => {
+  const { actor } = useActorSheetContext();
+  const isEditable = useIsEditable();
+  const icon =
+    img == null || img === "" ? null : isSvg(img) ? (
+      <span
+        aria-hidden="true"
+        className={cx(effectIconClass, svgIconClass)}
+        style={{ maskImage: `url("${img}")` }}
+      />
+    ) : (
+      <img alt="" src={img} className={effectIconClass} />
+    );
+  const content = (
+    <>
+      {icon}
+      <span className={css({ verticalAlign: "middle" })}>{name}</span>
+    </>
+  );
+  if (!isEditable) {
+    return (
+      <span className={badge({ weight: "strong" })} data-testid="effect-badge">
+        {content}
+      </span>
+    );
+  }
+  return (
+    <a
+      {...clickable(() => openSheet(actor.effects.get(id)))}
+      data-interactive
+      className={badge({ weight: "strong" })}
+      data-testid="effect-badge"
+    >
+      {content}
+    </a>
+  );
+};
+
+/**
+ * A PC's effects and stats as a line of badges, under the personal details.
+ * Effects come first, filled, so a condition like Exhausted stands out. Stats
+ * are set once and read now and then, unlike the pools in the sidebar, so
+ * each shows its value, and becomes an input when clicked.
  */
 export const HeaderStats = memo(function HeaderStats() {
   const ids = useHeaderStatIds();
   const stats = useSettings((s) => s.pcStats);
-  if (ids.length === 0) {
+  const effects = useHeaderEffects();
+  if (ids.length === 0 && effects.length === 0) {
     return null;
   }
   return (
@@ -173,6 +266,9 @@ export const HeaderStats = memo(function HeaderStats() {
         marginTop: "0.5em",
       })}
     >
+      {effects.map((effect) => (
+        <HeaderEffectBadge key={effect.id} {...effect} />
+      ))}
       {ids.map((id) => (
         <HeaderStatBadge key={id} id={id} stat={stats[id]} />
       ))}
