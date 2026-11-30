@@ -290,10 +290,12 @@ async function createFixture(page: Page) {
     );
     // only the item types this build knows
     const types = new Set<string>(game.documentTypes.Item);
-    const { _id, _stats, folder, ...data } = fixture as Record<string, unknown>;
-    void _id;
-    void _stats;
-    void folder;
+    const {
+      _id,
+      _stats,
+      folder: _folder,
+      ...data
+    } = fixture as Record<string, unknown>;
     await Actor.create(
       {
         ...data,

@@ -3,5 +3,12 @@
   "extends": [
     "github>n3dst4/shared-fvtt-bits//dotfiles/renovate-shared/default"
   ],
-  "ignoreDeps": ["vitest"]
+  "ignoreDeps": ["vitest"],
+  "packageRules": [
+    {
+      "description": "ts-json-schema-generator needs TypeScript's compiler API, which TypeScript 7 doesn't have",
+      "matchDepNames": ["ts-json-schema-generator>typescript"],
+      "allowedVersions": "<7"
+    }
+  ]
 }
