@@ -1,6 +1,8 @@
+import type { AbilityCategory } from "@lumphammer/investigator-fvtt-types";
 import { memo, useCallback } from "react";
 
 import { AbilityRollRow } from "./AbilityRollRow";
+import { RowCategoryIcon } from "./RowCategoryIcon";
 import { AbilityRowTags } from "./AbilityRowTags";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
@@ -13,6 +15,8 @@ import { css } from "../../styled-system/css";
 type AbilitySlugPlayQuickShockInvestigativeProps = {
   /** The live ability: the row reads it through a snapshot */
   ability: AbilityItem;
+  /** its category, to mark the row with its icon (in one list) */
+  category?: AbilityCategory;
   disabled: boolean;
 };
 
@@ -24,6 +28,7 @@ export const AbilitySlugPlayQuickShockInvestigative = memo(
   function AbilitySlugPlayQuickShockInvestigative({
     ability,
     disabled,
+    category,
   }: AbilitySlugPlayQuickShockInvestigativeProps) {
     const name = useItemSelector(
       ability,
@@ -49,6 +54,7 @@ export const AbilitySlugPlayQuickShockInvestigative = memo(
               overflowWrap: "anywhere",
             })}
           >
+            <RowCategoryIcon category={category} />
             {name}
           </span>
         </AbilityRollRow>

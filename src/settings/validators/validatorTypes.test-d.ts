@@ -8,6 +8,7 @@ import type {
   ValidatorAbilityCategories,
   ValidatorAbilityCategoriesInput,
 } from "./abilityCategoriesValidator";
+import type { ValidatorAbilityLayout } from "./abilityLayoutValidator";
 import type { ValidatorCardCategories } from "./cardCategoriesValidator";
 import type { ValidatorEquipmentCategories } from "./equipmentCategoriesValidator";
 import type { ValidatorPersonalDetails } from "./personalDetailsValidator";
@@ -65,6 +66,16 @@ describe("abilityCategoriesValidator", () => {
   it("should give back the types package's categories", () => {
     expectTypeOf<ValidatorAbilityCategories>().toEqualTypeOf<
       AbilityCategory[]
+    >();
+  });
+});
+describe("abilityLayoutValidator", () => {
+  it("should match the type from the types package", () => {
+    expectTypeOf<ValidatorAbilityLayout | undefined>().toEqualTypeOf<
+      PresetV1["investigativeAbilityLayout"]
+    >();
+    expectTypeOf<ValidatorAbilityLayout | undefined>().toEqualTypeOf<
+      PresetV1["generalAbilityLayout"]
     >();
   });
 });

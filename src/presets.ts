@@ -38,6 +38,8 @@ export const defaultSettings: Required<PresetV1> = {
   genericOccupation: "Investigator",
   mwHiddenShortNotes: [],
   showEmptyInvestigativeCategories: false,
+  investigativeAbilityLayout: "grouped",
+  generalAbilityLayout: "grouped",
   pcStats: {
     hitThreshold: {
       name: "Hit threshold",

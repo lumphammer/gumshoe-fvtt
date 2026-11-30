@@ -33,12 +33,15 @@ export const AbilityOptionsSettings = ({ setters }: { setters: Setters }) => {
             onChange={setters.useExhaustion}
           />
         </SettingsGridField>
-        <SettingsGridField label="Show empty Investigative categories?">
-          <Toggle
-            checked={settings.showEmptyInvestigativeCategories}
-            onChange={setters.showEmptyInvestigativeCategories}
-          />
-        </SettingsGridField>
+        {/* (there are no categories to be empty in one list) */}
+        {settings.investigativeAbilityLayout === "grouped" && (
+          <SettingsGridField label="Show empty Investigative categories?">
+            <Toggle
+              checked={settings.showEmptyInvestigativeCategories}
+              onChange={setters.showEmptyInvestigativeCategories}
+            />
+          </SettingsGridField>
+        )}
       </InputGrid>
     </>
   );

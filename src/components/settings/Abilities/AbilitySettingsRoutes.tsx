@@ -5,7 +5,10 @@ import { SlideInNestedPanelRoute } from "../../nestedPanels/SlideInNestedPanelRo
 import { StateContext } from "../contexts";
 import { SettingsNote } from "../SettingsNote";
 import type { Setters } from "../types";
+import { InputGrid } from "../../inputs/InputGrid";
+import { SettingsGridField } from "../SettingsGridField";
 import { AbilityCategoriesSettings } from "./AbilityCategoriesSettings";
+import { AbilityLayoutSelect } from "./AbilityLayoutSelect";
 import { AbilityOptionsSettings } from "./AbilityOptionsSettings";
 import { AbilityPacksSettings } from "./AbilityPacksSettings";
 import { NetworkContactsSettings } from "./NetworkContactsSettings";
@@ -32,6 +35,14 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
         direction={investigativeAbilityCategories}
         margin="0em"
       >
+        <InputGrid>
+          <SettingsGridField label="Show investigative abilities as">
+            <AbilityLayoutSelect
+              value={settings.investigativeAbilityLayout}
+              onChange={setters.investigativeAbilityLayout}
+            />
+          </SettingsGridField>
+        </InputGrid>
         <SettingsNote>
           <Translate>AbilityCategoriesNote</Translate>
         </SettingsNote>
@@ -45,6 +56,14 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
         direction={generalAbilityCategories}
         margin="0em"
       >
+        <InputGrid>
+          <SettingsGridField label="Show general abilities as">
+            <AbilityLayoutSelect
+              value={settings.generalAbilityLayout}
+              onChange={setters.generalAbilityLayout}
+            />
+          </SettingsGridField>
+        </InputGrid>
         <SettingsNote>
           <Translate>AbilityCategoriesNote</Translate>
         </SettingsNote>

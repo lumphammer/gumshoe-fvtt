@@ -98,6 +98,8 @@ const initialState: State = {
     occupationLabel: "",
     personalDetails: [],
     showEmptyInvestigativeCategories: false,
+    investigativeAbilityLayout: "grouped",
+    generalAbilityLayout: "grouped",
     systemMigrationVersion: "",
     // eslint-disable-next-line typescript/no-deprecated -- legacy migration fixture
     shortNotes: [],

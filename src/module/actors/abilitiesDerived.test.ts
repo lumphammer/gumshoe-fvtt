@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { SettingsView } from "../../settings/settingsView";
 import {
+  getAbilityListIn,
   getAbilityRowsIn,
+  getAbilityRowsLayoutIn,
   getCategorizedAbilitiesIn,
   getPushPoolIn,
   getPushPoolWarningKeysIn,
@@ -142,5 +144,63 @@ describe("ability rows", () => {
     expect(
       hasRegularInvestigativeAbilitiesIn(abilities.Academic.slice(1)),
     ).toBe(false);
+  });
+});
+
+describe("ability lists", () => {
+  const abilities = {
+    Academic: [
+      item("investigativeAbility", "Law", { rating: 2 }),
+      item("investigativeAbility", "Art", { rating: 1, isQuickShock: true }),
+    ],
+    Interpersonal: [item("investigativeAbility", "Bargain", { rating: 1 })],
+    // not in the settings: an ability's own category
+    Occult: [item("investigativeAbility", "Cthulhu Mythos", { rating: 1 })],
+  };
+  const categories = [
+    { name: "Academic", iconPath: "academic.svg" },
+    { name: "Interpersonal" },
+    { name: "Technical", iconPath: "technical.svg" },
+  ];
+
+  it("lists every category's abilities together by name, with icons", () => {
+    expect(getAbilityListIn(abilities, categories)).toEqual([
+      {
+        id: "Art",
+        isQuickShock: true,
+        category: { name: "Academic", iconPath: "academic.svg" },
+      },
+      {
+        id: "Bargain",
+        isQuickShock: false,
+        category: { name: "Interpersonal" },
+      },
+      {
+        id: "Cthulhu Mythos",
+        isQuickShock: false,
+        category: { name: "Occult" },
+      },
+      {
+        id: "Law",
+        isQuickShock: false,
+        category: { name: "Academic", iconPath: "academic.svg" },
+      },
+    ]);
+  });
+
+  it("groups or lists them as the layout says", () => {
+    expect(getAbilityRowsLayoutIn(abilities, "grouped", categories)).toEqual({
+      kind: "grouped",
+      groups: getAbilityRowsIn(abilities),
+    });
+    expect(getAbilityRowsLayoutIn(abilities, "list", categories)).toEqual({
+      kind: "list",
+      rows: getAbilityListIn(abilities, categories),
+      // every category with an icon, whether or not it has abilities
+      legend: [
+        { name: "Academic", iconPath: "academic.svg" },
+        { name: "Technical", iconPath: "technical.svg" },
+      ],
+    });
   });
 });

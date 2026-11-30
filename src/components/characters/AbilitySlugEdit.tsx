@@ -1,3 +1,4 @@
+import type { AbilityCategory } from "@lumphammer/investigator-fvtt-types";
 import React, { Fragment, memo, useCallback } from "react";
 
 import { AbilityNameLink } from "./AbilityNameLink";
@@ -17,12 +18,15 @@ import { getTranslated } from "../../functions/getTranslated";
 type AbilitySlugEditProps = {
   /** The live ability: the row reads it through a snapshot */
   ability: AbilityItem;
+  /** its category, to mark the row with its icon (in one list) */
+  category?: AbilityCategory;
   showOcc?: boolean;
 };
 
 export const AbilitySlugEdit = memo(function AbilitySlugEdit({
   ability,
   showOcc = true,
+  category,
 }: AbilitySlugEditProps) {
   const row = useItemSelector(ability, (snapshot: AbilitySnapshot) => ({
     name: snapshot.name,
@@ -46,6 +50,7 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
       <AbilityNameLink
         ability={ability}
         name={row.name}
+        category={category}
         className={css({ lineHeight: "1" })}
       />
       <div className={css({ gridColumn: "rating", justifySelf: "center" })}>

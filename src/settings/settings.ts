@@ -1,5 +1,6 @@
 import type {
   AbilityCategory,
+  AbilityLayout,
   PresetV1,
 } from "@lumphammer/investigator-fvtt-types";
 import { z } from "zod";
@@ -23,6 +24,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import { abilityLayoutValidator } from "./validators/abilityLayoutValidator";
 import { cardCategoriesValidator } from "./validators/cardCategoriesValidator";
 import { equipmentCategoriesValidator } from "./validators/equipmentCategoriesValidator";
 import { personalDetailsValidator } from "./validators/personalDetailsValidator";
@@ -136,6 +138,22 @@ export const settings = {
     key: "showEmptyInvestigativeCategories",
     name: "Show empty investigative categories?",
     default: defaultSettings.showEmptyInvestigativeCategories,
+  }),
+  investigativeAbilityLayout: createSetting<AbilityLayout>()(
+    String,
+    abilityLayoutValidator,
+  )({
+    key: "investigativeAbilityLayout",
+    name: "Show investigative abilities as",
+    default: defaultSettings.investigativeAbilityLayout,
+  }),
+  generalAbilityLayout: createSetting<AbilityLayout>()(
+    String,
+    abilityLayoutValidator,
+  )({
+    key: "generalAbilityLayout",
+    name: "Show general abilities as",
+    default: defaultSettings.generalAbilityLayout,
   }),
   systemMigrationVersion: createSettingString({
     key: "systemMigrationVersion",

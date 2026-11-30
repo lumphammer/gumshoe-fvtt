@@ -425,6 +425,12 @@ export interface AbilityCategory {
  */
 export type AbilityCategoryInPreset = string | AbilityCategory;
 
+/**
+ * How a character sheet lists a kind of ability: under a heading for each
+ * category, or all together by name, each marked with its category's icon.
+ */
+export type AbilityLayout = "grouped" | "list";
+
 export interface PresetV1 {
   schemaVersion: "v1";
   /** The name that this preset will appear as in the Foundry UI */
@@ -506,6 +512,17 @@ export interface PresetV1 {
    * abilities on your Sorceror sheet.
    */
   showEmptyInvestigativeCategories?: boolean;
+  /**
+   * How character sheets list investigative abilities: "grouped" under a
+   * heading for each category (the default), or as one "list", by name, with
+   * each category's icon (see `AbilityCategory`) beside its abilities.
+   */
+  investigativeAbilityLayout?: AbilityLayout;
+  /**
+   * How character sheets list general abilities: as for
+   * `investigativeAbilityLayout`.
+   */
+  generalAbilityLayout?: AbilityLayout;
   /**
    * Ignore this unless you are doing something based on the DERPG  system.
    */

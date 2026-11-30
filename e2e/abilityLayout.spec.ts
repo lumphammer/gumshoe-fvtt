@@ -1,0 +1,116 @@
+import {
+  createActor,
+  expect,
+  openSheet,
+  setSettings,
+  test,
+  updateAbility,
+} from "./foundry.ts";
+import { goTo, openSystemSettings } from "./systemSettings.ts";
+
+const icon = (name: string) =>
+  `systems/investigator/assets/icons/ability/${name}.svg`;
+
+test("investigative abilities can be one list, marked with their categories' icons", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    investigativeAbilityLayout: "list",
+    investigativeAbilityCategories: [
+      { name: "Academic", iconPath: icon("open_book") },
+      { name: "Interpersonal", iconPath: icon("speech-bubble") },
+      { name: "Technical" },
+    ],
+  });
+  const id = await createActor(page, { name: "Lister", type: "pc" });
+  // (unrated, it would be hidden in play)
+  await updateAbility(page, id, "Accounting", { rating: 1 });
+  const sheet = await openSheet(page, `Actor.${id}`);
+
+  for (const mode of ["play", "edit"]) {
+    if (mode === "edit") await sheet.getByLabel("Edit mode").click();
+    await expect(
+      sheet.getByRole("heading", { name: "Investigative abilities" }),
+      mode,
+    ).toBeVisible();
+    await expect(
+      sheet.getByRole("heading", { name: "Academic" }),
+      mode,
+    ).toHaveCount(0);
+    // a legend for the categories with icons
+    await expect(
+      sheet
+        .getByRole("list", { name: "Ability categories" })
+        .getByRole("listitem"),
+      mode,
+    ).toHaveText(["Academic", "Interpersonal"]);
+    // general abilities are still grouped
+    await expect(
+      sheet.getByRole("heading", { name: "General", exact: true }),
+      mode,
+    ).toBeVisible();
+  }
+  // Accounting's row, in edit mode, has its category's icon
+  await expect(
+    sheet
+      .locator("span", { has: page.getByText("Accounting", { exact: true }) })
+      .getByRole("img", { name: "Academic" }),
+  ).toBeVisible();
+
+  await sheet.getByLabel("Edit mode").click();
+  // and in play, the icon names the row's category
+  await expect(
+    sheet.getByRole("button", { name: /^Academic\s*Accounting/ }),
+  ).toBeVisible();
+});
+
+test("an NPC's general abilities can be one list too", async ({ page }) => {
+  await setSettings(page, {
+    generalAbilityLayout: "list",
+    generalAbilityCategories: [{ name: "General", iconPath: icon("hex_nut") }],
+  });
+  const id = await createActor(page, { name: "NPC lister", type: "npc" });
+  const sheet = await openSheet(page, `Actor.${id}`);
+  await expect(
+    sheet.getByRole("heading", { name: "General abilities" }),
+  ).toBeVisible();
+  await expect(
+    sheet.getByRole("heading", { name: "General", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    sheet.getByRole("img", { name: "General" }).first(),
+  ).toBeVisible();
+});
+
+test("the layout is chosen with the categories, and one list has no empty categories to show", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    investigativeAbilityLayout: "grouped",
+  });
+  const app = await openSystemSettings(page);
+  await goTo(app, "Abilities", "Ability options");
+  const showEmpty = app.getByLabel("Show empty Investigative categories?");
+  await expect(showEmpty).toBeVisible();
+  await app.getByRole("link", { name: "Back", exact: true }).click();
+
+  await goTo(app, "Investigative ability categories");
+  await app
+    .getByLabel("Show investigative abilities as")
+    .selectOption({ label: "All in one list" });
+  await app.getByRole("link", { name: "Back", exact: true }).click();
+  await goTo(app, "Ability options");
+  await expect(showEmpty).toHaveCount(0);
+
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect(
+    await page.evaluate(
+      () =>
+        game.settings.get(
+          "investigator",
+          "investigativeAbilityLayout" as never,
+        ) as unknown,
+    ),
+  ).toBe("list");
+});

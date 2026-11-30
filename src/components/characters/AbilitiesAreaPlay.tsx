@@ -1,4 +1,4 @@
-import { Fragment, memo } from "react";
+import { memo } from "react";
 
 import { liveItem } from "../../functions/liveItems";
 import { isAbilityItem } from "../../module/items/exports";
@@ -6,14 +6,14 @@ import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import {
-  getAbilityRowsIn,
+  getAbilityRowsLayoutIn,
   getCategorizedAbilitiesIn,
   getPushPoolIn,
 } from "../../module/actors/abilitiesDerived";
 import { assertActiveCharacterActor } from "../../module/actors/types";
 import { AbilitySlugPlayNormal } from "./AbilitySlugPlayNormal";
 import { AbilitySlugPlayQuickShockInvestigative } from "./AbilitySlugPlayQuickShockInvestigative";
-import { NoAbilitiesNote } from "./NoAbilitiesNote";
+import { AbilityRowsSection } from "./AbilityRowsSection";
 import { columnRule, sectionHeading } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
 
@@ -42,8 +42,16 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
         settings,
       );
     return {
-      investigativeAbilities: getAbilityRowsIn(investigativeAbilities),
-      generalAbilities: getAbilityRowsIn(generalAbilities),
+      investigativeAbilities: getAbilityRowsLayoutIn(
+        investigativeAbilities,
+        settings.investigativeAbilityLayout,
+        settings.investigativeAbilityCategories,
+      ),
+      generalAbilities: getAbilityRowsLayoutIn(
+        generalAbilities,
+        settings.generalAbilityLayout,
+        settings.generalAbilityCategories,
+      ),
       // (no push pool counts as an empty one)
       pushPoolIsZero: (getPushPoolIn(items)?.system.pool ?? 0) === 0,
     };
@@ -86,38 +94,30 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
             alignContent: "start",
           })}
         >
-          {Object.keys(investigativeAbilities).map((cat) =>
-            showEmpty || investigativeAbilities[cat].length > 0 ? (
-              <Fragment key={cat}>
-                <h2
-                  className={cx(
-                    sectionHeading({ centered: true }),
-                    css({ gridColumn: "1 / -1" }),
-                  )}
-                >
-                  {cat}
-                </h2>
-                {investigativeAbilities[cat].map(({ id, isQuickShock }) => {
-                  const ability = getAbility(id);
-                  if (!ability) return null;
-                  return isQuickShock ? (
-                    <AbilitySlugPlayQuickShockInvestigative
-                      key={id}
-                      ability={ability}
-                      disabled={pushPoolIsZero}
-                    />
-                  ) : (
-                    <AbilitySlugPlayNormal key={id} ability={ability} />
-                  );
-                })}
-                {investigativeAbilities[cat].length === 0 && (
-                  <NoAbilitiesNote />
-                )}
-              </Fragment>
-            ) : (
-              <span key={cat} />
-            ),
-          )}
+          <AbilityRowsSection
+            layout={investigativeAbilities}
+            heading="Investigative abilities"
+            headingClassName={sectionHeading({ centered: true })}
+            showEmpty={showEmpty}
+            renderRow={({ id, isQuickShock }, category) => {
+              const ability = getAbility(id);
+              if (!ability) return null;
+              return isQuickShock ? (
+                <AbilitySlugPlayQuickShockInvestigative
+                  key={id}
+                  ability={ability}
+                  disabled={pushPoolIsZero}
+                  category={category}
+                />
+              ) : (
+                <AbilitySlugPlayNormal
+                  key={id}
+                  ability={ability}
+                  category={category}
+                />
+              );
+            }}
+          />
         </div>
         <div
           className={css({
@@ -131,25 +131,21 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
             alignContent: "start",
           })}
         >
-          {Object.keys(generalAbilities).map((cat) => (
-            <Fragment key={cat}>
-              <h2
-                className={cx(
-                  sectionHeading({ centered: true }),
-                  css({ gridColumn: "1 / -1" }),
-                )}
-              >
-                {cat}
-              </h2>
-              {generalAbilities[cat].map(({ id }) => {
-                const ability = getAbility(id);
-                return ability ? (
-                  <AbilitySlugPlayNormal key={id} ability={ability} />
-                ) : null;
-              })}
-              {generalAbilities[cat].length === 0 && <NoAbilitiesNote />}
-            </Fragment>
-          ))}
+          <AbilityRowsSection
+            layout={generalAbilities}
+            heading="General abilities"
+            headingClassName={sectionHeading({ centered: true })}
+            renderRow={({ id }, category) => {
+              const ability = getAbility(id);
+              return ability ? (
+                <AbilitySlugPlayNormal
+                  key={id}
+                  ability={ability}
+                  category={category}
+                />
+              ) : null;
+            }}
+          />
         </div>
       </div>
     </>

@@ -1,4 +1,4 @@
-import { Fragment, memo } from "react";
+import { memo } from "react";
 
 import { liveItem } from "../../functions/liveItems";
 import { isAbilityItem } from "../../module/items/exports";
@@ -7,7 +7,7 @@ import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import {
-  getAbilityRowsIn,
+  getAbilityRowsLayoutIn,
   getCategorizedAbilitiesIn,
   getPushPoolWarningKeysIn,
   hasRegularInvestigativeAbilitiesIn,
@@ -17,7 +17,7 @@ import { assertActiveCharacterActor } from "../../module/actors/types";
 import { AbilitySlugEdit } from "./AbilitySlugEdit";
 import { AbilitySlugEditQuickShockInvestigative } from "./AbilitySlugEditQuickShockInvestigative";
 import { BuildPointsBar } from "./BuildPointsBar";
-import { NoAbilitiesNote } from "./NoAbilitiesNote";
+import { AbilityRowsSection } from "./AbilityRowsSection";
 import { Callout } from "../Callout";
 import { displayText, sectionHeading } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
@@ -47,8 +47,16 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
         settings,
       );
     return {
-      investigativeAbilities: getAbilityRowsIn(investigativeAbilities),
-      generalAbilities: getAbilityRowsIn(generalAbilities),
+      investigativeAbilities: getAbilityRowsLayoutIn(
+        investigativeAbilities,
+        settings.investigativeAbilityLayout,
+        settings.investigativeAbilityCategories,
+      ),
+      generalAbilities: getAbilityRowsLayoutIn(
+        generalAbilities,
+        settings.generalAbilityLayout,
+        settings.generalAbilityCategories,
+      ),
       investigativeTotal: sumRatingsIn(investigativeAbilities),
       generalTotal: sumRatingsIn(generalAbilities),
       hasRegularInvestigativeAbilities:
@@ -155,37 +163,29 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
                 Oc.
               </i>
             )}
-            {Object.keys(investigativeAbilities).map((cat) => (
-              <Fragment key={cat}>
-                <h2
-                  className={cx(
-                    sectionHeading(),
-                    css({ gridColumn: "1 / -1" }),
-                  )}
-                >
-                  {cat}
-                </h2>
-                {investigativeAbilities[cat].map(({ id, isQuickShock }) => {
-                  const ability = getAbility(id);
-                  if (!ability) return null;
-                  return isQuickShock ? (
-                    <AbilitySlugEditQuickShockInvestigative
-                      key={id}
-                      ability={ability}
-                    />
-                  ) : (
-                    <AbilitySlugEdit
-                      key={id}
-                      ability={ability}
-                      showOcc={showInvestigativeOccupationalColumn}
-                    />
-                  );
-                })}
-                {investigativeAbilities[cat].length === 0 && (
-                  <NoAbilitiesNote />
-                )}
-              </Fragment>
-            ))}
+            <AbilityRowsSection
+              layout={investigativeAbilities}
+              heading="Investigative abilities"
+              headingClassName={sectionHeading()}
+              renderRow={({ id, isQuickShock }, category) => {
+                const ability = getAbility(id);
+                if (!ability) return null;
+                return isQuickShock ? (
+                  <AbilitySlugEditQuickShockInvestigative
+                    key={id}
+                    ability={ability}
+                    category={category}
+                  />
+                ) : (
+                  <AbilitySlugEdit
+                    key={id}
+                    ability={ability}
+                    showOcc={showInvestigativeOccupationalColumn}
+                    category={category}
+                  />
+                );
+              }}
+            />
           </div>
         )}
 
@@ -231,26 +231,22 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
             </i>
           )}
 
-          {Object.keys(generalAbilities).map((cat) => (
-            <Fragment key={cat}>
-              <h2
-                className={cx(sectionHeading(), css({ gridColumn: "1 / -1" }))}
-              >
-                {cat}
-              </h2>
-              {generalAbilities[cat].map(({ id }) => {
-                const ability = getAbility(id);
-                return ability ? (
-                  <AbilitySlugEdit
-                    key={id}
-                    ability={ability}
-                    showOcc={!simplifiedMode}
-                  />
-                ) : null;
-              })}
-              {generalAbilities[cat].length === 0 && <NoAbilitiesNote />}
-            </Fragment>
-          ))}
+          <AbilityRowsSection
+            layout={generalAbilities}
+            heading="General abilities"
+            headingClassName={sectionHeading()}
+            renderRow={({ id }, category) => {
+              const ability = getAbility(id);
+              return ability ? (
+                <AbilitySlugEdit
+                  key={id}
+                  ability={ability}
+                  showOcc={!simplifiedMode}
+                  category={category}
+                />
+              ) : null;
+            }}
+          />
         </div>
       </div>
     </>
