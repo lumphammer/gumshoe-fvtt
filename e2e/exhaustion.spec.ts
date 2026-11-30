@@ -158,9 +158,19 @@ test("spending the last points of an ability which exhausts its owner warns firs
   await athletics.locator("label", { hasText: /^3$/ }).click();
   await expect(athletics.getByText(warning)).toBeVisible();
 
+  // a Boosted simple spend gives a point back, so only a test would
+  await setSettings(page, { useBoost: true });
+  await updateAbility(page, actorId, "Athletics", { boost: true });
+  await expect(
+    athletics.getByText(
+      "Testing with the last points will leave Psychic Exhausted.",
+    ),
+  ).toBeVisible();
+  await expect(athletics.getByText(warning)).toHaveCount(0);
+
   // not when they already are
   await setExhausted(page, actorId, true);
-  await expect(athletics.getByText(warning)).toHaveCount(0);
+  await expect(athletics.getByRole("status")).toHaveCount(0);
 });
 
 test("the character sheet shows the Exhausted status as a badge, which removes it, but not wound statuses", async ({

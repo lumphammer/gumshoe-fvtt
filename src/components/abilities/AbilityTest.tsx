@@ -102,6 +102,8 @@ export const AbilityTest = memo(function AbilityTest({
         snapshot !== null &&
         !isExhaustedIn(snapshot, settings),
       actorName: snapshot?.name ?? "",
+      // a Boosted ability's simple spend gives a point back (a test doesn't)
+      spendRefund: settings.useBoost && ability.system.boost === true ? 1 : 0,
       // Fall of DELTA GREEN: Bond points can go on Stability tests (p. 120)
       bonds:
         isStability && areBondsOn(settings)
@@ -118,9 +120,11 @@ export const AbilityTest = memo(function AbilityTest({
           : null,
     };
   });
-  const { isStability, bonds, canExhaust, actorName } = fromActor;
-  const spendExhausts =
+  const { isStability, bonds, canExhaust, actorName, spendRefund } = fromActor;
+  const testExhausts =
     canExhaust && doesSpendExhaust(ability.system.pool, spend);
+  const simpleSpendExhausts =
+    canExhaust && doesSpendExhaust(ability.system.pool, spend, spendRefund);
   const canTestTrauma =
     isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
@@ -333,11 +337,13 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
-      {spendExhausts && (
+      {testExhausts && (
         <GridFieldStacked>
           <Callout tone="warning">
             <Translate values={{ ActorName: actorName }}>
-              SpendingTheLastPointsExhausts
+              {simpleSpendExhausts
+                ? "SpendingTheLastPointsExhausts"
+                : "TestingWithTheLastPointsExhausts"}
             </Translate>
           </Callout>
         </GridFieldStacked>

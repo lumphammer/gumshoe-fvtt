@@ -55,4 +55,9 @@ describe("doesSpendExhaust", () => {
   ])("pool %i, spending %i: %s", (pool, spend, expected) => {
     expect(doesSpendExhaust(pool, spend)).toBe(expected);
   });
+
+  it("counts a refund (a Boosted simple spend)", () => {
+    expect(doesSpendExhaust(3, 3, 1)).toBe(false);
+    expect(doesSpendExhaust(1, 1, 1)).toBe(false);
+  });
 });

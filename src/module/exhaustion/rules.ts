@@ -29,8 +29,13 @@ export function doesPoolChangeExhaust(before: number, after: number): boolean {
 
 /**
  * Whether spending from a pool which "exhausts its owner at 0" would exhaust
- * them: when it spends their last points
+ * them: when it spends their last points, after any refund (a Boosted
+ * ability's simple spend gives 1 back)
  */
-export function doesSpendExhaust(pool: number, spend: number): boolean {
-  return spend > 0 && doesPoolChangeExhaust(pool, pool - spend);
+export function doesSpendExhaust(
+  pool: number,
+  spend: number,
+  refund = 0,
+): boolean {
+  return spend > 0 && doesPoolChangeExhaust(pool, pool - spend + refund);
 }

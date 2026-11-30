@@ -6,6 +6,7 @@ import { useIsEditable } from "../../hooks/useIsEditable";
 import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { assertPCActor } from "../../module/actors/pc";
+import { isEffectOn } from "../../module/actors/pcDerived";
 import { woundStatusStates } from "../../module/attacks/woundStatus";
 import { css, cx } from "../../styled-system/css";
 import { badge } from "../../styled-system/recipes";
@@ -175,9 +176,7 @@ export const useHeaderEffects = () => {
   const { actor } = useActorSheetContext();
   return useActorSnapshot(actor, (snapshot) =>
     snapshot.effects
-      .filter(
-        (effect) => effect.disabled !== true && !isWoundStatusEffect(effect),
-      )
+      .filter((effect) => isEffectOn(effect) && !isWoundStatusEffect(effect))
       .map((effect) => ({
         id: effect._id ?? "",
         name: effect.name,
@@ -263,7 +262,10 @@ const HeaderEffectBadge = ({
   return (
     <a
       {...clickable(() => void removeEffect())}
-      data-tooltip={getTranslated("RemoveEffectName", { EffectName: name })}
+      // as text: the name is the user's, not HTML
+      data-tooltip-text={getTranslated("RemoveEffectName", {
+        EffectName: name,
+      })}
       data-interactive
       className={badge({ weight: "strong" })}
       data-testid="effect-badge"

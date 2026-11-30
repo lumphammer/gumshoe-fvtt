@@ -80,7 +80,15 @@ export type ItemView = {
 export type EffectView = {
   readonly statuses: readonly string[];
   readonly disabled?: boolean;
+  readonly duration?: { readonly expired?: boolean };
 };
+
+/**
+ * Whether an effect is on: not disabled, and not expired (Foundry keeps a
+ * timed effect once it runs out, but stops applying it)
+ */
+export const isEffectOn = (effect: EffectView): boolean =>
+  effect.disabled !== true && effect.duration?.expired !== true;
 
 /** A PC, as a snapshot or a live actor */
 export type PCView = {
@@ -169,7 +177,7 @@ export function isExhaustedIn(
     s.useExhaustion &&
     (pc.effects ?? []).some(
       (effect) =>
-        effect.disabled !== true && effect.statuses.includes(exhaustedStatusId),
+        isEffectOn(effect) && effect.statuses.includes(exhaustedStatusId),
     )
   );
 }
