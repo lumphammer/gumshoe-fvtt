@@ -139,3 +139,41 @@ test("an Exhausted character's own ability refresh gives half back, and leaves t
   await expect.poll(() => getPool(page, actorId, "Athletics")).toBe(4);
   expect(await isExhausted(page, actorId)).toBe(true);
 });
+
+test("spending the last points of an ability which exhausts its owner warns first", async ({
+  page,
+}) => {
+  await setSettings(page, { useExhaustion: true });
+  const actorId = await createActor(page, { name: "Psychic", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", {
+    rating: 3,
+    pool: 3,
+    exhaustsAtZero: true,
+  });
+  const warning = "Spending the last points will leave Psychic Exhausted.";
+
+  const athletics = await openAbilitySheet(page, actorId, "Athletics");
+  await athletics.locator("label", { hasText: /^2$/ }).click();
+  await expect(athletics.getByText(warning)).toHaveCount(0);
+  await athletics.locator("label", { hasText: /^3$/ }).click();
+  await expect(athletics.getByText(warning)).toBeVisible();
+
+  // not when they already are
+  await setExhausted(page, actorId, true);
+  await expect(athletics.getByText(warning)).toHaveCount(0);
+});
+
+test("the character sheet shows the Exhausted status as a badge", async ({
+  page,
+}) => {
+  const actorId = await createActor(page, { name: "Sleepless", type: "pc" });
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  const badges = sheet.getByTestId("effect-badge");
+  await expect(badges).toHaveCount(0);
+
+  await setExhausted(page, actorId, true);
+  await expect(badges).toHaveText(["Exhausted"]);
+
+  await setExhausted(page, actorId, false);
+  await expect(badges).toHaveCount(0);
+});
