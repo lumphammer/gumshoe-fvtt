@@ -39,6 +39,23 @@ export const generalAbilitySchema = {
     required: true,
     initial: false,
   }),
+  /**
+   * the name of the ability whose pool powers this one (Trail of Cthulhu 2e's
+   * psychic abilities are powered by Psi, PG p. 64): its points can be spent
+   * on tests of this one. Names, so pack items work when dropped on an actor.
+   */
+  poweredBy: new StringField({ nullable: false, required: true, initial: "" }),
+  /**
+   * points each test takes from the powering ability's pool, which don't add
+   * to the roll
+   */
+  activationCost: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
 };
 
 export class GeneralAbilityModel extends AbilityModel<
@@ -122,6 +139,14 @@ export class GeneralAbilityModel extends AbilityModel<
 
   setGoesFirstInCombat = async (goesFirstInCombat: boolean): Promise<void> => {
     await this.parent.update({ system: { goesFirstInCombat } });
+  };
+
+  setPoweredBy = async (poweredBy: string): Promise<void> => {
+    await this.parent.update({ system: { poweredBy } });
+  };
+
+  setActivationCost = async (activationCost: number): Promise<void> => {
+    await this.parent.update({ system: { activationCost } });
   };
 
   setExhaustsAtZero = async (exhaustsAtZero: boolean): Promise<void> => {

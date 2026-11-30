@@ -19,6 +19,11 @@ import { doesSpendBreakBond, getMaxBondSpend } from "../../module/bonds/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { isGeneralAbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { doesSpendExhaust } from "../../module/exhaustion/rules";
+import {
+  canActivate,
+  getMaxPoweringSpend,
+} from "../../module/abilityTests/draws";
+import { getPoweringAbilityIn } from "../../module/items/findGeneralAbility";
 import { isBondItem } from "../../module/items/bond";
 import type { AbilityItem } from "../../module/items/exports";
 import {
@@ -64,6 +69,8 @@ export const AbilityTest = memo(function AbilityTest({
   const [spending, setSpending] = useState(false);
   // points to spend from each Bond, by id
   const [bondSpends, setBondSpends] = useState<Record<string, number>>({});
+  // points from the powering ability's pool, on the roll
+  const [poweringSpend, setPoweringSpend] = useState(0);
   // a Stability test against trauma, or an ordinary test
   // by trauma type id
   const [traumaId, setTraumaId] = useState("");
@@ -91,16 +98,30 @@ export const AbilityTest = memo(function AbilityTest({
       isGeneral &&
       snapshot?.type === c.pc &&
       getStabilityAbilityIn(snapshot.items, settings)?._id === ability._id;
+    const exhausted =
+      snapshot === null || !settings.useExhaustion
+        ? true
+        : isExhaustedIn(snapshot, settings);
+    // Trail of Cthulhu 2e: psychic abilities are powered by Psi (PG p. 64)
+    const poweredBy = isGeneral ? ability.system.poweredBy : "";
+    const powering =
+      isGeneral && snapshot !== null
+        ? getPoweringAbilityIn(snapshot.items, ability)
+        : undefined;
     return {
       isStability,
+      powered:
+        poweredBy !== "" && poweredBy !== ability.name
+          ? {
+              name: powering?.name ?? poweredBy,
+              // none if it isn't there
+              pool: powering?.system.pool ?? 0,
+              exhausts: !exhausted && powering?.system.exhaustsAtZero === true,
+            }
+          : null,
       // Trail of Cthulhu 2e: spending the last points of an ability like Psi
       // leaves its owner Exhausted (PG pp. 64, 101), unless they already are
-      canExhaust:
-        isGeneral &&
-        settings.useExhaustion &&
-        ability.system.exhaustsAtZero &&
-        snapshot !== null &&
-        !isExhaustedIn(snapshot, settings),
+      canExhaust: isGeneral && ability.system.exhaustsAtZero && !exhausted,
       actorName: snapshot?.name ?? "",
       // a Boosted ability's simple spend gives a point back (a test doesn't)
       spendRefund: settings.useBoost && ability.system.boost === true ? 1 : 0,
@@ -120,7 +141,19 @@ export const AbilityTest = memo(function AbilityTest({
           : null,
     };
   });
-  const { isStability, bonds, canExhaust, actorName, spendRefund } = fromActor;
+  const { isStability, bonds, canExhaust, actorName, spendRefund, powered } =
+    fromActor;
+  const activationCost = isGeneral ? ability.system.activationCost : 0;
+  const canTest = powered === null || canActivate(powered.pool, activationCost);
+  const maxPoweringSpend =
+    powered === null ? 0 : getMaxPoweringSpend(powered.pool, activationCost);
+  // the pool may have dropped since it was picked
+  const usedPoweringSpend = Math.min(poweringSpend, maxPoweringSpend);
+  const testExhaustsPowering =
+    powered !== null &&
+    canTest &&
+    powered.exhausts &&
+    doesSpendExhaust(powered.pool, activationCost + usedPoweringSpend);
   const testExhausts =
     canExhaust && doesSpendExhaust(ability.system.pool, spend);
   const simpleSpendExhausts =
@@ -168,10 +201,15 @@ export const AbilityTest = memo(function AbilityTest({
         bondSpends: spends,
       });
     } else {
-      void methods.testAbility(spend, spends, pickedDifficulty);
+      void methods.testAbility(
+        spend,
+        { bondSpends: spends, poweringSpend: usedPoweringSpend },
+        pickedDifficulty,
+      );
     }
     setSpend(0);
     setBondSpends({});
+    setPoweringSpend(0);
     setPickedDifficulty(undefined);
     onDone?.();
   };
@@ -192,8 +230,10 @@ export const AbilityTest = memo(function AbilityTest({
     onDone?.();
   }, [confirmSpendAbility, spend, onDone]);
 
-  // alongside Bonds, name the ability being spent (as the weapon sheet does)
-  const spendLabel = bonds.length > 0 ? ability.name : undefined;
+  // alongside Bonds or a powering ability, name the ability being spent (as
+  // the weapon sheet does)
+  const spendLabel =
+    bonds.length > 0 || powered !== null ? ability.name : undefined;
 
   return (
     <Panel className={cx(inputGridClassName, css({ marginBottom: "0.5em" }))}>
@@ -274,6 +314,32 @@ export const AbilityTest = memo(function AbilityTest({
           overflowToMax
         />
       </GridField>
+      {powered !== null && (
+        <GridField label={powered.name} noTranslate>
+          <div
+            className={css({
+              display: "flex",
+              gap: "0.5em",
+              alignItems: "center",
+              flexWrap: "wrap",
+            })}
+          >
+            <SpendButtons
+              value={usedPoweringSpend}
+              onChange={setPoweringSpend}
+              max={maxPoweringSpend}
+              disabled={!canTest}
+            />
+            {activationCost > 0 && (
+              <span data-testid="activation-cost">
+                <Translate values={{ N: String(activationCost) }}>
+                  NToActivate
+                </Translate>
+              </span>
+            )}
+          </div>
+        </GridField>
+      )}
       {bonds.map((bond) => (
         <GridField
           key={bond._id}
@@ -331,12 +397,39 @@ export const AbilityTest = memo(function AbilityTest({
               kind="cta"
               className={css({ flex: "[1]" })}
               onClick={handleClickTest}
+              disabled={!canTest}
             >
               <Translate>Test</Translate> <i className="fa fa-dice" />
             </Button>
           )}
         </div>
       </GridFieldStacked>
+      {powered !== null && !canTest && (
+        <GridFieldStacked>
+          <Callout tone="warning">
+            <Translate
+              values={{
+                PoolName: powered.name,
+                AbilityName: ability.name,
+                N: String(activationCost),
+              }}
+            >
+              NotEnoughPoolPointsToActivate
+            </Translate>
+          </Callout>
+        </GridFieldStacked>
+      )}
+      {testExhaustsPowering && (
+        <GridFieldStacked>
+          <Callout tone="warning">
+            <Translate
+              values={{ PoolName: powered.name, ActorName: actorName }}
+            >
+              TestingTakesTheLastPoolPointsExhausts
+            </Translate>
+          </Callout>
+        </GridFieldStacked>
+      )}
       {testExhausts && (
         <GridFieldStacked>
           <Callout tone="warning">

@@ -8,6 +8,7 @@ import {
   TypeDataModel,
 } from "../../fvtt-exports";
 import { stabilityStates } from "../stability/states";
+import { drawKinds } from "./draws";
 import { difficultyModifierKinds } from "./outcome";
 
 /**
@@ -52,14 +53,30 @@ export const abilityTestMessageSchema = {
     min: 0,
     initial: 0,
   }),
-  /** points spent from Bonds (Fall of DELTA GREEN, p. 120) */
-  bondSpends: new ArrayField(
+  /**
+   * points taken from other items on the same actor as the ability: Bonds
+   * (Fall of DELTA GREEN, p. 120), and the ability powering it (Trail of
+   * Cthulhu 2e, PG p. 64). See `draws.ts`.
+   */
+  draws: new ArrayField(
     new SchemaField({
-      /** the Bond item on the same actor as the ability, to refund */
+      kind: new StringField({
+        nullable: false,
+        required: true,
+        choices: drawKinds,
+        initial: "bond",
+      }),
+      /** the item, to refund */
       id: new StringField({ nullable: false, required: true, initial: "" }),
-      /** snapshot, in case the Bond goes away */
+      /** snapshot, in case the item goes away */
       name: new StringField({ nullable: false, required: true }),
       spend: new NumberField({ nullable: false, required: true }),
+      /** false for a cost, like activating a powered ability */
+      addsToRoll: new BooleanField({
+        nullable: false,
+        required: true,
+        initial: true,
+      }),
     }),
     { nullable: false, required: true, initial: () => [] },
   ),
@@ -132,6 +149,18 @@ export class AbilityTestMessageModel extends TypeDataModel<
 > {
   static defineSchema(): typeof abilityTestMessageSchema {
     return abilityTestMessageSchema;
+  }
+
+  static migrateData(source) {
+    // cards from before draws had only Bond spends
+    if (Array.isArray(source.bondSpends) && !Array.isArray(source.draws)) {
+      source.draws = source.bondSpends.map((bondSpend) => ({
+        ...bondSpend,
+        kind: "bond",
+        addsToRoll: true,
+      }));
+    }
+    return super.migrateData(source);
   }
 }
 

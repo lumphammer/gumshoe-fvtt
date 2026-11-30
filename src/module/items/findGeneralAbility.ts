@@ -34,3 +34,20 @@ export function findGeneralAbility(
     ? findGeneralAbilityIn(actor.items.contents as InvestigatorItem[], name)
     : undefined;
 }
+
+/**
+ * The general ability whose pool powers this one (see `poweredBy`), if it's
+ * in the list: never the ability itself
+ */
+export function getPoweringAbilityIn<T extends Named>(
+  items: readonly T[],
+  ability: {
+    readonly name: string | null;
+    readonly system: { readonly poweredBy?: string };
+  },
+): OfType<T, typeof generalAbility> | undefined {
+  const poweredBy = ability.system.poweredBy ?? "";
+  return poweredBy === "" || poweredBy === ability.name
+    ? undefined
+    : findGeneralAbilityIn(items, poweredBy);
+}

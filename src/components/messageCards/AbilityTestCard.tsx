@@ -1,6 +1,8 @@
 import React from "react";
 
-import type { BondSpendRecord } from "../../module/bonds/bondSpends";
+import type { Draw } from "../../module/abilityTests/draws";
+import { summariseDraws } from "../../module/abilityTests/draws";
+import { formatAbilityDraw } from "../../module/abilityTests/formatDraws";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import type { AbilityTestStatus } from "../../module/abilityTests/AbilityTestMessageModel";
 import type { DifficultyModifier } from "../../module/abilityTests/outcome";
@@ -22,8 +24,8 @@ interface AbilityTestCardProps {
   mode: AbilityCardMode;
   name: string | null;
   imageUrl: string | null;
-  /** points spent from Bonds on a Stability test (Fall of DELTA GREEN) */
-  bondSpends?: readonly BondSpendRecord[];
+  /** points taken from other items: Bonds, and a powering ability */
+  draws?: readonly Draw[];
   /** what changed the Difficulty when tested (e.g. Shaken) */
   difficultyModifiers?: readonly DifficultyModifier[];
   /** cards from before tests had a Difficulty are always rolled */
@@ -40,6 +42,7 @@ interface AbilityTestCardProps {
 }
 
 const noModifiers: readonly DifficultyModifier[] = [];
+const noDraws: readonly Draw[] = [];
 
 export const AbilityTestCard = React.memo(
   ({
@@ -48,7 +51,7 @@ export const AbilityTestCard = React.memo(
     mode,
     name,
     imageUrl,
-    bondSpends = [],
+    draws = noDraws,
     difficultyModifiers = noModifiers,
     status = "rolled",
     spend = 0,
@@ -60,6 +63,7 @@ export const AbilityTestCard = React.memo(
       useAbilityCardHeader(ability);
     // plain text if it's gone (Foundry gives every <a> a pointer)
     const AbilityName = onClickAbilityName ? "a" : "span";
+    const { bonds, abilities } = summariseDraws(draws);
 
     return (
       <div
@@ -129,11 +133,16 @@ export const AbilityTestCard = React.memo(
                   <Translate>Spent</Translate> {spend}
                 </span>
               )}
-              {bondSpends.length > 0 && (
+              {abilities.map((ability, i) => (
+                <div key={i} data-testid="powering-draw">
+                  {formatAbilityDraw(ability)}
+                </div>
+              ))}
+              {bonds.length > 0 && (
                 <div data-testid="bond-spends">
                   <Translate>Bonds</Translate>
                   {": "}
-                  {bondSpends
+                  {bonds
                     .map(({ name, spend }) => `${name} ${spend}`)
                     .join(", ")}
                 </div>

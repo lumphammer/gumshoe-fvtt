@@ -25,8 +25,18 @@ import { getCappedRating, getRefreshedPool } from "../bonds/adaptation";
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse } from "../stability/states";
 import { isExhausted } from "../exhaustion/isExhausted";
-import { refundSpends } from "../abilityTests/refundSpends";
-import { clampBondPoints, getMaxBondSpend } from "../bonds/rules";
+import type { Draw } from "../abilityTests/draws";
+import {
+  findOverdrawn,
+  getDrawsToRoll,
+  getPoweringDraws,
+} from "../abilityTests/draws";
+import {
+  getDrawSources,
+  refundSpends,
+  takeDraws,
+} from "../abilityTests/refundSpends";
+import { getPoweringAbilityIn } from "./findGeneralAbility";
 import type { BondItem } from "./bond";
 import type { AbilitySchema } from "./createAbilitySchema";
 import type { AbilityItem } from "./exports";
@@ -63,7 +73,9 @@ export abstract class AbilityModel<
   /**
    * classic gumshoe test: spend a number of points from the pool, and add that
    * to a d6. Points from Bonds (Fall of DELTA GREEN, p. 120) add to the roll
-   * too.
+   * too. A powered ability (Trail of Cthulhu 2e, PG p. 64) takes its
+   * activation cost from its powering ability, and points from that pool can
+   * go on the roll.
    *
    * A test can ask the GM for its Difficulty first: then the points are spent
    * now, and the GM rolls it once they've set one (see `editAbilityTest`).
@@ -76,33 +88,49 @@ export abstract class AbilityModel<
    */
   async testAbility(
     spend: number,
-    bondSpends: { bond: BondItem; spend: number }[] = [],
+    {
+      bondSpends = [],
+      poweringSpend = 0,
+    }: {
+      bondSpends?: { bond: BondItem; spend: number }[];
+      /** points from the powering ability's pool, on the roll */
+      poweringSpend?: number;
+    } = {},
     difficulty?: number | null,
   ): Promise<void> {
     assertGame(game);
-    if (this.parent.parent === null) {
+    const actor = this.parent.parent;
+    if (actor === null) {
       return;
     }
-    const usedBondSpends = bondSpends.filter(
-      (bondSpend) => bondSpend.spend > 0,
-    );
-    // the sheet only offers what each Bond can spare, but it may be out of date
-    const overspent = usedBondSpends.find(
-      ({ bond, spend }) =>
-        bond.parent !== this.parent.parent ||
-        spend > getMaxBondSpend(bond.system.points),
-    );
-    if (overspent) {
+    const draws = [
+      ...bondSpends.map(({ bond, spend }): Draw => ({
+        kind: "bond",
+        id: bond.id ?? "",
+        name: bond.name ?? "",
+        spend,
+        addsToRoll: true,
+      })),
+      ...this.getPoweringDraws(actor, poweringSpend),
+    ].filter((draw) => draw.spend > 0);
+    // the sheet only offers what each pool can spare, but it may be out of
+    // date (and a missing powering ability can't spare anything)
+    const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
+    if (overdrawn) {
       ui.notifications?.warn(
-        getTranslated("BondCantSpareThatMany", {
-          BondName: overspent.bond.name ?? "",
-        }),
+        overdrawn.kind === "ability"
+          ? getTranslated("NotEnoughPoolPoints", { PoolName: overdrawn.name })
+          : getTranslated("BondCantSpareThatMany", {
+              BondName: overdrawn.name,
+            }),
       );
       return;
     }
-    const bondTotal = usedBondSpends.reduce(
-      (total, bondSpend) => total + bondSpend.spend,
-      0,
+    const bondsToRoll = getDrawsToRoll(
+      draws.filter(({ kind }) => kind === "bond"),
+    );
+    const poweringToRoll = getDrawsToRoll(
+      draws.filter(({ kind }) => kind === "ability"),
     );
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
     // GREEN, p. 113), and Exhausted, another +1 (Trail of Cthulhu 2e, PG
@@ -125,9 +153,13 @@ export abstract class AbilityModel<
 
     let rollExpression = "1d6 + @spend";
     const rollValues: Record<string, number> = { spend };
-    if (bondTotal > 0) {
+    if (bondsToRoll > 0) {
       rollExpression += " + @bonds";
-      rollValues["bonds"] = bondTotal;
+      rollValues["bonds"] = bondsToRoll;
+    }
+    if (poweringToRoll > 0) {
+      rollExpression += " + @powering";
+      rollValues["powering"] = poweringToRoll;
     }
     if (isBoosted) {
       rollExpression += " + @boost";
@@ -154,11 +186,7 @@ export abstract class AbilityModel<
       formula: rollExpression,
       params: rollValues,
       spend,
-      bondSpends: usedBondSpends.map(({ bond, spend }) => ({
-        id: bond.id ?? "",
-        name: bond.name ?? "",
-        spend,
-      })),
+      draws,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
     };
     // the GM's Difficulty, whether asked for or on their own test
@@ -179,23 +207,15 @@ export abstract class AbilityModel<
     // whatever was taken if it never appears
     const taken = {
       spend: 0,
-      bondSpends: [] as typeof system.bondSpends,
+      draws: [] as Draw[],
     };
     try {
       await this.parent.update({
         system: { pool: this.pool - (Number(spend) || 0) },
       });
       taken.spend = spend;
-      if (usedBondSpends.length > 0) {
-        await this.parent.parent.updateEmbeddedDocuments(
-          "Item",
-          usedBondSpends.map(({ bond, spend }) => ({
-            _id: bond.id,
-            system: { points: clampBondPoints(bond.system.points - spend) },
-          })),
-        );
-        taken.bondSpends = system.bondSpends;
-      }
+      await takeDraws(this.parent, draws);
+      taken.draws = draws;
       if (base === null) {
         // nothing's rolled until the GM has set the Difficulty
         const mode = game.settings.get(
@@ -232,6 +252,28 @@ export abstract class AbilityModel<
       await refundSpends({ ability: this.parent, ...taken });
       throw error;
     }
+  }
+
+  /**
+   * What a test of this ability takes from its powering ability (see
+   * `poweredBy`): the activation cost, and `spend` on the roll. If the actor
+   * doesn't have the powering ability, the draws are on nothing, so they
+   * can't be made.
+   */
+  private getPoweringDraws(actor: Actor, spend: number): Draw[] {
+    if (this.parent.type !== constants.generalAbility) return [];
+    const system = this.parent.system as {
+      poweredBy?: string;
+      activationCost?: number;
+    };
+    const poweredBy = system.poweredBy ?? "";
+    if (poweredBy === "" || poweredBy === this.parent.name) return [];
+    const powering = getPoweringAbilityIn(actor.items.contents, this.parent);
+    return getPoweringDraws(
+      { id: powering?.id ?? "", name: powering?.name ?? poweredBy },
+      system.activationCost ?? 0,
+      spend,
+    );
   }
 
   /**

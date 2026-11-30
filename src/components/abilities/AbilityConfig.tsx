@@ -17,6 +17,9 @@ import type { InvestigativeAbilityItem } from "../../module/items/investigativeA
 import type { MwRefreshGroup, SpecialitiesMode } from "../../types";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 import { AsyncTextInput } from "../inputs/AsyncTextInput";
+import { OtherableDropDown } from "../inputs/OtherableDropDown";
+import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import { getGeneralAbilityNamesIn } from "../../module/items/findGeneralAbility";
 import { Button } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { InputGrid } from "../inputs/InputGrid";
@@ -55,6 +58,15 @@ export const AbilityConfig = memo(function AbilityConfig({
       ? s.generalAbilityCategories
       : s.investigativeAbilityCategories,
   }));
+
+  // what could power this ability: the actor's other general abilities
+  const actorAbilityNames = useActorSnapshot(item.actor, (actor) =>
+    actor ? getGeneralAbilityNamesIn(actor.items) : undefined,
+  );
+  const poweringNames = [
+    "",
+    ...(actorAbilityNames ?? []).filter((name) => name !== ability.name),
+  ];
 
   const onClickDelete = useCallback(() => {
     const message = item.actor
@@ -249,6 +261,26 @@ export const AbilityConfig = memo(function AbilityConfig({
           <Toggle
             checked={ability.system.isPushPool}
             onChange={generalMethods.setIsPushPool}
+          />
+        </GridField>
+      )}
+      {isGeneralAbilitySnapshot(ability) && (
+        <GridField label="Powered by">
+          <OtherableDropDown
+            value={ability.system.poweredBy}
+            onChange={generalMethods.setPoweredBy}
+            pickerValues={poweringNames}
+            // an ability not on an actor has nothing to check against
+            validValues={actorAbilityNames && poweringNames}
+          />
+        </GridField>
+      )}
+      {isGeneralAbilitySnapshot(ability) && ability.system.poweredBy !== "" && (
+        <GridField label="Activation cost">
+          <AsyncNumberInput
+            min={0}
+            value={ability.system.activationCost}
+            onChange={generalMethods.setActivationCost}
           />
         </GridField>
       )}
