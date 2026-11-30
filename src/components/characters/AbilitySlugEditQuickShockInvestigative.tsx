@@ -14,11 +14,19 @@ import { css } from "../../styled-system/css";
 type AbilitySlugEditQuickShockInvestigativeProps = {
   /** The live ability: the row reads it through a snapshot */
   ability: AbilityItem;
+  /**
+   * its category, to mark the row with the category's icon (in one list).
+   * (Plain strings, not the category, so a memoised row can compare them.)
+   */
+  categoryName?: string;
+  categoryIconPath?: string;
 };
 
 export const AbilitySlugEditQuickShockInvestigative = memo(
   function AbilitySlugEditQuickShockInvestigative({
     ability,
+    categoryName,
+    categoryIconPath,
   }: AbilitySlugEditQuickShockInvestigativeProps) {
     const row = useItemSelector(ability, (snapshot: AbilitySnapshot) => ({
       name: snapshot.name,
@@ -40,6 +48,8 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
         <AbilityNameLink
           ability={ability}
           name={row.name}
+          categoryName={categoryName}
+          categoryIconPath={categoryIconPath}
           className={css({ marginBottom: "0.5em" })}
         />
         <div className={css({ gridColumn: "rating", justifySelf: "center" })}>

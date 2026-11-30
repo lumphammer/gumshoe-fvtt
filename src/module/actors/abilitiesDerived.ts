@@ -3,6 +3,11 @@
 // settings to go by, so converted sheets can use them on snapshots (see
 // docs/immutable-data.md) and the character model on itself.
 
+import type {
+  AbilityCategory,
+  AbilityLayout,
+} from "@lumphammer/investigator-fvtt-types";
+
 import * as c from "../../constants";
 import type { SettingsView } from "../../settings/settingsView";
 import { sortEntitiesByName } from "../../functions/utilities";
@@ -103,6 +108,12 @@ export function getTrackerAbilitiesIn<T extends ItemView>(
 /** A row of a character's abilities: which ability, and which kind of row */
 export type AbilityRow = { id: string; isQuickShock: boolean };
 
+const toAbilityRow = (item: ItemView): AbilityRow => ({
+  id: item._id ?? "",
+  isQuickShock:
+    item.type === c.investigativeAbility && Boolean(item.system.isQuickShock),
+});
+
 /** Each category's abilities, by name, as the rows need them */
 export function getAbilityRowsIn(
   abilities: Readonly<Record<string, readonly ItemView[]>>,
@@ -110,14 +121,63 @@ export function getAbilityRowsIn(
   return Object.fromEntries(
     Object.entries(abilities).map(([cat, items]) => [
       cat,
-      sortEntitiesByName(items).map((item) => ({
-        id: item._id ?? "",
-        isQuickShock:
-          item.type === c.investigativeAbility &&
-          Boolean(item.system.isQuickShock),
-      })),
+      sortEntitiesByName(items).map(toAbilityRow),
     ]),
   );
+}
+
+/** A row in a list of all of a character's abilities: with its category */
+export type AbilityListRow = AbilityRow & {
+  /** its category, with the category's icon if the settings give it one */
+  category: AbilityCategory;
+};
+
+/**
+ * All the categories' abilities in one list, by name, each with its category
+ * (and that category's icon, from `categories`).
+ */
+export function getAbilityListIn(
+  abilities: Readonly<Record<string, readonly ItemView[]>>,
+  categories: readonly AbilityCategory[],
+): AbilityListRow[] {
+  const iconPaths = new Map(categories.map((cat) => [cat.name, cat.iconPath]));
+  const entries = Object.entries(abilities).flatMap(([categoryName, items]) =>
+    items.map((item) => ({ name: item.name, item, categoryName })),
+  );
+  return sortEntitiesByName(entries).map(({ item, categoryName }) => {
+    const iconPath = iconPaths.get(categoryName);
+    return {
+      ...toAbilityRow(item),
+      category: iconPath
+        ? { name: categoryName, iconPath }
+        : { name: categoryName },
+    };
+  });
+}
+
+/** How a kind of ability is laid out on a sheet, from the settings */
+export type AbilityRowsLayout =
+  | { kind: "grouped"; groups: Record<string, AbilityRow[]> }
+  | {
+      kind: "list";
+      rows: AbilityListRow[];
+      /** the categories with icons, to explain them */
+      legend: AbilityCategory[];
+    };
+
+/** A kind of ability's rows, grouped or listed as `layout` says */
+export function getAbilityRowsLayoutIn(
+  abilities: Readonly<Record<string, readonly ItemView[]>>,
+  layout: AbilityLayout,
+  categories: readonly AbilityCategory[],
+): AbilityRowsLayout {
+  return layout === "list"
+    ? {
+        kind: "list",
+        rows: getAbilityListIn(abilities, categories),
+        legend: categories.filter((cat) => cat.iconPath),
+      }
+    : { kind: "grouped", groups: getAbilityRowsIn(abilities) };
 }
 
 /** The ratings of all these abilities, added up */

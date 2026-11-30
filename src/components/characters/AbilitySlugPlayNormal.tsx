@@ -1,6 +1,7 @@
 import { memo } from "react";
 
 import { AbilityRollRow } from "./AbilityRollRow";
+import { RowCategoryIcon } from "./RowCategoryIcon";
 import { PoolPips } from "./PoolPips";
 import { AbilityRowTags } from "./AbilityRowTags";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
@@ -11,6 +12,12 @@ import { css } from "../../styled-system/css";
 type AbilitySlugPlayNormalProps = {
   /** The live ability: the row reads it through a snapshot */
   ability: AbilityItem;
+  /**
+   * its category, to mark the row with the category's icon (in one list).
+   * (Plain strings, not the category, so a memoised row can compare them.)
+   */
+  categoryName?: string;
+  categoryIconPath?: string;
 };
 
 /**
@@ -19,6 +26,8 @@ type AbilitySlugPlayNormalProps = {
  */
 export const AbilitySlugPlayNormal = memo(function AbilitySlugPlayNormal({
   ability,
+  categoryName,
+  categoryIconPath,
 }: AbilitySlugPlayNormalProps) {
   const row = useItemSelector(ability, (snapshot: AbilitySnapshot) => ({
     name: snapshot.name,
@@ -31,6 +40,10 @@ export const AbilitySlugPlayNormal = memo(function AbilitySlugPlayNormal({
       <AbilityRollRow ability={ability}>
         {/* a long name (German, say) wraps anywhere, not past the column */}
         <span className={css({ lineHeight: 0.9, overflowWrap: "anywhere" })}>
+          <RowCategoryIcon
+            categoryName={categoryName}
+            categoryIconPath={categoryIconPath}
+          />
           {row.name}
         </span>
         <PoolPips

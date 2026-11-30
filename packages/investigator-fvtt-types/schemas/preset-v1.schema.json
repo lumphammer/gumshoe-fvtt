@@ -114,6 +114,14 @@
       "type": "boolean",
       "description": "Should empty investigative categories be shown? Default is yes, because in most GUMSHOE games, characters will have a smattering of abuilities across all the categories. But in some, the categories represent professional specialisations and you don't want to see e.g. Warrior abilities on your Sorceror sheet."
     },
+    "investigativeAbilityLayout": {
+      "$ref": "#/definitions/AbilityLayout",
+      "description": "How character sheets list investigative abilities: \"grouped\" under a heading for each category (the default), or as one \"list\", by name, with each category's icon (see `AbilityCategory`) beside its abilities."
+    },
+    "generalAbilityLayout": {
+      "$ref": "#/definitions/AbilityLayout",
+      "description": "How character sheets list general abilities: as for `investigativeAbilityLayout`."
+    },
     "useMwStyleAbilities": {
       "type": "boolean",
       "description": "Ignore this unless you are doing something based on the DERPG  system."
@@ -322,6 +330,11 @@
     "PersonalDetailType": {
       "type": "string",
       "enum": ["text", "item"]
+    },
+    "AbilityLayout": {
+      "type": "string",
+      "enum": ["grouped", "list"],
+      "description": "How a character sheet lists a kind of ability: under a heading for each category, or all together by name, each marked with its category's icon."
     },
     "Stat": {
       "type": "object",
