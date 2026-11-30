@@ -139,3 +139,70 @@ test("an Exhausted character's own ability refresh gives half back, and leaves t
   await expect.poll(() => getPool(page, actorId, "Athletics")).toBe(4);
   expect(await isExhausted(page, actorId)).toBe(true);
 });
+
+test("spending the last points of an ability which exhausts its owner warns first", async ({
+  page,
+}) => {
+  await setSettings(page, { useExhaustion: true });
+  const actorId = await createActor(page, { name: "Psychic", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", {
+    rating: 3,
+    pool: 3,
+    exhaustsAtZero: true,
+  });
+  const warning = "Spending the last points will leave Psychic Exhausted.";
+
+  const athletics = await openAbilitySheet(page, actorId, "Athletics");
+  await athletics.locator("label", { hasText: /^2$/ }).click();
+  await expect(athletics.getByText(warning)).toHaveCount(0);
+  await athletics.locator("label", { hasText: /^3$/ }).click();
+  await expect(athletics.getByText(warning)).toBeVisible();
+
+  // a Boosted simple spend gives a point back, so only a test would
+  await setSettings(page, { useBoost: true });
+  await updateAbility(page, actorId, "Athletics", { boost: true });
+  await expect(
+    athletics.getByText(
+      "Testing with the last points will leave Psychic Exhausted.",
+    ),
+  ).toBeVisible();
+  await expect(athletics.getByText(warning)).toHaveCount(0);
+
+  // not when they already are
+  await setExhausted(page, actorId, true);
+  await expect(athletics.getByRole("status")).toHaveCount(0);
+});
+
+test("the character sheet shows the Exhausted status as a badge, which removes it, but not wound statuses", async ({
+  page,
+}) => {
+  const actorId = await createActor(page, { name: "Sleepless", type: "pc" });
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  const badges = sheet.getByTestId("effect-badge");
+  await expect(badges).toHaveCount(0);
+
+  await setExhausted(page, actorId, true);
+  await expect(badges).toHaveText(["Exhausted"]);
+
+  // not the wound statuses: Health shows those
+  await page.evaluate(async (actorId) => {
+    const actor = game.actors.get(actorId)!;
+    for (const id of ["hurt", "seriouslyWounded", "dead"]) {
+      await actor.toggleStatusEffect(id, { active: true });
+    }
+  }, actorId);
+  await expect(badges).toHaveText(["Exhausted"]);
+
+  // clicking it offers to remove it; cancelling leaves it
+  const dialog = page.locator(".application.dialog");
+  await badges.click();
+  await expect(dialog).toContainText("Remove Exhausted from Sleepless?");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await isExhausted(page, actorId)).toBe(true);
+
+  await badges.click();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect.poll(() => isExhausted(page, actorId)).toBe(false);
+  await expect(badges).toHaveCount(0);
+});

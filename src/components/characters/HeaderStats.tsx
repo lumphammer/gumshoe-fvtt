@@ -6,9 +6,13 @@ import { useIsEditable } from "../../hooks/useIsEditable";
 import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { assertPCActor } from "../../module/actors/pc";
+import { isEffectOn } from "../../module/actors/pcDerived";
+import { woundStatusStates } from "../../module/attacks/woundStatus";
 import { css, cx } from "../../styled-system/css";
 import { badge } from "../../styled-system/recipes";
-import { buttonKeys } from "../clickable";
+import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
+import { getTranslated } from "../../functions/getTranslated";
+import { buttonKeys, clickable } from "../clickable";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 
 /**
@@ -153,14 +157,135 @@ const HeaderStatBadge = ({ id, stat }: { id: string; stat: Stat }) => {
 };
 
 /**
- * A PC's stats as a line of badges, under the personal details. They're set
- * once and read now and then, unlike the pools in the sidebar, so each shows
- * its value, and becomes an input when clicked.
+ * Whether an effect gives a wound status (Hurt, Seriously Wounded, Dead or
+ * Foundry's own Defeated): Health shows those already
+ */
+const isWoundStatusEffect = (effect: { statuses: readonly string[] }) =>
+  effect.statuses.some(
+    (status) =>
+      (woundStatusStates as readonly string[]).includes(status) ||
+      status === CONFIG.specialStatusEffects.DEFEATED,
+  );
+
+/**
+ * The actor's own effects which are on: statuses toggled on it (Exhausted)
+ * and any made by hand, but not the wound statuses, which Health shows. Not
+ * those an item brings (an ability's) either, which show with the item.
+ */
+export const useHeaderEffects = () => {
+  const { actor } = useActorSheetContext();
+  return useActorSnapshot(actor, (snapshot) =>
+    snapshot.effects
+      .filter((effect) => isEffectOn(effect) && !isWoundStatusEffect(effect))
+      .map((effect) => ({
+        id: effect._id ?? "",
+        name: effect.name,
+        img: effect.img,
+      })),
+  );
+};
+
+/** Whether an effect's image is an SVG, so can be drawn in the text colour */
+const isSvg = (img: string) => /\.svg(?:[?#]|$)/i.test(img);
+
+const effectIconClass = css({
+  display: "inline-block",
+  width: "1.1em",
+  height: "1.1em",
+  marginInlineEnd: "0.3em",
+  verticalAlign: "middle",
+  objectFit: "contain",
+  border: "none",
+});
+
+const svgIconClass = css({
+  // status icons are usually white on transparent: draw them in the badge's
+  // own colour, whatever the theme
+  backgroundColor: "currentColor",
+  maskSize: "contain",
+  maskRepeat: "no-repeat",
+  maskPosition: "center",
+});
+
+/**
+ * An effect on the actor, as a badge with its icon. For anyone who can edit
+ * the actor, clicking it offers to remove it.
+ */
+const HeaderEffectBadge = ({
+  id,
+  name,
+  img,
+}: {
+  id: string;
+  name: string;
+  img: string | null | undefined;
+}) => {
+  const { actor } = useActorSheetContext();
+  const isEditable = useIsEditable();
+  const icon =
+    img == null || img === "" ? null : isSvg(img) ? (
+      <span
+        aria-hidden="true"
+        className={cx(effectIconClass, svgIconClass)}
+        style={{ maskImage: `url("${img}")` }}
+      />
+    ) : (
+      <img alt="" src={img} className={effectIconClass} />
+    );
+  const content = (
+    <>
+      {icon}
+      <span className={css({ verticalAlign: "middle" })}>{name}</span>
+    </>
+  );
+  const removeEffect = async () => {
+    const confirmed = await confirmADoodleDo({
+      message: "RemoveEffectNameFromActorName",
+      confirmText: "Remove",
+      cancelText: "Cancel",
+      confirmIconClass: "fa-trash",
+      resolveFalseOnCancel: true,
+      values: { EffectName: name, ActorName: actor.name ?? "" },
+    });
+    if (confirmed) {
+      // it may have gone while the dialog was open
+      await actor.effects.get(id)?.delete();
+    }
+  };
+  if (!isEditable) {
+    return (
+      <span className={badge({ weight: "strong" })} data-testid="effect-badge">
+        {content}
+      </span>
+    );
+  }
+  return (
+    <a
+      {...clickable(() => void removeEffect())}
+      // as text: the name is the user's, not HTML
+      data-tooltip-text={getTranslated("RemoveEffectName", {
+        EffectName: name,
+      })}
+      data-interactive
+      className={badge({ weight: "strong" })}
+      data-testid="effect-badge"
+    >
+      {content}
+    </a>
+  );
+};
+
+/**
+ * A PC's effects and stats as a line of badges, under the personal details.
+ * Effects come first, filled, so a condition like Exhausted stands out. Stats
+ * are set once and read now and then, unlike the pools in the sidebar, so
+ * each shows its value, and becomes an input when clicked.
  */
 export const HeaderStats = memo(function HeaderStats() {
   const ids = useHeaderStatIds();
   const stats = useSettings((s) => s.pcStats);
-  if (ids.length === 0) {
+  const effects = useHeaderEffects();
+  if (ids.length === 0 && effects.length === 0) {
     return null;
   }
   return (
@@ -173,6 +298,9 @@ export const HeaderStats = memo(function HeaderStats() {
         marginTop: "0.5em",
       })}
     >
+      {effects.map((effect) => (
+        <HeaderEffectBadge key={effect.id} {...effect} />
+      ))}
       {ids.map((id) => (
         <HeaderStatBadge key={id} id={id} stat={stats[id]} />
       ))}

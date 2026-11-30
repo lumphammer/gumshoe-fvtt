@@ -13,10 +13,12 @@ import {
   getBondsIn,
   getStabilityAbilityIn,
   getTraumaTestDifficultyIn,
+  isExhaustedIn,
 } from "../../module/actors/pcDerived";
 import { doesSpendBreakBond, getMaxBondSpend } from "../../module/bonds/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { isGeneralAbilitySnapshot } from "../../module/items/abilitySnapshots";
+import { doesSpendExhaust } from "../../module/exhaustion/rules";
 import { isBondItem } from "../../module/items/bond";
 import type { AbilityItem } from "../../module/items/exports";
 import {
@@ -25,6 +27,7 @@ import {
   getTraumaTypesFrom,
 } from "../../module/stability/settings";
 import { traumaTest } from "../../module/stability/traumaTest";
+import { Callout } from "../Callout";
 import { Button } from "../inputs/Button";
 import { DifficultySelect } from "./DifficultySelect";
 import { useIsGM } from "../../hooks/useIsGM";
@@ -90,6 +93,17 @@ export const AbilityTest = memo(function AbilityTest({
       getStabilityAbilityIn(snapshot.items, settings)?._id === ability._id;
     return {
       isStability,
+      // Trail of Cthulhu 2e: spending the last points of an ability like Psi
+      // leaves its owner Exhausted (PG pp. 64, 101), unless they already are
+      canExhaust:
+        isGeneral &&
+        settings.useExhaustion &&
+        ability.system.exhaustsAtZero &&
+        snapshot !== null &&
+        !isExhaustedIn(snapshot, settings),
+      actorName: snapshot?.name ?? "",
+      // a Boosted ability's simple spend gives a point back (a test doesn't)
+      spendRefund: settings.useBoost && ability.system.boost === true ? 1 : 0,
       // Fall of DELTA GREEN: Bond points can go on Stability tests (p. 120)
       bonds:
         isStability && areBondsOn(settings)
@@ -106,7 +120,11 @@ export const AbilityTest = memo(function AbilityTest({
           : null,
     };
   });
-  const { isStability, bonds } = fromActor;
+  const { isStability, bonds, canExhaust, actorName, spendRefund } = fromActor;
+  const testExhausts =
+    canExhaust && doesSpendExhaust(ability.system.pool, spend);
+  const simpleSpendExhausts =
+    canExhaust && doesSpendExhaust(ability.system.pool, spend, spendRefund);
   const canTestTrauma =
     isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
@@ -319,6 +337,17 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
+      {testExhausts && (
+        <GridFieldStacked>
+          <Callout tone="warning">
+            <Translate values={{ ActorName: actorName }}>
+              {simpleSpendExhausts
+                ? "SpendingTheLastPointsExhausts"
+                : "TestingWithTheLastPointsExhausts"}
+            </Translate>
+          </Callout>
+        </GridFieldStacked>
+      )}
     </Panel>
   );
 });

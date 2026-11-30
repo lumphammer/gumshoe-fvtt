@@ -21,7 +21,7 @@ import { LogoEditable, type LogoSubTextPart } from "./LogoEditable";
 import { MwInjuryStatusWidget } from "./MoribundWorld/MwInjuryStatusWidget";
 import { PersonalDetailField } from "./PersonalDetailField";
 import { CombatStats } from "./Weapons/CombatStats";
-import { HeaderStats, useHeaderStatIds } from "./HeaderStats";
+import { HeaderStats, useHeaderEffects, useHeaderStatIds } from "./HeaderStats";
 import { TrackersArea } from "./TrackersArea";
 import { Region } from "../Region";
 import { css } from "../../styled-system/css";
@@ -150,7 +150,9 @@ export const PCSheetStats = memo(function PCSheetStats() {
     shortHiddenNotesNames: s.mwHiddenShortNotes,
   }));
   const { setShortNote, setMwHiddenShortNote } = useSystemMethods(actor);
-  const hasHeaderStats = useHeaderStatIds().length > 0;
+  const headerStatCount = useHeaderStatIds().length;
+  const headerEffectCount = useHeaderEffects().length;
+  const hasHeaderStats = headerStatCount > 0 || headerEffectCount > 0;
   const isGM = useIsGM();
 
   const updateShortNote = useCallback(
