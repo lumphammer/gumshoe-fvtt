@@ -1,24 +1,102 @@
 // Giving back the points an ability test took
 
 import { createKeyedQueue } from "../../functions/createKeyedQueue";
-import { clampBondPoints } from "../bonds/rules";
 import { isBondItem } from "../items/bond";
+import type { Draw, DrawSource } from "./draws";
+import { findOverdrawn, getDrawTotals, getPointsAfterDraw } from "./draws";
 
 /**
- * Refunds read the pools they add to, so two at once to the same actor would
- * lose one: they run one at a time per actor.
+ * Taking and refunding read the pools they change, so two at once to the same
+ * actor would lose one: they run one at a time per actor.
  */
 const runExclusive = createKeyedQueue();
 
-/** Give back the points spent from an ability's pool and its actor's Bonds */
+/** An item a test can draw from, as it is now, if it's one */
+function toDrawSource(item: Item | undefined): DrawSource | undefined {
+  if (item === undefined) return undefined;
+  if (isBondItem(item)) {
+    return {
+      kind: "bond",
+      id: item.id ?? "",
+      name: item.name ?? "",
+      points: item.system.points,
+    };
+  }
+  const pool = (item.system as { pool?: unknown }).pool;
+  return typeof pool === "number"
+    ? {
+        kind: "ability",
+        id: item.id ?? "",
+        name: item.name ?? "",
+        points: pool,
+      }
+    : undefined;
+}
+
+/** The items on an actor that draws could take from, as they are now */
+export function getDrawSources(
+  actor: Actor,
+  draws: readonly Draw[],
+): DrawSource[] {
+  return [...getDrawTotals(draws).keys()].flatMap(
+    (id) => toDrawSource(actor.items.get(id)) ?? [],
+  );
+}
+
+/**
+ * Move points between the draws' items and their pools: `sign` 1 takes them,
+ * -1 gives them back. Items that have gone are skipped.
+ */
+async function applyDraws(
+  actor: Actor,
+  draws: readonly Draw[],
+  sign: 1 | -1,
+): Promise<void> {
+  const totals = getDrawTotals(draws);
+  const updates = getDrawSources(actor, draws).map((source) => ({
+    _id: source.id,
+    system: {
+      [source.kind === "bond" ? "points" : "pool"]: getPointsAfterDraw(
+        source,
+        sign * (totals.get(source.id) ?? 0),
+      ),
+    },
+  }));
+  if (updates.length > 0) {
+    await actor.updateEmbeddedDocuments("Item", updates);
+  }
+}
+
+/**
+ * Take the points a test draws from other items on the ability's actor, if
+ * they can all still give them: otherwise take none, and resolve to a draw
+ * which can't be made
+ */
+export function takeDraws(
+  ability: Item,
+  draws: readonly Draw[],
+): Promise<Draw | undefined> {
+  const actor = ability.parent;
+  if (!(actor instanceof Actor)) {
+    return Promise.resolve(draws.find(({ spend }) => spend > 0));
+  }
+  return runExclusive(actor.uuid ?? "", async () => {
+    const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
+    if (overdrawn) return overdrawn;
+    await applyDraws(actor, draws, 1);
+    return undefined;
+  });
+}
+
+/** Give back the points spent from an ability's pool, and its draws */
 export function refundSpends({
   ability,
   spend,
-  bondSpends,
+  draws,
 }: {
   ability: Item;
   spend: number;
-  bondSpends: readonly { id: string; spend: number }[];
+  draws: readonly Draw[];
 }): Promise<void> {
   const actor = ability.parent;
   return runExclusive(actor?.uuid ?? ability.uuid ?? "", async () => {
@@ -26,20 +104,8 @@ export function refundSpends({
     if (spend > 0 && typeof pool === "number") {
       await ability.update({ system: { pool: pool + spend } });
     }
-    if (!actor) return;
-    const bondUpdates = bondSpends.flatMap(({ id, spend }) => {
-      const bond = actor.items.get(id);
-      return isBondItem(bond) && spend > 0
-        ? [
-            {
-              _id: id,
-              system: { points: clampBondPoints(bond.system.points + spend) },
-            },
-          ]
-        : [];
-    });
-    if (bondUpdates.length > 0) {
-      await actor.updateEmbeddedDocuments("Item", bondUpdates);
+    if (actor instanceof Actor) {
+      await applyDraws(actor, draws, -1);
     }
   });
 }

@@ -19,6 +19,7 @@ import { isAbilityCardMode } from "../components/messageCards/types";
 import * as constants from "../constants";
 import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
+import type { Draw } from "../module/abilityTests/draws";
 import { parseBondSpends } from "../module/bonds/bondSpends";
 import { parseStabilityState } from "../module/stability/states";
 import { parseTraumaTestRecord } from "../module/stability/trauma";
@@ -114,7 +115,7 @@ export const installAbilityCardChatWrangler = () => {
           abilityName,
           abilityImg,
           spend,
-          bondSpends,
+          draws,
           difficultyModifiers,
           difficulty,
         } = chatMessage.system;
@@ -132,7 +133,7 @@ export const installAbilityCardChatWrangler = () => {
               imageUrl={abilityImg}
               status={status}
               spend={spend}
-              bondSpends={bondSpends}
+              draws={draws}
               difficultyModifiers={fromStoredDifficultyModifiers(
                 difficultyModifiers,
               )}
@@ -378,9 +379,15 @@ export const installAbilityCardChatWrangler = () => {
               mode={mode}
               imageUrl={imageUrl}
               name={name}
-              bondSpends={parseBondSpends(
+              draws={parseBondSpends(
                 el.getAttribute(constants.htmlDataBondSpends),
-              )}
+              ).map(({ name, spend }): Draw => ({
+                kind: "bond",
+                id: "",
+                name,
+                spend,
+                addsToRoll: true,
+              }))}
               // older cards only noted the state, for a General test when
               // Shaken or worse
               difficultyModifiers={getGeneralTestDifficultyModifiers(

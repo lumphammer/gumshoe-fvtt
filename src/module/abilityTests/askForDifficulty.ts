@@ -5,7 +5,9 @@ import { DialogV2 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
 import { getDifficultyModifierName } from "./difficultyModifierName";
 import type { AbilityTestMessage } from "./AbilityTestMessageModel";
+import { summariseDraws } from "./draws";
 import { editAbilityTest } from "./editAbilityTest";
+import { formatAbilityDraw } from "./formatDraws";
 import {
   difficultyChoices,
   fromStoredDifficultyModifiers,
@@ -29,8 +31,8 @@ function element<K extends keyof HTMLElementTagNameMap>(
  * user-supplied.
  */
 function buildContent(message: AbilityTestMessage): string {
-  const { abilityName, spend, bondSpends, difficultyModifiers } =
-    message.system;
+  const { abilityName, spend, draws, difficultyModifiers } = message.system;
+  const { bonds, abilities } = summariseDraws(draws);
   const wrapper = element("div");
   wrapper.append(
     element(
@@ -43,11 +45,14 @@ function buildContent(message: AbilityTestMessage): string {
   );
   const spends = [
     `${abilityName} ${spend}`,
-    ...bondSpends.map(({ name, spend }) => `${name} ${spend}`),
+    ...bonds.map(({ name, spend }) => `${name} ${spend}`),
   ];
   wrapper.append(
     element("p", `${getTranslated("Spent")}: ${spends.join(", ")}`),
   );
+  for (const ability of abilities) {
+    wrapper.append(element("p", formatAbilityDraw(ability)));
+  }
   for (const modifier of fromStoredDifficultyModifiers(difficultyModifiers)) {
     wrapper.append(
       element(

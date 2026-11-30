@@ -60,14 +60,14 @@ async function showDice(message: AbilityTestMessage, roll: TestRoll) {
 
 /** Give back the points a request took */
 async function refundRequest(message: AbilityTestMessage) {
-  const { abilityUuid, spend, bondSpends } = message.system;
+  const { abilityUuid, spend, draws } = message.system;
   const ability = fromUuidSync(abilityUuid);
   if (!(ability instanceof InvestigatorItem)) return;
   // the card is its author's say-so: only give back points they could have
   // taken themselves
   const author = message.author;
   if (!author || !ability.testUserPermission(author, "OWNER")) return;
-  await refundSpends({ ability, spend, bondSpends });
+  await refundSpends({ ability, spend, draws });
 }
 
 /**
