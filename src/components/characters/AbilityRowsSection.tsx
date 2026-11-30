@@ -46,14 +46,14 @@ export const AbilityRowsSection = ({
         <h2 className={cx(headingClassName, fullWidth)}>
           <Translate>{heading}</Translate>
         </h2>
+        {layout.rows.map((row) => renderRow(row, row.category))}
+        {layout.rows.length === 0 && <NoAbilitiesNote />}
         {layout.legend.length > 0 && (
           <AbilityCategoryLegend
             categories={layout.legend}
-            className={cx(fullWidth, css({ marginBottom: "0.25em" }))}
+            className={cx(fullWidth, css({ marginTop: "0.5em" }))}
           />
         )}
-        {layout.rows.map((row) => renderRow(row, row.category))}
-        {layout.rows.length === 0 && <NoAbilitiesNote />}
       </>
     );
   }

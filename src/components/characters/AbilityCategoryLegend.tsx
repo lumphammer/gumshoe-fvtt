@@ -4,7 +4,7 @@ import { getTranslated } from "../../functions/getTranslated";
 import { css, cx } from "../../styled-system/css";
 import { AbilityCategoryIcon } from "../abilities/AbilityCategoryIcon";
 
-/** What each category's icon means, above a list of abilities */
+/** What each category's icon means, at the end of a list of abilities */
 export const AbilityCategoryLegend = ({
   categories,
   className,
