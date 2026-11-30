@@ -18,3 +18,21 @@ export const normalizeAbilityCategories = (
         ? { name: category.name, iconPath: category.iconPath }
         : { name: category.name },
   );
+
+const isCategoryLike = (value: unknown): value is AbilityCategoryInPreset =>
+  typeof value === "string" ||
+  (typeof value === "object" &&
+    value !== null &&
+    typeof (value as { name?: unknown }).name === "string");
+
+/**
+ * A world's stored categories, as objects. Everything we write is validated,
+ * but reading must never throw (every sheet reads these), so anything that
+ * isn't a category is dropped rather than trusted.
+ */
+export const readStoredAbilityCategories = (
+  stored: unknown,
+): AbilityCategory[] =>
+  Array.isArray(stored)
+    ? normalizeAbilityCategories(stored.filter(isCategoryLike))
+    : [];

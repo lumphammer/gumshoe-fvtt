@@ -215,6 +215,8 @@ test("an ability category's icon can be chosen and removed", async ({
   await app.getByRole("button", { name: "Choose icon" }).nth(1).click();
   const picker = page.locator("form#file-picker");
   await expect(picker).toBeVisible();
+  // the picker isn't modal: an edit made while it's open must survive it
+  await app.getByLabel("Item 1").fill("Lore");
   await picker.getByLabel("Selected").fill("icons/svg/d20.svg");
   await picker.getByRole("button", { name: "Select File" }).click();
   await expect(app.getByRole("img", { name: "Technical" })).toBeVisible();
@@ -230,7 +232,7 @@ test("an ability category's icon can be chosen and removed", async ({
         ) as unknown,
     ),
   ).toEqual([
-    { name: "Academic" },
+    { name: "Lore" },
     { name: "Technical", iconPath: "icons/svg/d20.svg" },
   ]);
 });

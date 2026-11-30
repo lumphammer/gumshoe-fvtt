@@ -36,6 +36,18 @@ it("should preserve ability category icons through a round trip", () => {
   );
 });
 
+it("should reject a misspelt key in an ability category", () => {
+  expect(() =>
+    validateImportedSettings(
+      JSON.stringify({
+        investigativeAbilityCategories: [
+          { name: "Academic", iconpath: "academic.svg" },
+        ],
+      }),
+    ),
+  ).toThrow();
+});
+
 it("should reject an ability category without a name", () => {
   expect(() =>
     validateImportedSettings(

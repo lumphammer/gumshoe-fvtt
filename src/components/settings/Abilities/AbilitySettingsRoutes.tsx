@@ -36,6 +36,7 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
           <Translate>AbilityCategoriesNote</Translate>
         </SettingsNote>
         <AbilityCategoriesSettings
+          which="investigativeAbilityCategories"
           value={settings.investigativeAbilityCategories}
           onChange={setters.investigativeAbilityCategories}
         />
@@ -48,6 +49,7 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
           <Translate>AbilityCategoriesNote</Translate>
         </SettingsNote>
         <AbilityCategoriesSettings
+          which="generalAbilityCategories"
           value={settings.generalAbilityCategories}
           onChange={setters.generalAbilityCategories}
         />

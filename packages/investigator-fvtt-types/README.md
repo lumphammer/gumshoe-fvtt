@@ -69,6 +69,10 @@ A "preset" is a set of values for the INVESTIGATOR system settings that set up I
 
 Construct your preset as an object of type `PresetV1`. The basics (theme id, ability categories, notes, packs and stats) are required, everything else is optional. Any optional parts that are not supplied will be given default values when the preset is applied.
 
+### Ability categories
+
+Each entry in `investigativeAbilityCategories` and `generalAbilityCategories` is either a name (`"Academic"`) or an `AbilityCategory` object (`{ name: "Academic", iconPath: "modules/my-module/icons/academic.svg" }`), whose icon marks the category's abilities when a sheet lists them all together. Abilities refer to their category by name. Earlier versions of this package only allowed names. If your code reads these lists from a preset or a settings export, narrow each entry with `typeof category === "string"` before using it as one.
+
 ### `installPreset`
 
 `CONFIG.Investigator.installPreset(id, preset)` makes a preset available, so the GM can choose it in the GUMSHOE system settings. Call `installPreset` when your module loads (at the top level of its script, or in an `init` hook), on every client. The id should be unique (your module's id is a good choice.) Installing a preset with an id that's already in use will replace it.

@@ -19,7 +19,7 @@ type SettingsListProps<T> = {
   /** a new, blank item */
   create: () => T;
   /** anything else a row shows, before its text box */
-  renderExtra?: (item: T, onChangeItem: (item: T) => void) => React.ReactNode;
+  renderExtra?: (item: T) => React.ReactNode;
   /** don't allow deleting the last item */
   nonempty?: boolean;
   /** allow drag-to-reorder. Turn this off where order doesn't mean anything */
@@ -116,9 +116,7 @@ export const SettingsList = <T,>({
             gap: "0.5em",
           })}
         >
-          {renderExtra?.(value[index], (item) =>
-            onChange(value.with(index, item)),
-          )}
+          {renderExtra?.(value[index])}
           <input
             className={cx(input(), css({ flex: "[1]", minWidth: 0 }))}
             type="text"
@@ -139,15 +137,7 @@ export const SettingsList = <T,>({
         </div>
       );
     },
-    [
-      getName,
-      handleChangeItem,
-      handleDelete,
-      nonempty,
-      onChange,
-      renderExtra,
-      value,
-    ],
+    [getName, handleChangeItem, handleDelete, nonempty, renderExtra, value],
   );
 
   const ids = value.map((_, i) => i.toString());

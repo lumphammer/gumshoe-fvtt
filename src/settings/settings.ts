@@ -18,7 +18,10 @@ import {
   createSettingBoolean,
   createSettingString,
 } from "./createSettings";
-import { normalizeAbilityCategories } from "./abilityCategories";
+import {
+  normalizeAbilityCategories,
+  readStoredAbilityCategories,
+} from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
 import { cardCategoriesValidator } from "./validators/cardCategoriesValidator";
 import { equipmentCategoriesValidator } from "./validators/equipmentCategoriesValidator";
@@ -65,7 +68,7 @@ export const settings = {
     default: normalizeAbilityCategories(
       defaultSettings.generalAbilityCategories,
     ),
-    normalize: normalizeAbilityCategories,
+    normalize: readStoredAbilityCategories,
   }),
   genericOccupation: createSettingString({
     key: "genericOccupation",
@@ -81,7 +84,7 @@ export const settings = {
     default: normalizeAbilityCategories(
       defaultSettings.investigativeAbilityCategories,
     ),
-    normalize: normalizeAbilityCategories,
+    normalize: readStoredAbilityCategories,
   }),
   longNotes: createSettingArrayOfString({
     key: "longNotes",

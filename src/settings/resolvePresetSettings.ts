@@ -27,6 +27,28 @@ const normalizeCategoriesIfValid = (value: unknown): AbilityCategory[] => {
   return parsed.success ? parsed.data : (value as AbilityCategory[]);
 };
 
+const categoryKeys = [
+  "investigativeAbilityCategories",
+  "generalAbilityCategories",
+] as const;
+
+/**
+ * A preset (or part of one) with its ability categories as the settings hold
+ * them: objects, never names. Everything that writes a preset's values, or
+ * compares them with the settings, goes through here.
+ */
+export const withNormalizedCategories = <T extends Partial<PresetV1>>(
+  preset: T,
+): T => {
+  const normalized = { ...preset };
+  for (const key of categoryKeys) {
+    if (normalized[key] !== undefined) {
+      normalized[key] = normalizeCategoriesIfValid(normalized[key]);
+    }
+  }
+  return normalized;
+};
+
 /**
  * Every setting a preset controls: the preset's own values, over
  * `defaultSettings` for anything it leaves out. Applying a preset must reset
@@ -47,13 +69,5 @@ export const resolvePresetSettings = (preset: PresetV1): ResolvedPreset => {
       return [key, value === undefined ? defaultValue : value];
     }),
   ) as Required<PresetV1>;
-  return {
-    ...resolved,
-    investigativeAbilityCategories: normalizeCategoriesIfValid(
-      resolved.investigativeAbilityCategories,
-    ),
-    generalAbilityCategories: normalizeCategoriesIfValid(
-      resolved.generalAbilityCategories,
-    ),
-  };
+  return withNormalizedCategories(resolved) as ResolvedPreset;
 };
