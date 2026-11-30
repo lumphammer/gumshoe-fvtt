@@ -1,6 +1,7 @@
 import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 
 import { getPresetSettingChanges } from "../settings/getPresetSettingChanges";
+import { withNormalizedCategories } from "../settings/resolvePresetSettings";
 import { getSettingsDict, settings } from "../settings/settings";
 
 type WritableSettings = Record<
@@ -27,7 +28,12 @@ export const applyPresetSettings = async (
   ),
 ): Promise<string[]> => {
   const changes = Object.entries(
-    getPresetSettingChanges(preset, keys, getSettingsDict()),
+    getPresetSettingChanges(
+      // (first-run setup passes a preset as it was written)
+      withNormalizedCategories(preset),
+      keys,
+      getSettingsDict(),
+    ),
   );
   const results = await Promise.allSettled(
     changes.map(([key, value]) =>

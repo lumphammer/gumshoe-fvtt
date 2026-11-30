@@ -61,7 +61,7 @@ const initialState: State = {
     useMwInjuryStatus: false,
     useMwStyleAbilities: false,
     useNpcCombatBonuses: false,
-    generalAbilityCategories: [],
+    generalAbilityCategories: [{ name: "General" }],
     migrationFlags: {
       actor: {},
       item: {},
@@ -87,7 +87,9 @@ const initialState: State = {
     walkingFireSpendAbilities: [],
     fullAutoSpendAbilities: [],
     genericOccupation: "",
-    investigativeAbilityCategories: [],
+    investigativeAbilityCategories: [
+      { name: "Academic", iconPath: "academic.svg" },
+    ],
     longNotes: [],
     mwHiddenShortNotes: [],
     mwUseAlternativeItemTypes: false,

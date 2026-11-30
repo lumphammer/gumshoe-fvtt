@@ -1,6 +1,13 @@
-import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
+import type {
+  AbilityCategory,
+  PresetV1,
+} from "@lumphammer/investigator-fvtt-types";
 import { describe, expectTypeOf, it } from "vitest";
 
+import type {
+  ValidatorAbilityCategories,
+  ValidatorAbilityCategoriesInput,
+} from "./abilityCategoriesValidator";
 import type { ValidatorCardCategories } from "./cardCategoriesValidator";
 import type { ValidatorEquipmentCategories } from "./equipmentCategoriesValidator";
 import type { ValidatorPersonalDetails } from "./personalDetailsValidator";
@@ -43,6 +50,21 @@ describe("cardCategoriesValidator", () => {
   it("should match the type from the types package", () => {
     expectTypeOf<ValidatorCardCategories>().toEqualTypeOf<
       PresetV1["cardCategories"]
+    >();
+  });
+});
+describe("abilityCategoriesValidator", () => {
+  it("should take what the types package allows in a preset", () => {
+    expectTypeOf<ValidatorAbilityCategoriesInput>().toEqualTypeOf<
+      PresetV1["investigativeAbilityCategories"]
+    >();
+    expectTypeOf<ValidatorAbilityCategoriesInput>().toEqualTypeOf<
+      PresetV1["generalAbilityCategories"]
+    >();
+  });
+  it("should give back the types package's categories", () => {
+    expectTypeOf<ValidatorAbilityCategories>().toEqualTypeOf<
+      AbilityCategory[]
     >();
   });
 });

@@ -18,8 +18,9 @@ export type CategorizedAbilities<T> = {
 
 /**
  * A character's abilities by category: every category from the settings (even
- * when empty), then any others the abilities have, in the order the actor has
- * them
+ * when empty), then any others the abilities have. Each category's abilities
+ * are left in the actor's order: `getAbilityRowsIn` sorts them by name for the
+ * sheet.
  */
 export function getCategorizedAbilitiesIn<T extends ItemView>(
   items: readonly T[],
@@ -30,10 +31,10 @@ export function getCategorizedAbilitiesIn<T extends ItemView>(
   s: SettingsView = liveSettings,
 ): CategorizedAbilities<T> {
   const investigativeAbilities: Record<string, T[]> = Object.fromEntries(
-    s.investigativeAbilityCategories.map((cat) => [cat, []]),
+    s.investigativeAbilityCategories.map(({ name }) => [name, []]),
   );
   const generalAbilities: Record<string, T[]> = Object.fromEntries(
-    s.generalAbilityCategories.map((cat) => [cat, []]),
+    s.generalAbilityCategories.map(({ name }) => [name, []]),
   );
   for (const item of items) {
     const isInvestigative = item.type === c.investigativeAbility;

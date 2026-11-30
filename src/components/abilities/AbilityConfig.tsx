@@ -54,9 +54,10 @@ export const AbilityConfig = memo(function AbilityConfig({
     useNpcCombatBonuses: s.useNpcCombatBonuses,
     useMwStyleAbilities: s.useMwStyleAbilities,
     useExhaustion: s.useExhaustion,
-    categories: isGeneral
+    categories: (isGeneral
       ? s.generalAbilityCategories
-      : s.investigativeAbilityCategories,
+      : s.investigativeAbilityCategories
+    ).map(({ name }) => name),
   }));
 
   // what could power this ability: the actor's other general abilities

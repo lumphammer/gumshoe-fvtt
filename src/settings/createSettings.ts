@@ -30,6 +30,11 @@ interface SettingFactoryArgs<T> {
   onChange?: (newVal: T) => void;
   exportable?: boolean;
   managedBySettingsForm?: boolean;
+  /**
+   * Brings a stored value up to date when it's read, for a setting whose
+   * shape has changed: worlds keep what they saved before.
+   */
+  normalize?: (stored: any) => T;
 }
 
 interface SettingObject<T, TValidator extends z.ZodType | undefined> {
@@ -82,6 +87,7 @@ export const createSetting =
       onChange,
       exportable = true,
       managedBySettingsForm = true,
+      normalize,
     }: SettingFactoryArgs<TSetting>): SettingObject<TSetting, TValidator> => {
       Hooks.once("init", () => {
         assertGame(game);
@@ -100,7 +106,9 @@ export const createSetting =
       return {
         key,
         default: _default,
-        get: getSetting<TSetting>(key),
+        get: normalize
+          ? () => normalize(getSetting<unknown>(key)())
+          : getSetting<TSetting>(key),
         set: setSetting<TSetting>(key),
         exportable,
         managedBySettingsForm,

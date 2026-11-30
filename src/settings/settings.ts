@@ -1,4 +1,7 @@
-import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
+import type {
+  AbilityCategory,
+  PresetV1,
+} from "@lumphammer/investigator-fvtt-types";
 import { z } from "zod";
 
 import type { DocumentMemoryCollection } from "../components/journalEditorSheet/documentMemory";
@@ -15,6 +18,11 @@ import {
   createSettingBoolean,
   createSettingString,
 } from "./createSettings";
+import {
+  normalizeAbilityCategories,
+  readStoredAbilityCategories,
+} from "./abilityCategories";
+import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
 import { cardCategoriesValidator } from "./validators/cardCategoriesValidator";
 import { equipmentCategoriesValidator } from "./validators/equipmentCategoriesValidator";
 import { personalDetailsValidator } from "./validators/personalDetailsValidator";
@@ -51,20 +59,32 @@ export const settings = {
       runtimeConfig.themes,
     ),
   }),
-  generalAbilityCategories: createSettingArrayOfString({
+  generalAbilityCategories: createSetting<AbilityCategory[]>()(
+    Array,
+    abilityCategoriesValidator,
+  )({
     key: "generalAbilityCategories",
     name: "General ability categories",
-    default: defaultSettings.generalAbilityCategories,
+    default: normalizeAbilityCategories(
+      defaultSettings.generalAbilityCategories,
+    ),
+    normalize: readStoredAbilityCategories,
   }),
   genericOccupation: createSettingString({
     key: "genericOccupation",
     name: "Generic occupation",
     default: defaultSettings.genericOccupation,
   }),
-  investigativeAbilityCategories: createSettingArrayOfString({
+  investigativeAbilityCategories: createSetting<AbilityCategory[]>()(
+    Array,
+    abilityCategoriesValidator,
+  )({
     key: "investigativeAbilityCategories",
     name: "Investigative ability categories",
-    default: defaultSettings.investigativeAbilityCategories,
+    default: normalizeAbilityCategories(
+      defaultSettings.investigativeAbilityCategories,
+    ),
+    normalize: readStoredAbilityCategories,
   }),
   longNotes: createSettingArrayOfString({
     key: "longNotes",
@@ -433,7 +453,7 @@ export const settings = {
 // -----------------------------------------------------------------------------
 
 export const getDefaultGeneralAbilityCategory = () => {
-  const cat = settings.generalAbilityCategories.get()[0];
+  const cat = settings.generalAbilityCategories.get()[0]?.name;
   if (!cat) {
     throw new Error("No general ability categories found in system settings");
   }
@@ -441,7 +461,7 @@ export const getDefaultGeneralAbilityCategory = () => {
 };
 
 export const getDefaultInvestigativeAbilityCategory = () => {
-  const cat = settings.investigativeAbilityCategories.get()[0];
+  const cat = settings.investigativeAbilityCategories.get()[0]?.name;
   if (!cat) {
     throw new Error(
       "No investigative ability categories found in system settings",

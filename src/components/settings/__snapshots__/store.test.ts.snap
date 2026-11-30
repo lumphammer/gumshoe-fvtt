@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,57 +1,60 @@
+"@@ -1,53 +1,54 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -129,14 +129,7 @@ exports[`reducer > should apply a preset 1`] = `
       "useMwInjuryStatus": false,
       "useMwStyleAbilities": false,
       "useNpcCombatBonuses": false,
--     "generalAbilityCategories": Array [],
-+     "generalAbilityCategories": Array [
-+       "General",
-+     ],
-      "migrationFlags": Object {
-        "actor": Object {},
-        "item": Object {},
-@@ -66,25 +69,48 @@
+@@ -70,30 +71,54 @@
       "migrationAttempts": 0,
       "migrationLastError": "",
       "useTurnPassingInitiative": false,
@@ -152,8 +145,6 @@ exports[`reducer > should apply a preset 1`] = `
 -     "walkingFireSpendAbilities": Array [],
 -     "fullAutoSpendAbilities": Array [],
 -     "genericOccupation": "",
--     "investigativeAbilityCategories": Array [],
--     "longNotes": Array [],
 +     "useWoundStatusEffects": true,
 +     "walkingFireSpendAbilities": Array [
 +       "Athletics",
@@ -163,11 +154,19 @@ exports[`reducer > should apply a preset 1`] = `
 +       "Stability",
 +     ],
 +     "genericOccupation": "Investigator",
-+     "investigativeAbilityCategories": Array [
-+       "Academic",
-+       "Interpersonal",
-+       "Technical",
-+     ],
+      "investigativeAbilityCategories": Array [
+        Object {
+          "name": "Academic",
+-         "iconPath": "academic.svg",
++       },
++       Object {
++         "name": "Interpersonal",
+        },
++       Object {
++         "name": "Technical",
++       },
+      ],
+-     "longNotes": Array [],
 +     "longNotes": Array [
 +       "Notes, Contacts etc.",
 +       "Occupational Benefits",
@@ -196,7 +195,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "systemMigrationVersion": "",
       "shortNotes": Array [],
-@@ -92,34 +118,59 @@
+@@ -101,34 +126,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -662,13 +661,13 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -76,7 +76,7 @@
+"@@ -80,7 +80,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],
 -     "genericOccupation": "",
 +     "genericOccupation": "foo",
-      "investigativeAbilityCategories": Array [],
-      "longNotes": Array [],
-      "mwHiddenShortNotes": Array [],"
+      "investigativeAbilityCategories": Array [
+        Object {
+          "name": "Academic","
 `;
