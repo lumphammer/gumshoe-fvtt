@@ -163,7 +163,7 @@ test("spending the last points of an ability which exhausts its owner warns firs
   await expect(athletics.getByText(warning)).toHaveCount(0);
 });
 
-test("the character sheet shows the Exhausted status as a badge, but not wound statuses", async ({
+test("the character sheet shows the Exhausted status as a badge, which removes it, but not wound statuses", async ({
   page,
 }) => {
   const actorId = await createActor(page, { name: "Sleepless", type: "pc" });
@@ -183,6 +183,16 @@ test("the character sheet shows the Exhausted status as a badge, but not wound s
   }, actorId);
   await expect(badges).toHaveText(["Exhausted"]);
 
-  await setExhausted(page, actorId, false);
+  // clicking it offers to remove it; cancelling leaves it
+  const dialog = page.locator(".application.dialog");
+  await badges.click();
+  await expect(dialog).toContainText("Remove Exhausted from Sleepless?");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await isExhausted(page, actorId)).toBe(true);
+
+  await badges.click();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect.poll(() => isExhausted(page, actorId)).toBe(false);
   await expect(badges).toHaveCount(0);
 });

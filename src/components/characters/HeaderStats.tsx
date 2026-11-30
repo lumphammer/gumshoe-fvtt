@@ -9,7 +9,8 @@ import { assertPCActor } from "../../module/actors/pc";
 import { woundStatusStates } from "../../module/attacks/woundStatus";
 import { css, cx } from "../../styled-system/css";
 import { badge } from "../../styled-system/recipes";
-import { openSheet } from "../../functions/openSheet";
+import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
+import { getTranslated } from "../../functions/getTranslated";
 import { buttonKeys, clickable } from "../clickable";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 
@@ -208,8 +209,8 @@ const svgIconClass = css({
 });
 
 /**
- * An effect on the actor, as a badge with its icon. Opens the effect's sheet
- * when clicked, for anyone who can edit the actor.
+ * An effect on the actor, as a badge with its icon. For anyone who can edit
+ * the actor, clicking it offers to remove it.
  */
 const HeaderEffectBadge = ({
   id,
@@ -238,6 +239,20 @@ const HeaderEffectBadge = ({
       <span className={css({ verticalAlign: "middle" })}>{name}</span>
     </>
   );
+  const removeEffect = async () => {
+    const confirmed = await confirmADoodleDo({
+      message: "RemoveEffectNameFromActorName",
+      confirmText: "Remove",
+      cancelText: "Cancel",
+      confirmIconClass: "fa-trash",
+      resolveFalseOnCancel: true,
+      values: { EffectName: name, ActorName: actor.name ?? "" },
+    });
+    if (confirmed) {
+      // it may have gone while the dialog was open
+      await actor.effects.get(id)?.delete();
+    }
+  };
   if (!isEditable) {
     return (
       <span className={badge({ weight: "strong" })} data-testid="effect-badge">
@@ -247,7 +262,8 @@ const HeaderEffectBadge = ({
   }
   return (
     <a
-      {...clickable(() => openSheet(actor.effects.get(id)))}
+      {...clickable(() => void removeEffect())}
+      data-tooltip={getTranslated("RemoveEffectName", { EffectName: name })}
       data-interactive
       className={badge({ weight: "strong" })}
       data-testid="effect-badge"
