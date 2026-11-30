@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { doesPoolChangeExhaust, getExhaustedRefreshGain } from "./rules";
+import {
+  doesPoolChangeExhaust,
+  doesSpendExhaust,
+  getExhaustedRefreshGain,
+} from "./rules";
 
 describe("getExhaustedRefreshGain", () => {
   it.each([
@@ -33,5 +37,22 @@ describe("doesPoolChangeExhaust", () => {
     [0, 2, false],
   ])("%i to %i: %s", (before, after, expected) => {
     expect(doesPoolChangeExhaust(before, after)).toBe(expected);
+  });
+});
+
+describe("doesSpendExhaust", () => {
+  it.each([
+    // [pool, spend, exhausts]
+    [3, 3, true],
+    [3, 2, false],
+    // spending more than there is (a pool can't go below 0 anyway)
+    [3, 5, true],
+    [1, 1, true],
+    // nothing spent yet
+    [3, 0, false],
+    // already empty: the owner was exhausted when it emptied
+    [0, 1, false],
+  ])("pool %i, spending %i: %s", (pool, spend, expected) => {
+    expect(doesSpendExhaust(pool, spend)).toBe(expected);
   });
 });

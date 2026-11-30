@@ -162,7 +162,7 @@ export function getGeneralTestDifficultyModifiersIn(
  * is on, and one of their own effects gives the status
  */
 export function isExhaustedIn(
-  pc: PCView,
+  pc: Pick<PCView, "effects">,
   s: SettingsView = liveSettings,
 ): boolean {
   return (

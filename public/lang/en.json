@@ -128,6 +128,7 @@
   "investigator.Exhausted": "Exhausted",
   "investigator.ExhaustsItsOwnerAt0": "Exhausts its owner at 0?",
   "investigator.ExhaustedStatusUpdateFailed": "Couldn’t make {ActorName} Exhausted.",
+  "investigator.SpendingTheLastPointsExhausts": "Spending the last points will leave {ActorName} Exhausted.",
   "investigator.AskTheGM": "Ask the GM",
   "investigator.PCStats": "PC stats",
   "investigator.NPCStats": "NPC stats",

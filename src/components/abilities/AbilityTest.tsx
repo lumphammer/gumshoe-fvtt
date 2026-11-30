@@ -13,10 +13,12 @@ import {
   getBondsIn,
   getStabilityAbilityIn,
   getTraumaTestDifficultyIn,
+  isExhaustedIn,
 } from "../../module/actors/pcDerived";
 import { doesSpendBreakBond, getMaxBondSpend } from "../../module/bonds/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { isGeneralAbilitySnapshot } from "../../module/items/abilitySnapshots";
+import { doesSpendExhaust } from "../../module/exhaustion/rules";
 import { isBondItem } from "../../module/items/bond";
 import type { AbilityItem } from "../../module/items/exports";
 import {
@@ -25,6 +27,7 @@ import {
   getTraumaTypesFrom,
 } from "../../module/stability/settings";
 import { traumaTest } from "../../module/stability/traumaTest";
+import { Callout } from "../Callout";
 import { Button } from "../inputs/Button";
 import { DifficultySelect } from "./DifficultySelect";
 import { useIsGM } from "../../hooks/useIsGM";
@@ -90,6 +93,15 @@ export const AbilityTest = memo(function AbilityTest({
       getStabilityAbilityIn(snapshot.items, settings)?._id === ability._id;
     return {
       isStability,
+      // Trail of Cthulhu 2e: spending the last points of an ability like Psi
+      // leaves its owner Exhausted (PG pp. 64, 101), unless they already are
+      canExhaust:
+        isGeneral &&
+        settings.useExhaustion &&
+        ability.system.exhaustsAtZero &&
+        snapshot !== null &&
+        !isExhaustedIn(snapshot, settings),
+      actorName: snapshot?.name ?? "",
       // Fall of DELTA GREEN: Bond points can go on Stability tests (p. 120)
       bonds:
         isStability && areBondsOn(settings)
@@ -106,7 +118,9 @@ export const AbilityTest = memo(function AbilityTest({
           : null,
     };
   });
-  const { isStability, bonds } = fromActor;
+  const { isStability, bonds, canExhaust, actorName } = fromActor;
+  const spendExhausts =
+    canExhaust && doesSpendExhaust(ability.system.pool, spend);
   const canTestTrauma =
     isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
@@ -319,6 +333,15 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
+      {spendExhausts && (
+        <GridFieldStacked>
+          <Callout tone="warning">
+            <Translate values={{ ActorName: actorName }}>
+              SpendingTheLastPointsExhausts
+            </Translate>
+          </Callout>
+        </GridFieldStacked>
+      )}
     </Panel>
   );
 });

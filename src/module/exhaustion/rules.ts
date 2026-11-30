@@ -26,3 +26,11 @@ export function getExhaustedRefreshGain(spent: number): number {
 export function doesPoolChangeExhaust(before: number, after: number): boolean {
   return before > 0 && after <= 0;
 }
+
+/**
+ * Whether spending from a pool which "exhausts its owner at 0" would exhaust
+ * them: when it spends their last points
+ */
+export function doesSpendExhaust(pool: number, spend: number): boolean {
+  return spend > 0 && doesPoolChangeExhaust(pool, pool - spend);
+}
