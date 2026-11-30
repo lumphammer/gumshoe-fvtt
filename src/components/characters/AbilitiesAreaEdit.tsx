@@ -174,14 +174,16 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
                   <AbilitySlugEditQuickShockInvestigative
                     key={id}
                     ability={ability}
-                    category={category}
+                    categoryName={category?.name}
+                    categoryIconPath={category?.iconPath}
                   />
                 ) : (
                   <AbilitySlugEdit
                     key={id}
                     ability={ability}
                     showOcc={showInvestigativeOccupationalColumn}
-                    category={category}
+                    categoryName={category?.name}
+                    categoryIconPath={category?.iconPath}
                   />
                 );
               }}
@@ -242,7 +244,8 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
                   key={id}
                   ability={ability}
                   showOcc={!simplifiedMode}
-                  category={category}
+                  categoryName={category?.name}
+                  categoryIconPath={category?.iconPath}
                 />
               ) : null;
             }}

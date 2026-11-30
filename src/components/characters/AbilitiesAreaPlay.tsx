@@ -107,13 +107,15 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
                   key={id}
                   ability={ability}
                   disabled={pushPoolIsZero}
-                  category={category}
+                  categoryName={category?.name}
+                  categoryIconPath={category?.iconPath}
                 />
               ) : (
                 <AbilitySlugPlayNormal
                   key={id}
                   ability={ability}
-                  category={category}
+                  categoryName={category?.name}
+                  categoryIconPath={category?.iconPath}
                 />
               );
             }}
@@ -141,7 +143,8 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
                 <AbilitySlugPlayNormal
                   key={id}
                   ability={ability}
-                  category={category}
+                  categoryName={category?.name}
+                  categoryIconPath={category?.iconPath}
                 />
               ) : null;
             }}

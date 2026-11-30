@@ -1,4 +1,3 @@
-import type { AbilityCategory } from "@lumphammer/investigator-fvtt-types";
 import React, { Fragment, memo, useCallback } from "react";
 
 import { AbilityNameLink } from "./AbilityNameLink";
@@ -15,14 +14,19 @@ import { css } from "../../styled-system/css";
 type AbilitySlugEditQuickShockInvestigativeProps = {
   /** The live ability: the row reads it through a snapshot */
   ability: AbilityItem;
-  /** its category, to mark the row with its icon (in one list) */
-  category?: AbilityCategory;
+  /**
+   * its category, to mark the row with the category's icon (in one list).
+   * (Plain strings, not the category, so a memoised row can compare them.)
+   */
+  categoryName?: string;
+  categoryIconPath?: string;
 };
 
 export const AbilitySlugEditQuickShockInvestigative = memo(
   function AbilitySlugEditQuickShockInvestigative({
     ability,
-    category,
+    categoryName,
+    categoryIconPath,
   }: AbilitySlugEditQuickShockInvestigativeProps) {
     const row = useItemSelector(ability, (snapshot: AbilitySnapshot) => ({
       name: snapshot.name,
@@ -44,7 +48,8 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
         <AbilityNameLink
           ability={ability}
           name={row.name}
-          category={category}
+          categoryName={categoryName}
+          categoryIconPath={categoryIconPath}
           className={css({ marginBottom: "0.5em" })}
         />
         <div className={css({ gridColumn: "rating", justifySelf: "center" })}>

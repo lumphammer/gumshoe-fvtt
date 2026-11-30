@@ -1,5 +1,3 @@
-import type { AbilityCategory } from "@lumphammer/investigator-fvtt-types";
-
 import { css } from "../../styled-system/css";
 import { AbilityCategoryIcon } from "../abilities/AbilityCategoryIcon";
 
@@ -10,14 +8,16 @@ const spacing = css({ marginInlineEnd: "0.3em" });
  * nothing when the abilities are grouped.
  */
 export const RowCategoryIcon = ({
-  category,
+  categoryName,
+  categoryIconPath,
 }: {
-  category: AbilityCategory | undefined;
+  categoryName: string | undefined;
+  categoryIconPath: string | undefined;
 }) =>
-  category === undefined ? null : (
+  categoryName === undefined ? null : (
     <AbilityCategoryIcon
-      name={category.name}
-      iconPath={category.iconPath}
+      name={categoryName}
+      iconPath={categoryIconPath}
       className={spacing}
     />
   );

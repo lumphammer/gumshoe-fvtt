@@ -10,6 +10,9 @@ const iconClass = css({
 
 const maskClass = css({
   backgroundColor: "[currentColor]",
+  // forced colours would otherwise swap the fill for the background colour,
+  // and the icon would vanish (currentColor is still the forced text colour)
+  forcedColorAdjust: "none",
   maskSize: "contain",
   maskRepeat: "no-repeat",
   maskPosition: "center",

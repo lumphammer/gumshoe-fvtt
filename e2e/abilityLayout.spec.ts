@@ -1,5 +1,6 @@
 import {
   createActor,
+  createOwnedItem,
   expect,
   openSheet,
   setSettings,
@@ -62,6 +63,32 @@ test("investigative abilities can be one list, marked with their categories' ico
   await expect(
     sheet.getByRole("button", { name: /^Academic\s*Accounting/ }),
   ).toBeVisible();
+});
+
+test("in edit mode, each name in one list stays beside its own rating", async ({
+  page,
+}) => {
+  await setSettings(page, { investigativeAbilityLayout: "list" });
+  const id = await createActor(page, { name: "Aligner", type: "pc" });
+  // a Quick Shock ability (no Occupational box) just before a regular one
+  await createOwnedItem(page, id, {
+    name: "Aardvark Lore",
+    type: "investigativeAbility",
+    system: { categoryId: "Academic", isQuickShock: true },
+  });
+  const sheet = await openSheet(page, `Actor.${id}`);
+  await sheet.getByLabel("Edit mode").click();
+  const name = sheet.getByText("Accounting", { exact: true });
+  const rating = sheet.getByLabel("Accounting rating");
+  await expect(rating).toBeVisible();
+  const [nameBox, ratingBox] = await Promise.all([
+    name.boundingBox(),
+    rating.boundingBox(),
+  ]);
+  // on the same line: the rating's box spans the name's middle
+  const middle = nameBox!.y + nameBox!.height / 2;
+  expect(middle).toBeGreaterThan(ratingBox!.y);
+  expect(middle).toBeLessThan(ratingBox!.y + ratingBox!.height);
 });
 
 test("an NPC's general abilities can be one list too", async ({ page }) => {

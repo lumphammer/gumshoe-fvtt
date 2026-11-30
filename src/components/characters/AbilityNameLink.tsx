@@ -1,5 +1,3 @@
-import type { AbilityCategory } from "@lumphammer/investigator-fvtt-types";
-
 import { openSheet } from "../../functions/openSheet";
 import { useDragStart } from "../../hooks/useDragStart";
 import type { AbilityItem } from "../../module/items/exports";
@@ -11,8 +9,12 @@ type AbilityNameLinkProps = {
   /** the live ability, to open and drag */
   ability: AbilityItem;
   name: string;
-  /** its category, to show its icon before the name (in one list) */
-  category?: AbilityCategory;
+  /**
+   * its category's name, to show the category's icon (or the space for one)
+   * before the name, in one list
+   */
+  categoryName?: string;
+  categoryIconPath?: string;
   className?: string;
 };
 
@@ -23,7 +25,8 @@ type AbilityNameLinkProps = {
 export const AbilityNameLink = ({
   ability,
   name,
-  category,
+  categoryName,
+  categoryIconPath,
   className,
 }: AbilityNameLinkProps) => {
   const onDragStart = useDragStart();
@@ -35,21 +38,28 @@ export const AbilityNameLink = ({
       draggable="true"
       className={cx(
         "inv-default-ability-name-link",
-        category === undefined && className,
+        categoryName === undefined && className,
       )}
     >
       {name}
     </a>
   );
-  if (category === undefined) return link;
+  if (categoryName === undefined) return link;
   return (
     <span
       className={cx(
-        css({ display: "flex", alignItems: "center", gap: "0.3em" }),
+        css({
+          // where the link would go (componentDefaults.css), so the row's
+          // other cells stay beside it
+          gridColumn: "ability",
+          display: "flex",
+          alignItems: "center",
+          gap: "0.3em",
+        }),
         className,
       )}
     >
-      <AbilityCategoryIcon name={category.name} iconPath={category.iconPath} />
+      <AbilityCategoryIcon name={categoryName} iconPath={categoryIconPath} />
       {link}
     </span>
   );
