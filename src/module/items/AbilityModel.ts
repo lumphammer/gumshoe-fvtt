@@ -49,6 +49,15 @@ import { migrateCategoryToCategoryId } from "./migrateCategoryToCategoryId";
 import { getSpecialitiesOf } from "./abilitySnapshots";
 import { resizeSpecialities } from "./resizeSpecialities";
 
+/** Say which pool can't give what a test asked of it */
+function warnOverdrawn(draw: Draw): void {
+  ui.notifications?.warn(
+    draw.kind === "ability"
+      ? getTranslated("NotEnoughPoolPoints", { PoolName: draw.name })
+      : getTranslated("BondCantSpareThatMany", { BondName: draw.name }),
+  );
+}
+
 /**
  * AbilityModel
  */
@@ -117,13 +126,7 @@ export abstract class AbilityModel<
     // date (and a missing powering ability can't spare anything)
     const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
     if (overdrawn) {
-      ui.notifications?.warn(
-        overdrawn.kind === "ability"
-          ? getTranslated("NotEnoughPoolPoints", { PoolName: overdrawn.name })
-          : getTranslated("BondCantSpareThatMany", {
-              BondName: overdrawn.name,
-            }),
-      );
+      warnOverdrawn(overdrawn);
       return;
     }
     const bondsToRoll = getDrawsToRoll(
@@ -210,12 +213,17 @@ export abstract class AbilityModel<
       draws: [] as Draw[],
     };
     try {
+      // checked again as they're taken, in case another test took them since
+      const refused = await takeDraws(this.parent, draws);
+      if (refused) {
+        warnOverdrawn(refused);
+        return;
+      }
+      taken.draws = draws;
       await this.parent.update({
         system: { pool: this.pool - (Number(spend) || 0) },
       });
       taken.spend = spend;
-      await takeDraws(this.parent, draws);
-      taken.draws = draws;
       if (base === null) {
         // nothing's rolled until the GM has set the Difficulty
         const mode = game.settings.get(

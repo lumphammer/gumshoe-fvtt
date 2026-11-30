@@ -143,8 +143,13 @@ export const AbilityTest = memo(function AbilityTest({
           : null,
     };
   });
-  const { isStability, bonds, canExhaust, actorName, spendRefund, powered } =
-    fromActor;
+  const { isStability, bonds, canExhaust, actorName, spendRefund } = fromActor;
+  const canTestTrauma =
+    isStability && isPCActor(actor) && traumaTypes.length > 0;
+  const trauma = canTestTrauma ? pickedTrauma : undefined;
+  const traumaDifficulty = canTestTrauma ? fromActor.traumaDifficulty : null;
+  // a trauma test doesn't use the ability, so it isn't powered
+  const powered = trauma === undefined ? fromActor.powered : null;
   const activationCost = isGeneral ? ability.system.activationCost : 0;
   const canTest = powered === null || canActivate(powered.pool, activationCost);
   const maxPoweringSpend =
@@ -160,10 +165,6 @@ export const AbilityTest = memo(function AbilityTest({
     canExhaust && doesSpendExhaust(ability.system.pool, spend);
   const simpleSpendExhausts =
     canExhaust && doesSpendExhaust(ability.system.pool, spend, spendRefund);
-  const canTestTrauma =
-    isStability && isPCActor(actor) && traumaTypes.length > 0;
-  const trauma = canTestTrauma ? pickedTrauma : undefined;
-  const traumaDifficulty = canTestTrauma ? fromActor.traumaDifficulty : null;
 
   const handleClickTest = async () => {
     // test with the live Bonds (the test re-checks what they can spare)
@@ -349,6 +350,7 @@ export const AbilityTest = memo(function AbilityTest({
             onChange={setPoweringSpend}
             max={maxPoweringSpend}
             disabled={!canTest}
+            overflowToMax
           />
         </GridField>
       )}

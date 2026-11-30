@@ -3,7 +3,7 @@
 import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { isBondItem } from "../items/bond";
 import type { Draw, DrawSource } from "./draws";
-import { getDrawTotals, getPointsAfterDraw } from "./draws";
+import { findOverdrawn, getDrawTotals, getPointsAfterDraw } from "./draws";
 
 /**
  * Taking and refunding read the pools they change, so two at once to the same
@@ -67,14 +67,25 @@ async function applyDraws(
   }
 }
 
-/** Take the points a test draws from other items on the ability's actor */
+/**
+ * Take the points a test draws from other items on the ability's actor, if
+ * they can all still give them: otherwise take none, and resolve to a draw
+ * which can't be made
+ */
 export function takeDraws(
   ability: Item,
   draws: readonly Draw[],
-): Promise<void> {
+): Promise<Draw | undefined> {
   const actor = ability.parent;
-  if (!(actor instanceof Actor)) return Promise.resolve();
-  return runExclusive(actor.uuid ?? "", () => applyDraws(actor, draws, 1));
+  if (!(actor instanceof Actor)) {
+    return Promise.resolve(draws.find(({ spend }) => spend > 0));
+  }
+  return runExclusive(actor.uuid ?? "", async () => {
+    const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
+    if (overdrawn) return overdrawn;
+    await applyDraws(actor, draws, 1);
+    return undefined;
+  });
 }
 
 /** Give back the points spent from an ability's pool, and its draws */
