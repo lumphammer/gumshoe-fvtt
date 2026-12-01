@@ -132,7 +132,7 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
       <AbilityRowsSection
         layout={investigativeAbilities}
         heading="Investigative abilities"
-        headingClassName={sectionHeading()}
+        headingClassName={sectionHeading({ centered: true })}
         renderRow={({ id, isQuickShock }, category) => {
           const ability = getAbility(id);
           if (!ability) return null;
@@ -163,7 +163,7 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
       <AbilityRowsSection
         layout={generalAbilities}
         heading="General abilities"
-        headingClassName={sectionHeading()}
+        headingClassName={sectionHeading({ centered: true })}
         renderRow={({ id }, category) => {
           const ability = getAbility(id);
           return ability ? (
