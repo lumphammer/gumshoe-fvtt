@@ -1,4 +1,4 @@
-import React, { Fragment, memo, useCallback } from "react";
+import React, { Fragment, memo, startTransition, useOptimistic } from "react";
 
 import { AbilityNameLink } from "./AbilityNameLink";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
@@ -36,12 +36,14 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
     }));
     const { setRatingAndRefreshPool } = useSystemMethods(ability);
 
-    const handleToggle = useCallback(
-      (checked: boolean) => {
-        void setRatingAndRefreshPool(checked ? 1 : 0);
-      },
-      [setRatingAndRefreshPool],
-    );
+    // shown at once, so a second click before the save lands undoes the first
+    const [hasIt, setOptimisticHasIt] = useOptimistic(row.rating > 0);
+    const handleToggle = (checked: boolean) => {
+      startTransition(async () => {
+        setOptimisticHasIt(checked);
+        await setRatingAndRefreshPool(checked ? 1 : 0);
+      });
+    };
 
     return (
       <Fragment key={ability.id}>
@@ -53,7 +55,7 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
           className={css({ marginBottom: "0.5em", overflowWrap: "break-word" })}
         />
         <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
-          <Toggle checked={row.rating > 0} onChange={handleToggle} />
+          <Toggle checked={hasIt} onChange={handleToggle} />
         </div>
         <AbilityBadges
           ability={ability}

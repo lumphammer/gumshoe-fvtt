@@ -1,4 +1,10 @@
-import React, { Fragment, memo, useCallback } from "react";
+import React, {
+  Fragment,
+  memo,
+  startTransition,
+  useCallback,
+  useOptimistic,
+} from "react";
 
 import { AbilityNameLink } from "./AbilityNameLink";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
@@ -44,6 +50,16 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
   const ratingCap = useRatingCap(ability).cap;
   const { setRatingAndRefreshPool, setOccupational } =
     useSystemMethods(ability);
+  // shown at once, so a second click before the save lands undoes the first
+  const [occupational, setOptimisticOccupational] = useOptimistic(
+    row.occupational,
+  );
+  const onOccupationalChange = (checked: boolean) => {
+    startTransition(async () => {
+      setOptimisticOccupational(checked);
+      await setOccupational(checked);
+    });
+  };
   const updateRating = useCallback(
     (rating: number) => setRatingAndRefreshPool(rating),
     [setRatingAndRefreshPool],
@@ -71,8 +87,8 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
       {showOcc && (
         <div className={css({ gridColumn: "isocc", justifySelf: "center" })}>
           <Toggle
-            checked={row.occupational}
-            onChange={setOccupational}
+            checked={occupational}
+            onChange={onOccupationalChange}
             label={getTranslated("AbilityIsOccupational", {
               AbilityName: row.name,
             })}

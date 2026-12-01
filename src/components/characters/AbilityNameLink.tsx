@@ -38,7 +38,8 @@ export const AbilityNameLink = ({
       draggable="true"
       className={cx(
         "inv-default-ability-name-link",
-        categoryName === undefined && className,
+        // beside an icon, it's a flex item: let a long name wrap, not spill
+        categoryName === undefined ? className : css({ minWidth: "0" }),
       )}
     >
       {name}

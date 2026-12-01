@@ -36,19 +36,19 @@ const sectionGrid = css({
 
 const columnLabel = cx(
   displayText({ size: "sm" }),
-  css({ justifySelf: "center", fontStyle: "italic" }),
+  css({ justifySelf: "center" }),
 );
 
 /** the labels over the rating and occupational columns */
 const ColumnLabels = ({ showOcc }: { showOcc: boolean }) => (
   <>
-    <span className={cx(columnLabel, css({ gridColumn: "rating" }))}>
+    <i className={cx(columnLabel, css({ gridColumn: "rating" }))}>
       <Translate>Rating</Translate>
-    </span>
+    </i>
     {showOcc && (
-      <span className={cx(columnLabel, css({ gridColumn: "isocc" }))}>
+      <i className={cx(columnLabel, css({ gridColumn: "isocc" }))}>
         <Translate>Occupational?</Translate>
-      </span>
+      </i>
     )}
   </>
 );
