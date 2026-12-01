@@ -24,11 +24,11 @@ import { displayText, sectionHeading } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
 
 /**
- * one kind of ability's rows: name, rating and (maybe) occupational, kept
+ * both kinds of ability's rows: name, rating and (maybe) occupational, kept
  * together on the left, then a column which fills the rest (for headings,
  * badges and specialities, which span every column)
  */
-const sectionGrid = css({
+const abilitiesGrid = css({
   display: "grid",
   gridTemplateAreas: "'ability rating isocc'",
   columnGap: "1em",
@@ -37,6 +37,9 @@ const sectionGrid = css({
   alignContent: "start",
   marginBottom: "1em",
 });
+
+/** space between the two kinds of abilities */
+const sectionSpacer = css({ gridColumn: "1 / -1", height: "1em" });
 
 const columnLabel = cx(
   displayText({ size: "sm" }),
@@ -122,14 +125,7 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
   );
 
   const investigativeSection = mwMode ? null : (
-    <div
-      className={sectionGrid}
-      style={{
-        gridTemplateColumns: showInvestigativeOccupationalColumn
-          ? "minmax(0, max-content) max-content max-content 1fr"
-          : "minmax(0, max-content) max-content 1fr",
-      }}
-    >
+    <>
       {simplifiedMode || (
         <ColumnLabels showOcc={showInvestigativeOccupationalColumn} />
       )}
@@ -158,18 +154,11 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
           );
         }}
       />
-    </div>
+    </>
   );
 
   const generalSection = (
-    <div
-      className={sectionGrid}
-      style={{
-        gridTemplateColumns: simplifiedMode
-          ? "minmax(0, max-content) max-content 1fr"
-          : "minmax(0, max-content) max-content max-content 1fr",
-      }}
-    >
+    <>
       {simplifiedMode || <ColumnLabels showOcc />}
       <AbilityRowsSection
         layout={generalAbilities}
@@ -188,8 +177,15 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
           ) : null;
         }}
       />
-    </div>
+    </>
   );
+
+  const [first, second] = simplifiedMode
+    ? [generalSection, investigativeSection]
+    : [investigativeSection, generalSection];
+  // the general abilities show it unless simplified; the investigative ones
+  // only when they show it too
+  const anyOccupationalColumn = !simplifiedMode;
 
   return (
     <>
@@ -209,18 +205,20 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
           {warning}
         </Callout>
       ))}
-      {/* NPCs (and MW) lead with their general abilities */}
-      {simplifiedMode ? (
-        <>
-          {generalSection}
-          {investigativeSection}
-        </>
-      ) : (
-        <>
-          {investigativeSection}
-          {generalSection}
-        </>
-      )}
+      {/* one grid for both, so their columns line up */}
+      <div
+        className={abilitiesGrid}
+        style={{
+          gridTemplateColumns: anyOccupationalColumn
+            ? "minmax(0, max-content) max-content max-content 1fr"
+            : "minmax(0, max-content) max-content 1fr",
+        }}
+      >
+        {/* NPCs (and MW) lead with their general abilities */}
+        {first}
+        {first && second && <div className={sectionSpacer} />}
+        {second}
+      </div>
     </>
   );
 });
