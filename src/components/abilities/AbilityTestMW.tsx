@@ -11,12 +11,18 @@ import { InputGrid } from "../inputs/InputGrid";
 import { Select } from "../inputs/Select";
 import { Translate } from "../Translate";
 import { Panel } from "../Panel";
+import { Callout } from "../Callout";
+import type { ZeroRatedRules } from "../../module/zeroRated/rules";
+import { hasZeroRatedPenalties } from "../../module/zeroRated/rules";
+import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { css } from "../../styled-system/css";
 
 interface AbilityTestMWProps {
   /** Only to write through (a general ability, in Moribund World) */
   item: AbilityItem;
   pool: number;
+  /** the rules for testing it at a rating of 0, or null if it's rated */
+  zeroRated: ZeroRatedRules | null;
   /** Called once a test, wallop or negation has been made */
   onDone?: () => void;
 }
@@ -24,6 +30,7 @@ interface AbilityTestMWProps {
 export const AbilityTestMW = memo(function AbilityTestMW({
   item,
   pool,
+  zeroRated,
   onDone,
 }: AbilityTestMWProps) {
   const { mwTestAbility, mWWallop, mWNegateIllustrious } = useSystemMethods(
@@ -117,10 +124,27 @@ export const AbilityTestMW = memo(function AbilityTestMW({
         >
           <Translate>Wallop</Translate>
         </Button>
-        <Button kind="cta" className={css({ flex: "[2]" })} onClick={onTest}>
+        <Button
+          kind="cta"
+          className={css({ flex: "[2]" })}
+          onClick={onTest}
+          disabled={zeroRated?.needsRating === true}
+        >
           <Translate>Test</Translate>
         </Button>
       </div>
+      {zeroRated?.needsRating && (
+        <div data-testid="needs-a-rating">
+          <Callout tone="danger">
+            <Translate values={{ AbilityName: item.name ?? "" }}>
+              NeedsARatingToTest
+            </Translate>
+          </Callout>
+        </div>
+      )}
+      {hasZeroRatedPenalties(zeroRated) && (
+        <ZeroRatedWarning rules={zeroRated} use="test" />
+      )}
     </Panel>
   );
 });

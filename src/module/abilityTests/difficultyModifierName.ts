@@ -4,12 +4,20 @@ import { liveSettings } from "../../settings/settingsView";
 import { getStabilityStateName } from "../stability/settings";
 import type { DifficultyModifier } from "./outcome";
 
-/** What a Difficulty modifier is called on a card: "Shaken", "Exhausted" */
+/**
+ * What a Difficulty modifier is called on a card: "Shaken", "Exhausted",
+ * "Zero-rated"
+ */
 export function getDifficultyModifierName(
   modifier: DifficultyModifier,
   s: SettingsView = liveSettings,
 ): string {
-  return modifier.kind === "stabilityState"
-    ? getStabilityStateName(modifier.state, s)
-    : getTranslated("Exhausted");
+  switch (modifier.kind) {
+    case "stabilityState":
+      return getStabilityStateName(modifier.state, s);
+    case "exhausted":
+      return getTranslated("Exhausted");
+    case "zeroRated":
+      return getTranslated("Zero-rated");
+  }
 }

@@ -121,6 +121,8 @@ export const htmlDataMwDifficulty = "data-mw-difficulty";
 export const htmlDataMwBoonLevy = "data-mw-boon-levy";
 export const htmlDataMwReRoll = "data-mw-re-roll";
 export const htmlDataMwPool = "data-mw-pool";
+/** a zero-rated ability whose rules make a 1 a damaging failure */
+export const htmlDataMwOneFails = "data-mw-one-fails";
 export const htmlDataTokenId = "data-token-id";
 
 // other?

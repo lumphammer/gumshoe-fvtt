@@ -46,7 +46,7 @@ type RuleSystems = {
     | "pool"
     | "rating"
     | "categoryId"
-    | "hideIfZeroRated"
+    | "zeroRated"
     | "isPushPool"
     | "showTracker"
     | "linkToResource"

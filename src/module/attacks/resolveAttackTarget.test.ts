@@ -14,6 +14,8 @@ const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   hitDie: 4,
   attackerIsHurt: false,
   attackerIsExhausted: false,
+  zeroRatedHitThresholdModifier: 0,
+  oneIsDamagingFailure: false,
   isGunfire: true,
   burstSize: 3,
   isShotDry: false,
@@ -99,6 +101,28 @@ describe("resolveAttackTarget", () => {
     );
     expect(result.hitThreshold).toBe(4);
     expect(result.isHit).toBe(false);
+  });
+
+  it("raises the Hit Threshold for a zero-rated attacker's rules", () => {
+    const result = resolveAttackTarget(
+      makeAttack({ hitTotal: 4, zeroRatedHitThresholdModifier: 2 }),
+      makeTarget(),
+      human,
+      options,
+    );
+    expect(result.hitThreshold).toBe(5);
+    expect(result.isHit).toBe(false);
+  });
+
+  it("misses on a 1 when a zero-rated attacker's rules make it a failure", () => {
+    const result = resolveAttackTarget(
+      makeAttack({ hitTotal: 5, hitDie: 1, oneIsDamagingFailure: true }),
+      makeTarget(),
+      human,
+      options,
+    );
+    expect(result.isHit).toBe(false);
+    expect(result.damage).toBeNull();
   });
 
   it("defaults the Hit Threshold to 3 when the target has none", () => {

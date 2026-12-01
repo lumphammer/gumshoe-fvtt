@@ -28,6 +28,7 @@ import {
   payForAttack,
 } from "../../module/attacks/rules";
 import type { AttackData } from "../../module/attacks/types";
+import type { ZeroRatedRules } from "../../module/zeroRated/rules";
 import { assertAbilityItem, isAbilityItem } from "../../module/items/exports";
 import { isGeneralAbilityItem } from "../../module/items/generalAbility";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
@@ -80,6 +81,7 @@ async function buildAttackData({
   damageFormula,
   damageParams,
   weapon,
+  zeroRated,
 }: {
   fireMode: FireMode;
   hitRoll: AnyRoll;
@@ -87,6 +89,8 @@ async function buildAttackData({
   damageFormula: string;
   damageParams: Record<string, number>;
   weapon: WeaponItem;
+  /** the rules for attacking with a zero-rated ability, or null if rated */
+  zeroRated: ZeroRatedRules | null;
 }): Promise<{ attack: AttackData; extraRolls: AnyRoll[] }> {
   assertGame(game);
   const attackerHealth = weapon.actor ? getHealth(weapon.actor) : null;
@@ -96,6 +100,8 @@ async function buildAttackData({
     hitDie: hitRoll.dice[0]?.total ?? 0,
     attackerIsHurt: attackerHealth !== null && attackerHealth <= hurtHealth,
     attackerIsExhausted: isExhausted(weapon.actor),
+    zeroRatedHitThresholdModifier: zeroRated?.difficultyModifier ?? 0,
+    oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     isGunfire: weapon.system.isGunfire,
     burstSize: weapon.system.ammoPerBurst,
     isShotDry:
@@ -164,6 +170,13 @@ export const performAttack =
     assertGame(game);
     assertAbilityItem(ability);
     if (weapon.actor === null) {
+      return;
+    }
+    const zeroRated = ability.system.getZeroRatedRules("attack");
+    if (zeroRated?.needsRating) {
+      ui.notifications?.warn(
+        getTranslated("NeedsARatingToAttack", { AbilityName: ability.name }),
+      );
       return;
     }
     // the attack panel shouldn't let these through, but just in case
@@ -313,6 +326,11 @@ export const performAttack =
           damageTerm += " + @abilityDamageBonus";
           damageParams["abilityDamageBonus"] = ability.system.damageBonus;
         }
+        // "Fighting Without Abilities": usually -2
+        if (zeroRated !== null && zeroRated.damageModifier !== 0) {
+          damageTerm += " + @zeroRatedDamage";
+          damageParams["zeroRatedDamage"] = zeroRated.damageModifier;
+        }
 
         const damageRoll = new Roll(damageTerm, damageParams);
         await damageRoll.evaluate();
@@ -325,6 +343,7 @@ export const performAttack =
           damageFormula: damageTerm,
           damageParams,
           weapon,
+          zeroRated,
         });
         extraRolls.forEach((roll, i) => {
           roll.dice[0].options.rollOrder = 3 + i;

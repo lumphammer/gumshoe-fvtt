@@ -2,6 +2,31 @@ import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 
 import { npcPackName, packNames, systemId } from "./constants";
 
+/** Anyone can use any General ability, with no penalty (GUMSHOE SRD, p. 55) */
+const forgivingZeroRated = {
+  needsRating: false,
+  difficultyModifier: 0,
+  oneIsDamagingFailure: false,
+  damageModifier: 0,
+};
+
+/**
+ * You can't use a General ability you have no rating in (GUMSHOE SRD, p. 55),
+ * which is most games' rule
+ */
+const unforgivingZeroRated = { ...forgivingZeroRated, needsRating: true };
+
+/**
+ * "Fighting Without Abilities": anyone can attack, but does -2 damage, and with
+ * a firearm, a 1 hits yourself or an ally (Trail of Cthulhu, The Esoterrorists,
+ * Fear Itself)
+ */
+const fightingWithoutAbilities = {
+  ...forgivingZeroRated,
+  oneIsDamagingFailure: true,
+  damageModifier: -2,
+};
+
 /**
  * The value of every preset-controlled setting before any preset is applied.
  * It's each setting's registered default, so it's what a world reads for a
@@ -32,6 +57,8 @@ export const defaultSettings: Required<PresetV1> = {
   hideTestDifficulty: false,
   defaultTestDifficulty: null,
   useExhaustion: false,
+  zeroRatedTests: forgivingZeroRated,
+  zeroRatedAttacks: forgivingZeroRated,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,
@@ -129,6 +156,9 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   ...defaultSettings,
   displayName: "Trail of Cthulhu (built-in)",
   hideTestDifficulty: true,
+  // Player's Guide p. 86, and "Fighting Without Abilities" (p. 100)
+  zeroRatedTests: unforgivingZeroRated,
+  zeroRatedAttacks: fightingWithoutAbilities,
   newNPCPacks: [`${systemId}.${packNames.pathOfCthulhuNPCAbilities}`],
   useWoundStatusEffects: true,
   useStabilityRules: true,
@@ -207,6 +237,9 @@ export const niceBlackAgentsPreset: PresetV1 = {
   newPCPacks: [`${systemId}.${packNames.niceBlackAgentsAbilities}`],
   newNPCPacks: [`${systemId}.${packNames.niceBlackAgentsNPCAbilities}`],
   useBoost: false,
+  // p. 50: no exception for fighting
+  zeroRatedTests: unforgivingZeroRated,
+  zeroRatedAttacks: unforgivingZeroRated,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,
@@ -242,6 +275,9 @@ export const nothingToFearPreset: PresetV1 = {
   newPCPacks: [`${systemId}.${packNames.nothingToFearAbilities}`],
   newNPCPacks: [`${systemId}.${packNames.nothingToFearNPCAbilities}`],
   useBoost: false,
+  // pp. 33, 41
+  zeroRatedTests: unforgivingZeroRated,
+  zeroRatedAttacks: fightingWithoutAbilities,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,
@@ -382,6 +418,9 @@ export const moribundWorldPreset: PresetV1 = {
   newPCPacks: [`${systemId}.${packNames.moribundWorldAbilities}`],
   newNPCPacks: [`${systemId}.${packNames.moribundWorldAbilities}`],
   useBoost: false,
+  // "Caught Without the Right Ability": a penalty of 1 to the roll
+  zeroRatedTests: { ...forgivingZeroRated, difficultyModifier: 1 },
+  zeroRatedAttacks: { ...forgivingZeroRated, difficultyModifier: 1 },
   useMwStyleAbilities: true,
   mwUseAlternativeItemTypes: true,
   mwHiddenShortNotes: ["Sympathy points"],
@@ -404,6 +443,9 @@ export const esoterroristsPreset: PresetV1 = {
   newPCPacks: [`${systemId}.${packNames.esoterroristsAbilities}`],
   newNPCPacks: [`${systemId}.${npcPackName}`],
   useBoost: false,
+  // pp. 10, 27
+  zeroRatedTests: unforgivingZeroRated,
+  zeroRatedAttacks: fightingWithoutAbilities,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,
@@ -447,6 +489,9 @@ export const mutantCityBluesPreset: PresetV1 = {
   ],
   newNPCPacks: [`${systemId}.${npcPackName}`],
   useBoost: false,
+  // p. 84: "a -2 penalty to your roll"
+  zeroRatedTests: { ...forgivingZeroRated, difficultyModifier: 2 },
+  zeroRatedAttacks: { ...forgivingZeroRated, difficultyModifier: 2 },
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,
@@ -510,6 +555,9 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   newPCPacks: [`${systemId}.${packNames.fallOfDeltaGreenAbilities}`],
   newNPCPacks: [`${systemId}.${packNames.fallOfDeltaGreenOpponentAbilities}`],
   useBoost: false,
+  // p. 082: no exception for fighting
+  zeroRatedTests: unforgivingZeroRated,
+  zeroRatedAttacks: unforgivingZeroRated,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,
   useMwInjuryStatus: false,

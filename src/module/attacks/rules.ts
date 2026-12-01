@@ -143,25 +143,49 @@ export function getCoverHitThresholdModifier(cover: Cover): number {
 /**
  * The Hit Threshold the attacker actually needs to meet. A Hurt attacker's
  * pain adds +1 to their opponents' Hit Thresholds (p. 094), and so does
- * being Exhausted (Trail of Cthulhu 2e, PG p. 101).
+ * being Exhausted (Trail of Cthulhu 2e, PG p. 101). Attacking with an ability
+ * you have no rating in can add more (see `zeroRated/rules.ts`).
  */
 export function getEffectiveHitThreshold({
   baseHitThreshold,
   cover,
   attackerIsHurt,
   attackerIsExhausted,
+  zeroRatedModifier = 0,
 }: {
   baseHitThreshold: number;
   cover: Cover;
   attackerIsHurt: boolean;
   attackerIsExhausted: boolean;
+  zeroRatedModifier?: number;
 }): number {
   return (
     baseHitThreshold +
     getCoverHitThresholdModifier(cover) +
     (attackerIsHurt ? 1 : 0) +
-    (attackerIsExhausted ? exhaustedHitThresholdPenalty : 0)
+    (attackerIsExhausted ? exhaustedHitThresholdPenalty : 0) +
+    zeroRatedModifier
   );
+}
+
+/**
+ * Does the attack hit? It does if it meets the Hit Threshold, unless the
+ * attacker had no rating in the ability and its rules make a 1 a damaging
+ * failure.
+ */
+export function isAttackHit({
+  hitTotal,
+  hitDie,
+  hitThreshold,
+  oneIsDamagingFailure,
+}: {
+  hitTotal: number;
+  hitDie: number;
+  hitThreshold: number;
+  oneIsDamagingFailure: boolean;
+}): boolean {
+  if (oneIsDamagingFailure && hitDie === 1) return false;
+  return hitTotal >= hitThreshold;
 }
 
 /**

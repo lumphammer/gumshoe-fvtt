@@ -35,6 +35,11 @@ import { traumaTest } from "../../module/stability/traumaTest";
 import { Callout } from "../Callout";
 import { Button } from "../inputs/Button";
 import { DifficultySelect } from "./DifficultySelect";
+import {
+  getZeroRatedRules,
+  hasZeroRatedPenalties,
+} from "../../module/zeroRated/rules";
+import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
 import { standardDifficulty } from "../../module/abilityTests/outcome";
 import { GridField } from "../inputs/GridField";
@@ -87,6 +92,11 @@ export const AbilityTest = memo(function AbilityTest({
 
   const isGeneral = isGeneralAbilitySnapshot(ability);
   const actor = item.actor;
+  // what happens when it's tested at a rating of 0
+  const zeroRatedSettings = useSettings((s) => ({
+    zeroRatedTests: s.zeroRatedTests,
+    zeroRatedAttacks: s.zeroRatedAttacks,
+  }));
   // Fall of DELTA GREEN: Stability tests against trauma (pp. 115–121)
   const traumaTypes = useSettings((s) => getTraumaTypesFrom(s));
   // the type may have gone from settings since it was picked
@@ -151,7 +161,16 @@ export const AbilityTest = memo(function AbilityTest({
   // a trauma test doesn't use the ability, so it isn't powered
   const powered = trauma === undefined ? fromActor.powered : null;
   const activationCost = isGeneral ? ability.system.activationCost : 0;
-  const canTest = powered === null || canActivate(powered.pool, activationCost);
+  // a trauma test is imposed, so the rules for zero-rated abilities don't
+  // apply to it
+  const zeroRated =
+    isGeneral && trauma === undefined
+      ? getZeroRatedRules(ability.system, "test", zeroRatedSettings)
+      : null;
+  const needsRating = zeroRated?.needsRating === true;
+  const canActivatePowering =
+    powered === null || canActivate(powered.pool, activationCost);
+  const canTest = canActivatePowering && !needsRating;
   const maxPoweringSpend =
     powered === null ? 0 : getMaxPoweringSpend(powered.pool, activationCost);
   // the pool may have dropped since it was picked
@@ -349,7 +368,7 @@ export const AbilityTest = memo(function AbilityTest({
             value={usedPoweringSpend}
             onChange={setPoweringSpend}
             max={maxPoweringSpend}
-            disabled={!canTest}
+            disabled={!canActivatePowering}
             overflowToMax
           />
         </GridField>
@@ -418,7 +437,23 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
-      {powered !== null && !canTest && (
+      {needsRating && (
+        <GridFieldStacked>
+          <div data-testid="needs-a-rating">
+            <Callout tone="danger">
+              <Translate values={{ AbilityName: ability.name }}>
+                NeedsARatingToTest
+              </Translate>
+            </Callout>
+          </div>
+        </GridFieldStacked>
+      )}
+      {hasZeroRatedPenalties(zeroRated) && (
+        <GridFieldStacked>
+          <ZeroRatedWarning rules={zeroRated} use="test" />
+        </GridFieldStacked>
+      )}
+      {powered !== null && !canActivatePowering && (
         <GridFieldStacked>
           <Callout tone="warning">
             <Translate

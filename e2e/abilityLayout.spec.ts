@@ -97,6 +97,8 @@ test("an NPC's general abilities can be one list too", async ({ page }) => {
     generalAbilityCategories: [{ name: "General", iconPath: icon("hex_nut") }],
   });
   const id = await createActor(page, { name: "NPC lister", type: "npc" });
+  // rated, so it shows whatever the world's rules for zero ratings
+  await updateAbility(page, id, "Athletics", { rating: 1, pool: 1 });
   const sheet = await openSheet(page, `Actor.${id}`);
   await expect(
     sheet.getByRole("heading", { name: "General abilities" }),

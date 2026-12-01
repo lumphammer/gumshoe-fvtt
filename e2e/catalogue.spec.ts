@@ -50,7 +50,10 @@ test("a badge override from a clean slate keeps tone, states and hover", async (
   await setSettings(page, { defaultThemeName: "catalogueReviewTheme" });
 
   const actorId = await createActor(page, { name: "Styled", type: "pc" });
+  // rated, so it shows whatever the world's rules for zero ratings
   await updateAbility(page, actorId, "Stealth", {
+    rating: 1,
+    pool: 1,
     situationalModifiers: [
       { id: "dark", situation: "In the dark", modifier: 1 },
     ],
@@ -120,7 +123,10 @@ test("a theme can turn hover feedback off everywhere, restyle it just on tabs, a
   );
   await setSettings(page, { defaultThemeName: "statesTheme" });
   const actorId = await createActor(page, { name: "Stately", type: "pc" });
+  // rated, so it shows whatever the world's rules for zero ratings
   await updateAbility(page, actorId, "Stealth", {
+    rating: 1,
+    pool: 1,
     situationalModifiers: [
       { id: "dark", situation: "In the dark", modifier: 1 },
     ],

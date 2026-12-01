@@ -29,7 +29,12 @@ system:
   isPushPool: false
   linkToResource: true
   resourceId: sanity
-  hideIfZeroRated: false
+  zeroRated:
+    useWorldRules: true
+    needsRating: false
+    difficultyModifier: 0
+    oneIsDamagingFailure: false
+    damageModifier: 0
 flags: {}
 _id: snn43H2D2ZbxSBcS
 effects: []

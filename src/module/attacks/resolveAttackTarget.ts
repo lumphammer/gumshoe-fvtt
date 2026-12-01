@@ -5,6 +5,7 @@ import { getDamageInstances, resolveDamage } from "./resolveDamage";
 import {
   defaultHitThreshold,
   getEffectiveHitThreshold,
+  isAttackHit,
   getRequiredDamageRollCount,
   getBurstBulletCount,
   getShotDryExtraDice,
@@ -76,8 +77,14 @@ export function resolveAttackTarget(
     cover: target.cover,
     attackerIsHurt: attack.attackerIsHurt,
     attackerIsExhausted: attack.attackerIsExhausted,
+    zeroRatedModifier: attack.zeroRatedHitThresholdModifier,
   });
-  const isHit = attack.hitTotal >= hitThreshold;
+  const isHit = isAttackHit({
+    hitTotal: attack.hitTotal,
+    hitDie: attack.hitDie,
+    hitThreshold,
+    oneIsDamagingFailure: attack.oneIsDamagingFailure,
+  });
   const isBurst = attack.fireMode === "burst";
   // a burst only has so many bullets, even walked across several targets
   const bulletCount =

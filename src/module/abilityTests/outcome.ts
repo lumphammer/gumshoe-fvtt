@@ -4,6 +4,7 @@
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse, shakenDifficultyPenalty } from "../stability/states";
 import { exhaustedDifficultyPenalty } from "../exhaustion/rules";
+import type { ZeroRatedRules } from "../zeroRated/rules";
 
 /** The usual Difficulty of a test */
 export const standardDifficulty = 4;
@@ -36,17 +37,23 @@ export function doesTestSucceed(total: number, difficulty: number): boolean {
 
 /**
  * A successful 6 is a success where the die shows 6; a failed 1 is a failure
- * where it shows 1 (Fall of DELTA GREEN, p. 080).
+ * where it shows 1 (Fall of DELTA GREEN, p. 080). With `oneAlwaysFails` (a
+ * zero-rated ability, under some games' rules), a 1 fails whatever the total.
  */
 export function getTestOutcome({
   die,
   total,
   difficulty,
+  oneAlwaysFails = false,
 }: {
   die: number;
   total: number;
   difficulty: number;
+  oneAlwaysFails?: boolean;
 }): TestOutcome {
+  if (oneAlwaysFails && die === 1) {
+    return "failed1";
+  }
   if (doesTestSucceed(total, difficulty)) {
     return die === 6 ? "successful6" : "success";
   }
@@ -72,6 +79,11 @@ export type DifficultyModifier =
       /** Exhausted (Trail of Cthulhu 2e, PG p. 101) */
       kind: "exhausted";
       amount: number;
+    }
+  | {
+      /** testing an ability with a rating of 0 (see `zeroRated/rules.ts`) */
+      kind: "zeroRated";
+      amount: number;
     };
 
 export type DifficultyModifierKind = DifficultyModifier["kind"];
@@ -79,6 +91,7 @@ export type DifficultyModifierKind = DifficultyModifier["kind"];
 export const difficultyModifierKinds = [
   "stabilityState",
   "exhausted",
+  "zeroRated",
 ] as const satisfies readonly DifficultyModifierKind[];
 
 /**
@@ -108,7 +121,7 @@ export function fromStoredDifficultyModifier({
   state,
   amount,
 }: StoredDifficultyModifier): DifficultyModifier | null {
-  if (kind === "exhausted") return { kind, amount };
+  if (kind === "exhausted" || kind === "zeroRated") return { kind, amount };
   return state === null ? null : { kind, state, amount };
 }
 
@@ -156,4 +169,16 @@ export function getGeneralTestDifficultyModifiers(
       ? [{ kind: "exhausted" as const, amount: exhaustedDifficultyPenalty }]
       : []),
   ];
+}
+
+/**
+ * What testing a zero-rated ability does to the Difficulty, under the rules
+ * that apply to it (null if it has a rating)
+ */
+export function getZeroRatedDifficultyModifiers(
+  rules: Pick<ZeroRatedRules, "difficultyModifier"> | null,
+): DifficultyModifier[] {
+  return rules === null || rules.difficultyModifier === 0
+    ? []
+    : [{ kind: "zeroRated", amount: rules.difficultyModifier }];
 }

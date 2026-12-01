@@ -1,5 +1,6 @@
 import {
   getGeneralTestDifficultyModifiers,
+  getZeroRatedDifficultyModifiers,
   toStoredDifficultyModifier,
   standardDifficulty,
 } from "../abilityTests/outcome";
@@ -14,6 +15,13 @@ import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToStri
 import { migrateValue } from "../../functions/migrateValue";
 import { TypeDataModel } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
+import { liveSettings } from "../../settings/settingsView";
+import type {
+  AbilityZeroRatedSetting,
+  ZeroRatedRules,
+  ZeroRatedUse,
+} from "../zeroRated/rules";
+import { getZeroRatedRules } from "../zeroRated/rules";
 import type {
   MWDifficulty,
   SituationalModifier,
@@ -112,6 +120,14 @@ export abstract class AbilityModel<
     if (actor === null) {
       return;
     }
+    // the sheet doesn't offer a test the rules forbid, but it may be out of date
+    const zeroRated = this.getZeroRatedRules("test");
+    if (zeroRated?.needsRating) {
+      ui.notifications?.warn(
+        getTranslated("NeedsARatingToTest", { AbilityName: this.parent.name }),
+      );
+      return;
+    }
     const draws = [
       ...bondSpends.map(({ bond, spend }): Draw => ({
         kind: "bond",
@@ -137,13 +153,16 @@ export abstract class AbilityModel<
     );
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
     // GREEN, p. 113), and Exhausted, another +1 (Trail of Cthulhu 2e, PG
-    // p. 101)
+    // p. 101). A zero-rated ability can have its own modifier.
     const difficultyModifiers =
       this.parent.type === constants.generalAbility
-        ? getGeneralTestDifficultyModifiers(
-            this.getOwnerStabilityState(),
-            isExhausted(this.parent.actor),
-          )
+        ? [
+            ...getGeneralTestDifficultyModifiers(
+              this.getOwnerStabilityState(),
+              isExhausted(this.parent.actor),
+            ),
+            ...getZeroRatedDifficultyModifiers(zeroRated),
+          ]
         : [];
     const isBoosted = settings.useBoost.get() && this.boost;
     const boost = isBoosted ? 1 : 0;
@@ -191,6 +210,7 @@ export abstract class AbilityModel<
       spend,
       draws,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
+      oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     };
     // the GM's Difficulty, whether asked for or on their own test
     const hidden =
@@ -260,6 +280,19 @@ export abstract class AbilityModel<
       await refundSpends({ ability: this.parent, ...taken });
       throw error;
     }
+  }
+
+  /**
+   * The rules for using this ability at a rating of 0 (see
+   * `zeroRated/rules.ts`): null if it has a rating, or isn't a general ability
+   */
+  getZeroRatedRules(use: ZeroRatedUse): ZeroRatedRules | null {
+    if (this.parent.type !== constants.generalAbility) return null;
+    const system = this.parent.system as {
+      rating: number;
+      zeroRated?: AbilityZeroRatedSetting;
+    };
+    return getZeroRatedRules(system, use, liveSettings);
   }
 
   /**
@@ -356,12 +389,29 @@ export abstract class AbilityModel<
     if (this.parent.parent === null) {
       return;
     }
+    // "Caught Without the Right Ability": a penalty to the roll, or none at
+    // all if it needs a rating
+    const zeroRated = this.getZeroRatedRules("test");
+    if (zeroRated?.needsRating) {
+      ui.notifications?.warn(
+        getTranslated("NeedsARatingToTest", { AbilityName: this.parent.name }),
+      );
+      return;
+    }
     const diffMod = difficulty === "easy" ? 0 : difficulty;
-    const operator = diffMod < 0 ? "-" : "+";
-    const roll =
-      diffMod === 0
-        ? new Roll("1d6")
-        : new Roll(`1d6 ${operator} @diffMod`, { diffMod: Math.abs(diffMod) });
+    const zeroRatedPenalty = zeroRated?.difficultyModifier ?? 0;
+    let rollExpression = "1d6";
+    const rollValues: Record<string, number> = {};
+    if (diffMod !== 0) {
+      rollExpression += ` ${diffMod < 0 ? "-" : "+"} @diffMod`;
+      rollValues["diffMod"] = Math.abs(diffMod);
+    }
+    // a Difficulty penalty takes away from the roll
+    if (zeroRatedPenalty !== 0) {
+      rollExpression += ` ${zeroRatedPenalty > 0 ? "-" : "+"} @zeroRated`;
+      rollValues["zeroRated"] = Math.abs(zeroRatedPenalty);
+    }
+    const roll = new Roll(rollExpression, rollValues);
     await roll.evaluate();
     const cost = (reRoll === 1 ? 4 : reRoll === null ? 0 : 1) - boonLevy;
     if (cost > this.pool) {
@@ -385,6 +435,9 @@ export abstract class AbilityModel<
         [constants.htmlDataMwBoonLevy]: boonLevy,
         [constants.htmlDataMwReRoll]: reRoll,
         [constants.htmlDataMwPool]: newPool,
+        [constants.htmlDataMwOneFails]: zeroRated?.oneIsDamagingFailure
+          ? "true"
+          : undefined,
         [constants.htmlDataTokenId]: this.parent.parent?.token?.id,
       }),
     });
@@ -587,10 +640,6 @@ export abstract class AbilityModel<
 
   setBoost = (boost: boolean) => {
     return this.parent.update({ system: { boost } });
-  };
-
-  setHideIfZeroRated = async (hideIfZeroRated: boolean): Promise<void> => {
-    await this.parent.update({ system: { hideIfZeroRated } });
   };
 
   toggleSituationalModifier = (id: string): void => {

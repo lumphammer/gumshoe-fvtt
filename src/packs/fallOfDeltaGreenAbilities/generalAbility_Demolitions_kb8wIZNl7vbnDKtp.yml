@@ -29,7 +29,12 @@ system:
   isPushPool: false
   linkToResource: false
   resourceId: ""
-  hideIfZeroRated: false
+  zeroRated:
+    useWorldRules: true
+    needsRating: false
+    difficultyModifier: 0
+    oneIsDamagingFailure: false
+    damageModifier: 0
 flags: {}
 _id: kb8wIZNl7vbnDKtp
 effects: []

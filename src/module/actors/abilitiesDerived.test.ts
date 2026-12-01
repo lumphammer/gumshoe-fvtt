@@ -20,7 +20,21 @@ const settings = {
     { name: "Interpersonal" },
   ],
   generalAbilityCategories: [{ name: "General" }],
+  // the forgiving rule: nothing is hidden unless it asks to be
+  zeroRatedTests: {
+    needsRating: false,
+    difficultyModifier: 0,
+    oneIsDamagingFailure: false,
+    damageModifier: 0,
+  },
 } as unknown as SettingsView;
+
+const ownRules = {
+  useWorldRules: false,
+  difficultyModifier: 0,
+  oneIsDamagingFailure: false,
+  damageModifier: 0,
+};
 
 const item = <T extends ItemView["type"]>(
   type: T,
@@ -52,6 +66,16 @@ describe("getCategorizedAbilitiesIn", () => {
       isPushPool: true,
     }),
     item("generalAbility", "Loose", { categoryId: "", rating: 1 }),
+    item("generalAbility", "Unusable", {
+      categoryId: "General",
+      rating: 0,
+      zeroRated: { ...ownRules, needsRating: true },
+    }),
+    item("generalAbility", "Usable", {
+      categoryId: "General",
+      rating: 0,
+      zeroRated: { ...ownRules, needsRating: false },
+    }),
     item("weapon", "Knife", {}),
   ];
 
@@ -68,7 +92,7 @@ describe("getCategorizedAbilitiesIn", () => {
       Other: ["Odd"],
     });
     expect(names(generalAbilities)).toEqual({
-      General: ["Athletics", "Push"],
+      General: ["Athletics", "Push", "Unusable", "Usable"],
       Uncategorised: ["Loose"],
     });
   });
@@ -81,7 +105,57 @@ describe("getCategorizedAbilitiesIn", () => {
         settings,
       );
     expect(names(investigativeAbilities)["Academic"]).toEqual(["Law"]);
-    expect(names(generalAbilities)["General"]).toEqual(["Athletics"]);
+    expect(names(generalAbilities)["General"]).toEqual(["Athletics", "Usable"]);
+  });
+
+  it("hides zero-rated general abilities the world's rules say can't be tested", () => {
+    const unforgiving = {
+      ...settings,
+      zeroRatedTests: { ...settings.zeroRatedTests, needsRating: true },
+    } as SettingsView;
+    const { generalAbilities } = getCategorizedAbilitiesIn(
+      [
+        item("generalAbility", "Rated", { categoryId: "General", rating: 1 }),
+        item("generalAbility", "Unrated", {
+          categoryId: "General",
+          rating: 0,
+          zeroRated: { ...ownRules, useWorldRules: true, needsRating: false },
+        }),
+        item("generalAbility", "Own rules", {
+          categoryId: "General",
+          rating: 0,
+          zeroRated: { ...ownRules, needsRating: false },
+        }),
+      ],
+      { hideZeroRated: true, hidePushPool: false },
+      unforgiving,
+    );
+    expect(names(generalAbilities)["General"]).toEqual(["Rated", "Own rules"]);
+  });
+
+  it("keeps a zero-rated Stability while there are trauma tests to make", () => {
+    const stability = item("generalAbility", "Stability", {
+      categoryId: "General",
+      rating: 0,
+    });
+    const unforgiving = {
+      ...settings,
+      zeroRatedTests: { ...settings.zeroRatedTests, needsRating: true },
+      stabilityAbility: "Stability",
+      useStabilityRules: true,
+      useTrauma: true,
+      traumaTypes: [{ id: "violence", name: "Violence" }],
+    } as unknown as SettingsView;
+    const shown = (s: SettingsView) =>
+      names(
+        getCategorizedAbilitiesIn(
+          [stability],
+          { hideZeroRated: true, hidePushPool: false },
+          s,
+        ).generalAbilities,
+      )["General"];
+    expect(shown(unforgiving)).toEqual(["Stability"]);
+    expect(shown({ ...unforgiving, useTrauma: false })).toEqual([]);
   });
 });
 

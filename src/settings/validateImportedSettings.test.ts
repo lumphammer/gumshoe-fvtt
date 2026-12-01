@@ -90,6 +90,8 @@ it("should accept an older export without the damage application settings", () =
     "hideTestDifficulty",
     "defaultTestDifficulty",
     "useExhaustion",
+    "zeroRatedTests",
+    "zeroRatedAttacks",
     "investigativeAbilityLayout",
     "generalAbilityLayout",
   ]) {
@@ -177,6 +179,35 @@ it("should preserve the Exhausted condition setting through a round trip", () =>
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,
   );
+});
+
+it("should preserve the zero-rated ability rules through a round trip", () => {
+  const exportedSettings = {
+    zeroRatedTests: {
+      needsRating: true,
+      difficultyModifier: 0,
+      oneIsDamagingFailure: false,
+      damageModifier: 0,
+    },
+    zeroRatedAttacks: {
+      needsRating: false,
+      difficultyModifier: 1,
+      oneIsDamagingFailure: true,
+      damageModifier: -2,
+    },
+  };
+
+  expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
+    exportedSettings,
+  );
+});
+
+it("should reject zero-rated ability rules with a missing rule", () => {
+  expect(() =>
+    validateImportedSettings(
+      JSON.stringify({ zeroRatedTests: { needsRating: true } }),
+    ),
+  ).toThrow();
 });
 
 it("should preserve the Network contacts settings through a round trip", () => {

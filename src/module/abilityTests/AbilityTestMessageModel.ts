@@ -102,6 +102,15 @@ export const abilityTestMessageSchema = {
     }),
     { nullable: false, required: true, initial: () => [] },
   ),
+  /**
+   * the ability was zero-rated, and its rules make a roll of 1 an automatic,
+   * damaging failure (see `zeroRated/rules.ts`)
+   */
+  oneIsDamagingFailure: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
   /** while it's rolling, the user whose client is rolling it */
   rollingUserId: new StringField({
     nullable: true,

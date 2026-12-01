@@ -28,6 +28,7 @@ import { Toggle } from "../inputs/Toggle";
 import { Translate } from "../Translate";
 import { SituationalModifiersEditor } from "./SituationalModifiersEditor";
 import { UnlocksEditor } from "./UnlocksEditor";
+import { ZeroRatedRulesFields } from "./ZeroRatedRulesFields";
 import { select } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
 
@@ -243,12 +244,33 @@ export const AbilityConfig = memo(function AbilityConfig({
           onChange={methods.setRefreshesDaily}
         />
       </GridField>
-      <GridField label="Hide if zero-rated?">
-        <Toggle
-          checked={ability.system.hideIfZeroRated}
-          onChange={methods.setHideIfZeroRated}
-        />
-      </GridField>
+      {isInvestigativeAbilitySnapshot(ability) && (
+        <GridField label="Hide if zero-rated?">
+          <Toggle
+            checked={ability.system.hideIfZeroRated}
+            onChange={investigativeMethods.setHideIfZeroRated}
+          />
+        </GridField>
+      )}
+      {isGeneralAbilitySnapshot(ability) && (
+        <>
+          <GridField label="Use the world's rules when zero-rated?">
+            <Toggle
+              checked={ability.system.zeroRated.useWorldRules}
+              onChange={(useWorldRules) =>
+                generalMethods.setZeroRated({ useWorldRules })
+              }
+            />
+          </GridField>
+          {!ability.system.zeroRated.useWorldRules && (
+            <ZeroRatedRulesFields
+              rules={ability.system.zeroRated}
+              onChange={generalMethods.setZeroRated}
+              rulesFor="ability"
+            />
+          )}
+        </>
+      )}
       {isGeneralAbilitySnapshot(ability) && (
         <GridField label="Goes first in combat?">
           <Toggle

@@ -7,6 +7,7 @@ import {
   networkContacts,
   npcAbilityPacks,
   pcAbilityPacks,
+  zeroRatedAbilities,
 } from "./directions";
 
 /**
@@ -41,6 +42,11 @@ export const abilityPages: SettingsPageDef[] = [
     direction: abilityOptions,
     label: "Ability options",
     description: "AbilityOptionsDescription",
+  },
+  {
+    direction: zeroRatedAbilities,
+    label: "Zero-rated General abilities",
+    description: "ZeroRatedAbilitiesDescription",
   },
   {
     direction: networkContacts,

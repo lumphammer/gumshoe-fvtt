@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { signed } from "../../functions/signed";
 
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
@@ -32,8 +33,6 @@ const outcomeText: Record<TestOutcome, string> = {
 /** the GM's choice to take a test's Difficulty away */
 const noDifficulty = "none";
 
-const signed = (amount: number) => (amount < 0 ? `${amount}` : `+${amount}`);
-
 /** what a modifier's called, following the Stability states being renamed */
 const useModifierName = (modifier: DifficultyModifier): string =>
   useSettings((s) => getDifficultyModifierName(modifier, s));
@@ -60,12 +59,26 @@ export const DifficultyReminder = ({
   const name = useModifierName(modifier);
   return (
     <div data-testid="shaken-reminder">
-      <Translate values={{ State: name, Penalty: String(modifier.amount) }}>
-        StateDifficultyReminder
+      <Translate values={{ Name: name, Modifier: signed(modifier.amount) }}>
+        DifficultyModifierReminder
       </Translate>
     </div>
   );
 };
+
+/**
+ * A 1 on a zero-rated ability whose rules make it an automatic, damaging
+ * failure: what the damage is is up to the GM
+ */
+export const DamagingFailureNotice = () => (
+  <div data-testid="damaging-failure">
+    <i className="fas fa-exclamation-circle" />{" "}
+    <b>
+      <Translate>Damaging failure</Translate>!
+    </b>{" "}
+    <Translate>DamagingFailureNotice</Translate>
+  </div>
+);
 
 const columnClass = css({
   display: "flex",
@@ -197,6 +210,10 @@ type TestResolutionProps = {
   modifiers: readonly DifficultyModifier[];
   /** the GM: always sees the Difficulty, and can change it */
   isGM: boolean;
+  /**
+   * a zero-rated ability whose rules make a 1 an automatic, damaging failure
+   */
+  oneIsDamagingFailure?: boolean;
 };
 
 /**
@@ -208,6 +225,7 @@ export const TestResolution = ({
   difficulty,
   modifiers,
   isGM,
+  oneIsDamagingFailure = false,
 }: TestResolutionProps) => {
   const roll = msg.rolls?.[0];
   const die = roll?.dice[0]?.total ?? 0;
@@ -219,7 +237,12 @@ export const TestResolution = ({
   const outcome =
     finalDifficulty === null
       ? null
-      : getTestOutcome({ die, total, difficulty: finalDifficulty });
+      : getTestOutcome({
+          die,
+          total,
+          difficulty: finalDifficulty,
+          oneAlwaysFails: oneIsDamagingFailure,
+        });
   const showNumber = isGM || !difficulty.hidden;
 
   const onChangeBase = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -302,6 +325,7 @@ export const TestResolution = ({
           <Translate>{outcomeText[outcome]}</Translate>
         </div>
       )}
+      {oneIsDamagingFailure && die === 1 && <DamagingFailureNotice />}
     </div>
   );
 };

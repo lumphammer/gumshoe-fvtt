@@ -1,4 +1,5 @@
 import { useSettings } from "../../hooks/useSettings";
+import { signed } from "../../functions/signed";
 import { getDifficultyModifierName } from "../../module/abilityTests/difficultyModifierName";
 import type { CrisisRecord } from "../../module/bonds/crisis";
 import { isBondBroken } from "../../module/bonds/rules";
@@ -11,8 +12,6 @@ type TeamCrisisCardProps = {
   record: CrisisRecord;
   imageUrl: string | null;
 };
-
-const signed = (amount: number) => (amount < 0 ? `${amount}` : `+${amount}`);
 
 const changeText: Record<CrisisRecord["changes"][number]["kind"], string> = {
   new: "New",

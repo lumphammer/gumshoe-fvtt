@@ -9,6 +9,7 @@ import {
 import type { AbilityItem } from "../../module/items/exports";
 import { AbilityTest } from "./AbilityTest";
 import { AbilityTestMW } from "./AbilityTestMW";
+import { getZeroRatedRules } from "../../module/zeroRated/rules";
 import { PushPoolButton } from "./PushPoolButton";
 
 interface AbilityRollControlsProps {
@@ -30,7 +31,11 @@ export const AbilityRollControls = memo(function AbilityRollControls({
   ability,
   onDone,
 }: AbilityRollControlsProps) {
-  const useMwStyleAbilities = useSettings((s) => s.useMwStyleAbilities);
+  const settings = useSettings((s) => ({
+    useMwStyleAbilities: s.useMwStyleAbilities,
+    zeroRatedTests: s.zeroRatedTests,
+    zeroRatedAttacks: s.zeroRatedAttacks,
+  }));
 
   // only a character's abilities can be tested or spent (an item keeps its
   // parent for life, so this can be read live)
@@ -38,8 +43,13 @@ export const AbilityRollControls = memo(function AbilityRollControls({
     return null;
   }
 
-  return useMwStyleAbilities && isGeneralAbilitySnapshot(ability) ? (
-    <AbilityTestMW item={item} pool={ability.system.pool} onDone={onDone} />
+  return settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) ? (
+    <AbilityTestMW
+      item={item}
+      pool={ability.system.pool}
+      zeroRated={getZeroRatedRules(ability.system, "test", settings)}
+      onDone={onDone}
+    />
   ) : isPushOrQuickShock(ability) ? (
     <PushPoolButton item={item} onDone={onDone} />
   ) : (

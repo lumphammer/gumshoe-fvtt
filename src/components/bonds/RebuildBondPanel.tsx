@@ -24,6 +24,33 @@ import { InputGrid } from "../inputs/InputGrid";
 import { SpendButtons } from "../inputs/SpendButtons";
 import { Translate } from "../Translate";
 import { ItemSheetLink } from "../ItemSheetLink";
+import { Callout } from "../Callout";
+import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
+import type { ItemView } from "../../module/actors/pcDerived";
+import { getStabilityAbilityIn } from "../../module/actors/pcDerived";
+import type { SettingsView } from "../../settings/settingsView";
+import {
+  getZeroRatedRules,
+  hasZeroRatedPenalties,
+} from "../../module/zeroRated/rules";
+
+/** The rules for testing the PC's Stability at a rating of 0, if it is */
+function getStabilityZeroRatedRules(
+  items: readonly ItemView[],
+  s: SettingsView,
+) {
+  const stability = getStabilityAbilityIn(items, s);
+  return stability === undefined
+    ? null
+    : getZeroRatedRules(
+        {
+          rating: stability.system.rating ?? 0,
+          zeroRated: stability.system.zeroRated,
+        },
+        "test",
+        s,
+      );
+}
 
 /**
  * Rebuild a Bond between operations (Fall of DELTA GREEN, p. 128): a
@@ -45,22 +72,23 @@ export const RebuildBondPanel = ({ bond }: { bond: BondItem }) => {
     isRebuildable: isBondRebuildable(system),
   }));
   // the PC's: the spend rows show other items' pools
-  const pc = useActorAndSettings(bond.actor, (actor, settings) =>
-    actor?.type === constants.pc
-      ? {
-          stability: getStabilityViewIn(actor.items, settings),
-          abilities: getRebuildSpendAbilitiesIn(actor.items, settings).map(
-            (ability) => ({ id: ability._id ?? "", pool: ability.system.pool }),
-          ),
-          difficulty: getStabilityTestDifficultyIn(
-            actor,
-            rebuildDifficulty,
-            settings,
-          ),
-          bondCap: getBondCapOf(actor, settings),
-        }
-      : null,
-  );
+  const pc = useActorAndSettings(bond.actor, (actor, settings) => {
+    if (actor?.type !== constants.pc) return null;
+    // rebuilding is a test by choice, so a zero-rated Stability follows the
+    // rules for tests
+    const zeroRated = getStabilityZeroRatedRules(actor.items, settings);
+    return {
+      stability: getStabilityViewIn(actor.items, settings),
+      zeroRated,
+      abilities: getRebuildSpendAbilitiesIn(actor.items, settings).map(
+        (ability) => ({ id: ability._id ?? "", pool: ability.system.pool }),
+      ),
+      difficulty:
+        getStabilityTestDifficultyIn(actor, rebuildDifficulty, settings) +
+        (zeroRated?.difficultyModifier ?? 0),
+      bondCap: getBondCapOf(actor, settings),
+    };
+  });
   if (pc === null || pc.stability === null || !view.isRebuildable) {
     return null;
   }
@@ -150,10 +178,30 @@ export const RebuildBondPanel = ({ bond }: { bond: BondItem }) => {
           );
         })}
         <GridFieldStacked>
-          <Button kind="cta" onClick={onRebuild}>
+          <Button
+            kind="cta"
+            onClick={onRebuild}
+            disabled={pc.zeroRated?.needsRating === true}
+          >
             <Translate>Rebuild Bond</Translate> <i className="fa fa-dice" />
           </Button>
         </GridFieldStacked>
+        {pc.zeroRated?.needsRating && (
+          <GridFieldStacked>
+            <div data-testid="needs-a-rating">
+              <Callout tone="danger">
+                <Translate values={{ AbilityName: stability.name }}>
+                  NeedsARatingToTest
+                </Translate>
+              </Callout>
+            </div>
+          </GridFieldStacked>
+        )}
+        {hasZeroRatedPenalties(pc.zeroRated) && (
+          <GridFieldStacked>
+            <ZeroRatedWarning rules={pc.zeroRated} use="test" />
+          </GridFieldStacked>
+        )}
       </InputGrid>
     </div>
   );

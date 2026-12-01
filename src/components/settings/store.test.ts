@@ -57,6 +57,18 @@ const initialState: State = {
     hideTestDifficulty: false,
     defaultTestDifficulty: 4,
     useExhaustion: false,
+    zeroRatedTests: {
+      needsRating: false,
+      difficultyModifier: 0,
+      oneIsDamagingFailure: false,
+      damageModifier: 0,
+    },
+    zeroRatedAttacks: {
+      needsRating: false,
+      difficultyModifier: 0,
+      oneIsDamagingFailure: false,
+      damageModifier: 0,
+    },
     defaultThemeName: "",
     useMwInjuryStatus: false,
     useMwStyleAbilities: false,

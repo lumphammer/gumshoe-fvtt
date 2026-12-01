@@ -19,7 +19,9 @@ import {
   networkContacts,
   npcAbilityPacks,
   pcAbilityPacks,
+  zeroRatedAbilities,
 } from "./directions";
+import { ZeroRatedSettings } from "./ZeroRatedSettings";
 
 /**
  * Routes below the abilities settings menu. These are mounted alongside the
@@ -81,6 +83,9 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={abilityOptions} margin="0em">
         <AbilityOptionsSettings setters={setters} />
+      </SlideInNestedPanelRoute>
+      <SlideInNestedPanelRoute direction={zeroRatedAbilities} margin="0em">
+        <ZeroRatedSettings />
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={networkContacts} margin="0em">
         <NetworkContactsSettings setters={setters} />
