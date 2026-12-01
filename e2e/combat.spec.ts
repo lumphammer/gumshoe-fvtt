@@ -140,6 +140,52 @@ test("abilities that go first in combat act first, then pools break ties", async
   ]);
 });
 
+test("sorting mid-round keeps the active combatant's turn", async ({
+  page,
+}) => {
+  await setSettings(page, { useTurnPassingInitiative: false });
+  const tracker = await openCombatTracker(page);
+  await tracker.getByRole("button", { name: "Create Combat" }).click();
+  await expect.poll(() => getCombat(page)).toMatchObject({ type: "classic" });
+  const ids: string[] = [];
+  for (const name of ["Alpha", "Bravo", "Charlie"]) {
+    ids.push(await createActor(page, { name, type: "pc" }));
+  }
+  await addCombatants(page, ids);
+  await page.evaluate(async () => {
+    const initiatives: Record<string, number> = {
+      Alpha: 3,
+      Bravo: 2,
+      Charlie: 1,
+    };
+    for (const combatant of game.combat!.combatants) {
+      await combatant.update({
+        system: { initiative: initiatives[combatant.name!] },
+      });
+    }
+  });
+  await tracker.getByRole("button", { name: "Sort Combatants" }).click();
+  await tracker.getByRole("button", { name: "Start Combat" }).click();
+  await tracker.getByRole("button", { name: "Next Turn" }).first().click();
+  await expect
+    .poll(() => getCombat(page))
+    .toMatchObject({ round: 1, current: "Bravo" });
+
+  await tracker
+    .locator("li.combatant", { hasText: "Charlie" })
+    .getByRole("button", { name: "Goes first" })
+    .click();
+  await tracker.getByRole("button", { name: "Sort Combatants" }).click();
+  await expect(tracker.locator("li.combatant .name")).toHaveText([
+    "Charlie",
+    "Alpha",
+    "Bravo",
+  ]);
+  await expect
+    .poll(() => getCombat(page))
+    .toMatchObject({ round: 1, turn: 2, current: "Bravo" });
+});
+
 test("the GM reorders a classic combat by dragging a row", async ({ page }) => {
   await setSettings(page, { useTurnPassingInitiative: false });
   const tracker = await openCombatTracker(page);

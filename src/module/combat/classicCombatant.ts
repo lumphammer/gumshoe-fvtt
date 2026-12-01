@@ -76,9 +76,10 @@ export class ClassicCombatantModel extends TypeDataModel<
   ) {
     assertGame(game);
 
-    const actor = data.actorId && game.actors.get(data.actorId);
+    // the token's actor if there is one (so unlinked tokens use their own
+    // abilities), as resetInitiative does
     if (data.initiative === undefined) {
-      this.updateSource(getGumshoeInitiative(actor));
+      this.updateSource(getGumshoeInitiative(this.parent.actor));
     }
     return super._preCreate(data, options, user);
   }
