@@ -28,10 +28,10 @@ shares, so it's a general feature with a configurable ability name. See also
 
 Exportable, part of the preset format, off by default, on for FoDG:
 
-| Key | Label | Default |
-| --- | --- | --- |
-| `useNetworkContacts` | Use Network contacts? | false |
-| `networkAbility` | Name of Network ability | Network |
+| Key                  | Label                   | Default |
+| -------------------- | ----------------------- | ------- |
+| `useNetworkContacts` | Use Network contacts?   | false   |
+| `networkAbility`     | Name of Network ability | Network |
 
 On a "Network contacts" page under Abilities.
 

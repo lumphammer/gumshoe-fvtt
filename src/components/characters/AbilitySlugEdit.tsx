@@ -1,11 +1,11 @@
 import React, {
-  Fragment,
   memo,
   startTransition,
   useCallback,
   useOptimistic,
 } from "react";
 
+import { AbilityEditRow } from "./AbilityEditRow";
 import { AbilityNameLink } from "./AbilityNameLink";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useRatingCap } from "../../hooks/useRatingCaps";
@@ -66,7 +66,7 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
   );
 
   return (
-    <Fragment key={ability.id}>
+    <AbilityEditRow>
       <AbilityNameLink
         ability={ability}
         name={row.name}
@@ -74,7 +74,7 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
         categoryIconPath={categoryIconPath}
         className={css({ lineHeight: "1", overflowWrap: "break-word" })}
       />
-      <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
+      <div className={css({ gridColumn: "rating", justifySelf: "start" })}>
         <AsyncNumberInput
           className={css({ width: "8em" })}
           min={0}
@@ -85,7 +85,7 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
         />
       </div>
       {showOcc && (
-        <div className={css({ gridColumn: "isocc", justifySelf: "center" })}>
+        <div className={css({ gridColumn: "isocc", justifySelf: "start" })}>
           <Toggle
             checked={occupational}
             onChange={onOccupationalChange}
@@ -105,6 +105,6 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
           <SpecialityList ability={ability} />
         </div>
       )}
-    </Fragment>
+    </AbilityEditRow>
   );
 });

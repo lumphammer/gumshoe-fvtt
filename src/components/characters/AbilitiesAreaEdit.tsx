@@ -32,7 +32,7 @@ const sectionGrid = css({
   display: "grid",
   gridTemplateAreas: "'ability rating isocc'",
   columnGap: "1em",
-  rowGap: "0.25em",
+  rowGap: "0.1em",
   alignItems: "center",
   alignContent: "start",
   marginBottom: "1em",
@@ -40,7 +40,7 @@ const sectionGrid = css({
 
 const columnLabel = cx(
   displayText({ size: "sm" }),
-  css({ justifySelf: "center" }),
+  css({ justifySelf: "start" }),
 );
 
 /** the labels over the rating and occupational columns */

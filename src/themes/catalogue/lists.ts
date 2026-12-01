@@ -93,6 +93,10 @@ export const tableHeader = defineRecipe({
  *   `feedback`, and when it has `data-highlighted` (for a row drawn as
  *   separate cells, which tracks the pointer itself). Rows don't use
  *   `data-interactive`: a glow round a row is too much.
+ * - `editable`: the row holds inputs (an ability's rating, its
+ *   specialities): the same wash under the pointer and while focus is
+ *   anywhere in it, so the row you're editing stays marked. No pointer: the
+ *   row itself does nothing.
  * - `alternate`: every other row in a long list, on `control`, to help the
  *   eye along it.
  * - `divided`: a `line` under it, for rows with no table around them (a
@@ -126,6 +130,14 @@ export const row = defineRecipe({
       },
       false: {},
     },
+    editable: {
+      true: {
+        "&:is(:hover, :focus-within)": {
+          backgroundImage: `[linear-gradient(${highlight}, ${highlight})]`,
+        },
+      },
+      false: {},
+    },
     alternate: {
       true: { background: "control" },
       false: {},
@@ -145,6 +157,7 @@ export const row = defineRecipe({
   },
   defaultVariants: {
     interactive: false,
+    editable: false,
     alternate: false,
     striped: false,
     divided: false,

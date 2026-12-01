@@ -151,6 +151,7 @@ export const recipeShapes = {
     slots: [],
     variants: {
       interactive: ["true", "false"],
+      editable: ["true", "false"],
       alternate: ["true", "false"],
       striped: ["true", "false"],
       divided: ["true", "false"],

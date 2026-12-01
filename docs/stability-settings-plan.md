@@ -17,14 +17,14 @@ without migrations.
 
 **Sanity & Stability** (menu page)
 
-| Key | Label | Default | FoDG |
-| --- | --- | --- | --- |
-| `useStabilityRules` | Use Stability rules? | false | true |
-| `stabilityAbility` (was `bondStabilityAbility`) | Name of Stability ability | Stability | |
-| `useSanityRules` | Use Sanity rules? | false | true |
-| `sanityAbility` | Name of Sanity ability | Sanity | |
-| `sanityCapAbility` | Sanity rating capped by | Cthulhu Mythos | The Unnatural |
-| `sanityCapBase` | Sanity cap before that | 10 | |
+| Key                                             | Label                     | Default        | FoDG          |
+| ----------------------------------------------- | ------------------------- | -------------- | ------------- |
+| `useStabilityRules`                             | Use Stability rules?      | false          | true          |
+| `stabilityAbility` (was `bondStabilityAbility`) | Name of Stability ability | Stability      |               |
+| `useSanityRules`                                | Use Sanity rules?         | false          | true          |
+| `sanityAbility`                                 | Name of Sanity ability    | Sanity         |               |
+| `sanityCapAbility`                              | Sanity rating capped by   | Cthulhu Mythos | The Unnatural |
+| `sanityCapBase`                                 | Sanity cap before that    | 10             |               |
 
 The rest of the page only shows when `useStabilityRules` is on, and nothing
 on it does anything when it's off. The Sanity rows show only when
@@ -58,11 +58,11 @@ on it does anything when it's off. The Sanity rows show only when
 The FoDG preset's trauma types keep the ids `violence`, `helplessness` and
 `unnatural`, so progress already on actors still lines up:
 
-| | Difficulty | Adapted | Sanity loss | Adaptation | Capped | Caps Bonds | Refresh penalty |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Violence | 4 | 2 | no | yes | Flattery, Inspiration, Negotiation, Reassurance | yes | 0 |
-| Helplessness | 4 | 2 | no | yes | none | no | 1 |
-| The Unnatural | 5 | 5 | yes | no | | | |
+|               | Difficulty | Adapted | Sanity loss | Adaptation | Capped                                          | Caps Bonds | Refresh penalty |
+| ------------- | ---------- | ------- | ----------- | ---------- | ----------------------------------------------- | ---------- | --------------- |
+| Violence      | 4          | 2       | no          | yes        | Flattery, Inspiration, Negotiation, Reassurance | yes        | 0               |
+| Helplessness  | 4          | 2       | no          | yes        | none                                            | no         | 1               |
+| The Unnatural | 5          | 5       | yes         | no         |                                                 |            |                 |
 
 The base layer (`defaultSettings`) has no trauma types, and everything off.
 
@@ -71,18 +71,18 @@ The base layer (`defaultSettings`) has no trauma types, and everything off.
 The Trail of Cthulhu preset turns on Stability rules, Sanity rules (capped at
 10 less Cthulhu Mythos) and Stability states, named as in the second edition:
 
-| State | Pool at most |
-| --- | --- |
-| Shaken | 0 |
-| Blasted | −6 |
-| Doomed | −12 |
+| State   | Pool at most |
+| ------- | ------------ |
+| Shaken  | 0            |
+| Blasted | −6           |
+| Doomed  | −12          |
 
 Its trauma types, neither with adaptation:
 
-| | Difficulty | Sanity loss |
-| --- | --- | --- |
-| Non-mythos | 4 | no |
-| Mythos | 5 | yes |
+|            | Difficulty | Sanity loss |
+| ---------- | ---------- | ----------- |
+| Non-mythos | 4          | no          |
+| Mythos     | 5          | yes         |
 
 Bonds stay off.
 
@@ -128,6 +128,7 @@ names stay fixed.
 ## Rules
 
 What stays hard-coded:
+
 - What the states do: Shaken adds 1 to Difficulties and Investigative spends
   ask first; becoming Shattered costs a rating point; Gone shows a reminder.
 - An adaptation's rating cap (1), Bond cap (2), and the three boxes to adapt.

@@ -1,5 +1,6 @@
-import React, { Fragment, memo, startTransition, useOptimistic } from "react";
+import React, { memo, startTransition, useOptimistic } from "react";
 
+import { AbilityEditRow } from "./AbilityEditRow";
 import { AbilityNameLink } from "./AbilityNameLink";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
@@ -46,15 +47,15 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
     };
 
     return (
-      <Fragment key={ability.id}>
+      <AbilityEditRow>
         <AbilityNameLink
           ability={ability}
           name={row.name}
           categoryName={categoryName}
           categoryIconPath={categoryIconPath}
-          className={css({ marginBottom: "0.5em", overflowWrap: "break-word" })}
+          className={css({ overflowWrap: "break-word" })}
         />
-        <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
+        <div className={css({ gridColumn: "rating", justifySelf: "start" })}>
           <Toggle checked={hasIt} onChange={handleToggle} />
         </div>
         <AbilityBadges
@@ -69,7 +70,7 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
             <SpecialityList ability={ability} />
           </div>
         )}
-      </Fragment>
+      </AbilityEditRow>
     );
   },
 );
