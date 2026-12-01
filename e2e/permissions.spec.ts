@@ -182,7 +182,7 @@ test("an Observer can switch a PC's abilities to edit mode, but not edit them", 
   const sheet = await openSheet(player, `Actor.${pcId}`);
   await sheet.getByLabel("Edit mode").click();
   // edit mode shows, with its inputs disabled
-  const occupational = sheet.getByTitle("Occupational Ability?");
+  const occupational = sheet.getByRole("switch", { name: /is occupational$/ });
   await expect(occupational.first()).toBeVisible();
   await expect(occupational.first()).toBeDisabled();
 });

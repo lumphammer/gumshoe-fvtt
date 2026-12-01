@@ -9,8 +9,8 @@ import { getSpecialitiesCountOf } from "../../module/items/abilitySnapshots";
 import type { AbilityItem } from "../../module/items/exports";
 import { AbilityBadges } from "../abilities/AbilityBadges";
 import { SpecialityList } from "../abilities/SpecialityList";
-import { AsyncCheckbox } from "../inputs/AsyncCheckbox";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
+import { Toggle } from "../inputs/Toggle";
 import { css } from "../../styled-system/css";
 import { getTranslated } from "../../functions/getTranslated";
 
@@ -56,25 +56,24 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
         name={row.name}
         categoryName={categoryName}
         categoryIconPath={categoryIconPath}
-        className={css({ lineHeight: "1" })}
+        className={css({ lineHeight: "1", overflowWrap: "break-word" })}
       />
       <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
         <AsyncNumberInput
+          className={css({ width: "8em" })}
           min={0}
           max={Math.min(row.max, ratingCap ?? Infinity)}
           value={row.rating}
           onChange={updateRating}
-          smallButtons
           label={getTranslated("AbilityRatingOf", { AbilityName: row.name })}
         />
       </div>
       {showOcc && (
         <div className={css({ gridColumn: "isocc", justifySelf: "center" })}>
-          <AsyncCheckbox
+          <Toggle
             checked={row.occupational}
             onChange={setOccupational}
-            title="Occupational Ability?"
-            ariaLabel={getTranslated("AbilityIsOccupational", {
+            label={getTranslated("AbilityIsOccupational", {
               AbilityName: row.name,
             })}
           />

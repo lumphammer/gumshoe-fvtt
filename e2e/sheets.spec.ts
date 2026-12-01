@@ -25,8 +25,8 @@ test("a PC's abilities switch between play and edit mode", async ({ page }) => {
     "Equipment",
     "Notes",
   ]);
-  // the occupational checkboxes are only for editing
-  const occupational = sheet.getByTitle("Occupational Ability?");
+  // the occupational toggles are only for editing
+  const occupational = sheet.getByRole("switch", { name: /is occupational$/ });
   await expect(occupational).toHaveCount(0);
   await sheet.getByLabel("Edit mode").click();
   await expect(occupational.first()).toBeVisible();

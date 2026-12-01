@@ -50,7 +50,7 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
           name={row.name}
           categoryName={categoryName}
           categoryIconPath={categoryIconPath}
-          className={css({ marginBottom: "0.5em" })}
+          className={css({ marginBottom: "0.5em", overflowWrap: "break-word" })}
         />
         <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
           <Toggle checked={row.rating > 0} onChange={handleToggle} />
