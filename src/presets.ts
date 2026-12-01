@@ -2,6 +2,34 @@ import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 
 import { npcPackName, packNames, systemId } from "./constants";
 
+const abilityIconPath = (file: string) =>
+  `systems/${systemId}/assets/icons/ability/${file}`;
+
+const academicCategory = {
+  name: "Academic",
+  iconPath: abilityIconPath("open_book.svg"),
+};
+const interpersonalCategory = {
+  name: "Interpersonal",
+  iconPath: abilityIconPath("speech-bubble.svg"),
+};
+const technicalCategory = {
+  name: "Technical",
+  iconPath: abilityIconPath("hex_nut.svg"),
+};
+const psychicPowersCategory = {
+  name: "Psychic Powers",
+  iconPath: abilityIconPath("planchette.svg"),
+};
+const specialCategory = {
+  name: "Special",
+  iconPath: abilityIconPath("special.svg"),
+};
+const generalCategory = {
+  name: "General",
+  iconPath: abilityIconPath("fist.svg"),
+};
+
 /** Anyone can use any General ability, with no penalty (GUMSHOE SRD, p. 55) */
 const forgivingZeroRated = {
   needsRating: false,
@@ -40,8 +68,12 @@ export const defaultSettings: Required<PresetV1> = {
   schemaVersion: "v1",
   displayName: "Defaults",
   defaultThemeName: "tealTheme",
-  investigativeAbilityCategories: ["Academic", "Interpersonal", "Technical"],
-  generalAbilityCategories: ["General"],
+  investigativeAbilityCategories: [
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+  ],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: ["Scuffling", "Weapons", "Firearms", "Athletics"],
   occupationLabel: "Occupation",
   personalDetails: [{ name: "Drive", type: "item" }],
@@ -225,8 +257,12 @@ export const niceBlackAgentsPreset: PresetV1 = {
   schemaVersion: "v1",
   displayName: "Night's Black Agents (built-in)",
   defaultThemeName: "niceTheme",
-  investigativeAbilityCategories: ["Academic", "Interpersonal", "Technical"],
-  generalAbilityCategories: ["General"],
+  investigativeAbilityCategories: [
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+  ],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: ["Hand-to-Hand", "Weapons", "Shooting", "Athletics"],
   occupationLabel: "Background",
   personalDetails: [
@@ -262,12 +298,12 @@ export const nothingToFearPreset: PresetV1 = {
   displayName: "Fear Itself (built-in)",
   defaultThemeName: "fearTheme",
   investigativeAbilityCategories: [
-    "Academic",
-    "Interpersonal",
-    "Technical",
-    "Psychic Powers",
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+    psychicPowersCategory,
   ],
-  generalAbilityCategories: ["General"],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: ["Scuffling", "Shooting", "Athletics"],
   occupationLabel: "Concept",
   personalDetails: [],
@@ -296,12 +332,12 @@ export const pallidStarsPreset: PresetV1 = {
   displayName: "Ashen Stars (built-in)",
   defaultThemeName: "pallidTheme",
   investigativeAbilityCategories: [
-    "Academic",
-    "Interpersonal",
-    "Technical",
-    "Special",
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+    specialCategory,
   ],
-  generalAbilityCategories: ["General"],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: ["Scuffling", "Shooting"],
   occupationLabel: "Species",
   personalDetails: [
@@ -359,8 +395,12 @@ export const castingTheRunesPreset: PresetV1 = {
   schemaVersion: "v1",
   displayName: "Casting the Runes (built-in)",
   defaultThemeName: "antiquarianTheme",
-  investigativeAbilityCategories: ["Academic", "Interpersonal", "Technical"],
-  generalAbilityCategories: ["General"],
+  investigativeAbilityCategories: [
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+  ],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: ["Scuffling", "Weapons"],
   occupationLabel: "Occupation",
   personalDetails: [{ name: "Drive", type: "item" }],
@@ -396,7 +436,7 @@ export const moribundWorldPreset: PresetV1 = {
     "Resist",
     "Magic",
     "Health",
-    "General",
+    generalCategory,
   ],
   combatAbilities: [
     "Strength",
@@ -434,8 +474,12 @@ export const esoterroristsPreset: PresetV1 = {
   schemaVersion: "v1",
   displayName: "The Esoterrorists (built-in)",
   defaultThemeName: "unsafeRealityTheme",
-  investigativeAbilityCategories: ["Academic", "Interpersonal", "Technical"],
-  generalAbilityCategories: ["General"],
+  investigativeAbilityCategories: [
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+  ],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: ["Scuffling", "Shooting", "Athletics"],
   occupationLabel: "Off-duty Occupation",
   personalDetails: [],
@@ -466,9 +510,9 @@ export const mutantCityBluesPreset: PresetV1 = {
   displayName: "Mutant City Blues (built-in)",
   defaultThemeName: "mutantCityBlueTheme",
   investigativeAbilityCategories: [
-    "Academic",
-    "Interpersonal",
-    "Technical",
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
     "Investigative Powers",
   ],
   generalAbilityCategories: [
@@ -537,8 +581,12 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   displayName: "Fall of DELTA GREEN (built-in)",
   hideTestDifficulty: true,
   defaultThemeName: "deltaGroovyTheme",
-  investigativeAbilityCategories: ["Academic", "Interpersonal", "Technical"],
-  generalAbilityCategories: ["General"],
+  investigativeAbilityCategories: [
+    academicCategory,
+    interpersonalCategory,
+    technicalCategory,
+  ],
+  generalAbilityCategories: [generalCategory],
   combatAbilities: [
     "Unarmed Combat",
     "Melee Weapons",
