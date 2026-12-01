@@ -23,7 +23,11 @@ import { Translate } from "../Translate";
 import { displayText, sectionHeading } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
 
-/** one kind of ability's rows: name, rating and (maybe) occupational */
+/**
+ * one kind of ability's rows: name, rating and (maybe) occupational, kept
+ * together on the left, then a column which fills the rest (for headings,
+ * badges and specialities, which span every column)
+ */
 const sectionGrid = css({
   display: "grid",
   gridTemplateAreas: "'ability rating isocc'",
@@ -122,8 +126,8 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
       className={sectionGrid}
       style={{
         gridTemplateColumns: showInvestigativeOccupationalColumn
-          ? "minmax(0, 1fr) max-content max-content"
-          : "minmax(0, 1fr) max-content",
+          ? "minmax(0, max-content) max-content max-content 1fr"
+          : "minmax(0, max-content) max-content 1fr",
       }}
     >
       {simplifiedMode || (
@@ -162,8 +166,8 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
       className={sectionGrid}
       style={{
         gridTemplateColumns: simplifiedMode
-          ? "minmax(0, 1fr) max-content"
-          : "minmax(0, 1fr) max-content max-content",
+          ? "minmax(0, max-content) max-content 1fr"
+          : "minmax(0, max-content) max-content max-content 1fr",
       }}
     >
       {simplifiedMode || <ColumnLabels showOcc />}
