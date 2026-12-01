@@ -11,16 +11,11 @@ import {
 import { isClassicCombatant } from "./classicCombatant";
 import { findUndefeatedTurnIndex } from "./findUndefeatedTurnIndex";
 import { InvestigatorCombat } from "./InvestigatorCombat";
-import type { InvestigatorCombatant } from "./InvestigatorCombatant";
+import { compareClassicInitiative } from "./initiative";
 import { removeCombatantTurns } from "./removeCombatantTurns";
 import type { ValidCombatModel } from "./types";
 
-function compareCombatants(
-  a: InvestigatorCombatant,
-  b: InvestigatorCombatant,
-): number {
-  return (b.system.initiative ?? 0) - (a.system.initiative ?? 0);
-}
+const compareCombatants = compareClassicInitiative;
 
 // /////////////////////////////////////////////////////////////////////////////
 // Schema Definition
@@ -551,11 +546,21 @@ export class ClassicCombatModel
             ]
           : [],
       );
+    // the active combatant keeps the turn, wherever it's sorted to
+    const activeId =
+      roundInfo.turnIndex === null
+        ? undefined
+        : roundInfo.turns[roundInfo.turnIndex]?.combatantId;
+    const activeIndex = turns.findIndex((t) => t.combatantId === activeId);
+    const turnIndex = activeIndex === -1 ? roundInfo.turnIndex : activeIndex;
     const rounds = [...this.rounds];
-    rounds[this.parent.round] = { ...roundInfo, turns };
+    rounds[this.parent.round] = { turnIndex, turns };
     this.rounds = rounds;
     this.parent.setupTurns();
-    await this.parent.update({ system: { rounds: this.rounds } });
+    await this.parent.update({
+      turn: turnIndex,
+      system: { rounds: this.rounds },
+    });
   }
 }
 
