@@ -383,6 +383,9 @@ importers:
       react-icons:
         specifier: ^5.7.0
         version: 5.7.0(react@19.3.1)
+      svgo:
+        specifier: ^3.3.2
+        version: 3.3.2
       textdiff-create:
         specifier: ^1.2.0
         version: 1.2.0
@@ -507,6 +510,9 @@ importers:
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
+      svgo:
+        specifier: ^3.3.2
+        version: 3.3.2
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -5165,10 +5171,6 @@ packages:
     resolution: {integrity: sha512-IlassDs1Ve8nV6uyQZXF9kdkJpVKnMte2JZQXu13M0A5zwc+vu6+LNHfmxsHBMDtoZE21RHiKI0/xvpecZRCNg==}
     engines: {node: '>=20'}
 
-  source-map-js@1.2.1:
-    resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
-    engines: {node: '>=0.10.0'}
-
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
     engines: {node: '>=0.10.0'}
@@ -8035,12 +8037,12 @@ snapshots:
   css-tree@2.2.1:
     dependencies:
       mdn-data: 2.0.28
-      source-map-js: 1.2.1
+      source-map-js: 1.2.4
 
   css-tree@2.3.1:
     dependencies:
       mdn-data: 2.0.30
-      source-map-js: 1.2.1
+      source-map-js: 1.2.4
 
   css-what@6.2.2: {}
 
@@ -9582,8 +9584,6 @@ snapshots:
       - utf-8-validate
 
   source-map-generator@2.0.6: {}
-
-  source-map-js@1.2.1: {}
 
   source-map-js@1.2.2: {}
 

@@ -8,6 +8,7 @@ import type { PluginOption, UserConfig } from "vite";
 import svgr from "vite-plugin-svgr";
 
 import { vitePluginCompileFvttPacks as compilePacks } from "../../src/vitePluginCompileFvttPacks.ts";
+import { svgoConfig } from "./svgoConfig.ts";
 import type { CreateFvttViteConfigArgs } from "./types.ts";
 
 function kebabCaseToCamelCase(str: string) {
@@ -196,41 +197,9 @@ export function createViteUserConfig({
       // svgr plugin uses SVGR to import SVGs as React components
       svgr({
         svgrOptions: {
-          // use SVGO plugins to optimize the SVGs - this means we can use
-          // SVGS direct from Inkscape with all the extra stuff, but they
-          // get minified for use.
+          // optimise the SVGs with SVGO (see `svgoConfig.ts`)
           plugins: ["@svgr/plugin-svgo", "@svgr/plugin-jsx"],
-          // SVGR plugin has weird syntax for plugins, so we have to do this
-          svgoConfig: {
-            // these are plugins to *SVGO*
-            plugins: [
-              {
-                name: "preset-default",
-                params: {
-                  overrides: {
-                    // SVGO strips the viewBox when it matches the width and
-                    // height, which stops the SVG scaling when we size it with
-                    // CSS. We always want to be able to size these things.
-                    removeViewBox: false,
-                  },
-                },
-              },
-              // converts `style=color:red` to color=red
-              {
-                name: "convertStyleToAttrs",
-              },
-              // and then we change every color to `currentColor` which means it
-              // inherits the color from the parent element, so we can use it
-              // inline with text (like an icon) or set a CSS color on the SVG
-              // when we render it.
-              {
-                name: "convertColors",
-                params: {
-                  currentColor: true,
-                },
-              },
-            ],
-          },
+          svgoConfig,
         },
       }),
       visualizer({
