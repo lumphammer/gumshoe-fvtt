@@ -176,7 +176,8 @@ export function getAbilityRowsLayoutIn(
   layout: AbilityLayout,
   categories: readonly AbilityCategory[],
 ): AbilityRowsLayout {
-  if (layout === "grouped") {
+  // (anything but "list" is grouped, as it was before there was a choice)
+  if (layout !== "list") {
     return { kind: "grouped", groups: getAbilityRowsIn(abilities) };
   }
   const rows = getAbilityListIn(abilities, categories);
