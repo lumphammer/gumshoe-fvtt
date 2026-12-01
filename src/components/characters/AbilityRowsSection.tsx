@@ -22,8 +22,8 @@ type AbilityRowsSectionProps = {
   /** grouped: show categories with no abilities? */
   showEmpty?: boolean;
   /**
-   * A row. In one list, it's given its category, to mark the row with the
-   * category's icon (or the space for one).
+   * A row. In one list where any row has an icon, it's given its category, to
+   * mark the row with the category's icon (or the space for one).
    */
   renderRow: (row: AbilityRow, category?: AbilityCategory) => ReactNode;
 };
@@ -46,7 +46,9 @@ export const AbilityRowsSection = ({
         <h2 className={cx(headingClassName, fullWidth)}>
           <Translate>{heading}</Translate>
         </h2>
-        {layout.rows.map((row) => renderRow(row, row.category))}
+        {layout.rows.map((row) =>
+          renderRow(row, layout.showIcons ? row.category : undefined),
+        )}
         {layout.rows.length === 0 && <NoAbilitiesNote />}
         {layout.legend.length > 0 && (
           <AbilityCategoryLegend

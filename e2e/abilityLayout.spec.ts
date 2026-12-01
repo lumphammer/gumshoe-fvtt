@@ -109,6 +109,34 @@ test("an NPC's general abilities can be one list too", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("one list with no icons leaves no space for them", async ({ page }) => {
+  // the general category has no icon
+  await setSettings(page, { generalAbilityLayout: "grouped" });
+  const id = await createActor(page, { name: "Iconless", type: "pc" });
+  await updateAbility(page, id, "Athletics", { rating: 1 });
+  const sheet = await openSheet(page, `Actor.${id}`);
+  const name = sheet.getByText("Athletics", { exact: true });
+  // where the name's text itself starts (its element holds any icon too)
+  const textX = () =>
+    name.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.lastChild!);
+      return range.getBoundingClientRect().x;
+    });
+  await expect(name).toBeVisible();
+  const grouped = await textX();
+
+  await setSettings(page, { generalAbilityLayout: "list" });
+  await expect(
+    sheet.getByRole("heading", { name: "General abilities" }),
+  ).toBeVisible();
+  await expect(
+    sheet.getByRole("list", { name: "Ability categories" }),
+  ).toHaveCount(0);
+  // the name starts where it did under a category's heading
+  expect(await textX()).toBe(grouped);
+});
+
 test("the layout is chosen with the categories, and one list has no empty categories to show", async ({
   page,
 }) => {

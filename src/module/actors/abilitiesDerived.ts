@@ -161,7 +161,12 @@ export type AbilityRowsLayout =
   | {
       kind: "list";
       rows: AbilityListRow[];
-      /** the categories with icons, to explain them */
+      /**
+       * whether the rows show their categories' icons: not when none of them
+       * has one, so there's no empty strip of space for them
+       */
+      showIcons: boolean;
+      /** the categories with icons, to explain them (none if no icons show) */
       legend: AbilityCategory[];
     };
 
@@ -171,13 +176,18 @@ export function getAbilityRowsLayoutIn(
   layout: AbilityLayout,
   categories: readonly AbilityCategory[],
 ): AbilityRowsLayout {
-  return layout === "list"
-    ? {
-        kind: "list",
-        rows: getAbilityListIn(abilities, categories),
-        legend: categories.filter((cat) => cat.iconPath),
-      }
-    : { kind: "grouped", groups: getAbilityRowsIn(abilities) };
+  // (anything but "list" is grouped, as it was before there was a choice)
+  if (layout !== "list") {
+    return { kind: "grouped", groups: getAbilityRowsIn(abilities) };
+  }
+  const rows = getAbilityListIn(abilities, categories);
+  const showIcons = rows.some((row) => row.category.iconPath);
+  return {
+    kind: "list",
+    rows,
+    showIcons,
+    legend: showIcons ? categories.filter((cat) => cat.iconPath) : [],
+  };
 }
 
 /** The ratings of all these abilities, added up */

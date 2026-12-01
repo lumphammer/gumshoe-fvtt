@@ -196,11 +196,25 @@ describe("ability lists", () => {
     expect(getAbilityRowsLayoutIn(abilities, "list", categories)).toEqual({
       kind: "list",
       rows: getAbilityListIn(abilities, categories),
+      showIcons: true,
       // every category with an icon, whether or not it has abilities
       legend: [
         { name: "Academic", iconPath: "academic.svg" },
         { name: "Technical", iconPath: "technical.svg" },
       ],
+    });
+  });
+
+  it("shows no icons, or legend, when none of the listed abilities has one", () => {
+    // Technical has an icon, but no abilities here
+    const { Interpersonal, Occult } = abilities;
+    expect(
+      getAbilityRowsLayoutIn({ Interpersonal, Occult }, "list", categories),
+    ).toEqual({
+      kind: "list",
+      rows: getAbilityListIn({ Interpersonal, Occult }, categories),
+      showIcons: false,
+      legend: [],
     });
   });
 });
