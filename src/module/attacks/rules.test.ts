@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getAvailableFireModes,
   getEffectiveHitThreshold,
+  isAttackHit,
   getMinimumSpend,
   getWastedExtraSpend,
   getRequiredDamageRollCount,
@@ -56,6 +57,39 @@ describe("getEffectiveHitThreshold", () => {
       ).toBe(expected);
     },
   );
+
+  it("adds the modifier for attacking with a zero-rated ability", () => {
+    expect(
+      getEffectiveHitThreshold({
+        baseHitThreshold: 3,
+        cover: "partial",
+        attackerIsHurt: false,
+        attackerIsExhausted: false,
+        zeroRatedModifier: 2,
+      }),
+    ).toBe(5);
+  });
+});
+
+describe("isAttackHit", () => {
+  it("hits when the total meets the Hit Threshold", () => {
+    const hit = { hitThreshold: 3, oneIsDamagingFailure: false };
+    expect(isAttackHit({ ...hit, hitTotal: 3, hitDie: 3 })).toBe(true);
+    expect(isAttackHit({ ...hit, hitTotal: 2, hitDie: 2 })).toBe(false);
+    // points spent can make a 1 hit
+    expect(isAttackHit({ ...hit, hitTotal: 4, hitDie: 1 })).toBe(true);
+  });
+
+  it("misses on a 1 when that's a damaging failure, whatever was spent", () => {
+    expect(
+      isAttackHit({
+        hitThreshold: 3,
+        oneIsDamagingFailure: true,
+        hitTotal: 4,
+        hitDie: 1,
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("isCriticalHit", () => {

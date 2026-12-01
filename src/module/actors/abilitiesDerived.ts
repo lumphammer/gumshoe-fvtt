@@ -15,11 +15,43 @@ import { liveSettings } from "../../settings/settingsView";
 import { getPushPoolWarningKeys } from "./getPushPoolWarningKeys";
 import type { OfType } from "../snapshots/snapshotTypes";
 import type { ItemView } from "./pcDerived";
+import { canUseAbility, isZeroRated } from "../zeroRated/rules";
+import { getTraumaTypesFrom } from "../stability/settings";
 
 export type CategorizedAbilities<T> = {
   investigativeAbilities: Record<string, T[]>;
   generalAbilities: Record<string, T[]>;
 };
+
+/**
+ * Is this ability hidden on the sheet in play mode? An investigative ability
+ * is if it's zero-rated and says so; a general ability, if it's zero-rated and
+ * can't be tested. Stability stays while there are trauma tests, which are
+ * imposed rather than chosen, so the rules don't stop them (and its sheet is
+ * where they're made).
+ */
+function isHiddenWhenZeroRated(item: ItemView, s: SettingsView): boolean {
+  if (item.type === c.investigativeAbility) {
+    return (
+      item.system.hideIfZeroRated === true &&
+      isZeroRated(item.system.rating ?? 0)
+    );
+  }
+  if (item.type === c.generalAbility) {
+    if (item.name === s.stabilityAbility && getTraumaTypesFrom(s).length > 0) {
+      return false;
+    }
+    return !canUseAbility(
+      {
+        rating: item.system.rating ?? 0,
+        zeroRated: item.system.zeroRated,
+      },
+      "test",
+      s,
+    );
+  }
+  return false;
+}
 
 /**
  * A character's abilities by category: every category from the settings (even
@@ -47,7 +79,7 @@ export function getCategorizedAbilitiesIn<T extends ItemView>(
       continue;
     }
     const system = item.system;
-    if (hideZeroRated && system.hideIfZeroRated && system.rating === 0) {
+    if (hideZeroRated && isHiddenWhenZeroRated(item, s)) {
       continue;
     }
     if (

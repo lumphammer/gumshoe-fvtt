@@ -90,3 +90,47 @@ test("a levy you can't afford is refused", async ({ page, pageErrors }) => {
   expect(await page.evaluate(() => game.messages.size)).toBe(messages);
   expect(await getPool(page, actorId, ability.id)).toBe(1);
 });
+
+/** A PC's Athletics, which follows the world's rules, rated 0 */
+async function setUpUnrated(page: Page, zeroRated?: Record<string, unknown>) {
+  const actorId = await createActor(page, { name: "Turjan", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", {
+    rating: 0,
+    pool: 3,
+    ...(zeroRated ? { zeroRated } : {}),
+  });
+  const id = await page.evaluate(
+    (actorId) => game.actors.get(actorId)!.items.getName("Athletics")!.id,
+    actorId,
+  );
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+  return { actorId, sheet };
+}
+
+test("an unrated ability is tested at a penalty of 1", async ({ page }) => {
+  const { sheet } = await setUpUnrated(page);
+  await expect(sheet.getByTestId("zero-rated-warning")).toHaveText(
+    "Zero-rated: Difficulty +1",
+  );
+  await forceDice(page, 5);
+  await test_(sheet, "Normal", "0");
+  // 5 - 1 = 4
+  await expect(lastChatMessage(page)).toContainText("Hair’s-Breadth Success");
+});
+
+test("a 1 on an unrated ability whose rules say so fails, whatever the total", async ({
+  page,
+}) => {
+  const { sheet } = await setUpUnrated(page, {
+    useWorldRules: false,
+    needsRating: false,
+    difficultyModifier: -2,
+    oneIsDamagingFailure: true,
+  });
+  await forceDice(page, 1);
+  // 1 + 2 = 3, which an Easy test would make a success
+  await test_(sheet, "Easy", "0");
+  const card = lastChatMessage(page);
+  await expect(card).toContainText("Dismal Failure");
+  await expect(card.getByTestId("damaging-failure")).toBeVisible();
+});

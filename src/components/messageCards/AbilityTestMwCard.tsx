@@ -7,6 +7,7 @@ import { useAbilityCardHeader } from "./useAbilityCardHeader";
 import { DiceTerms } from "./DiceTerms";
 import { MwButton } from "./MwButton";
 import { MwCostSlug } from "./MwCostSlug";
+import { DamagingFailureNotice } from "./TestResolution";
 import type { MWResult } from "./types";
 import { css, cx } from "../../styled-system/css";
 import { clickable } from "../clickable";
@@ -19,6 +20,11 @@ interface AbilityTestMwCardProps {
   reRoll: number | undefined;
   pool: number;
   name: string | null;
+  /**
+   * a zero-rated ability whose rules make a 1 on the die a damaging failure,
+   * whatever the total
+   */
+  oneIsDamagingFailure?: boolean;
 }
 
 const results: { [value: number]: MWResult } = {
@@ -57,6 +63,7 @@ export const AbilityTestMwCard = React.memo(
     reRoll,
     pool,
     name,
+    oneIsDamagingFailure = false,
   }: AbilityTestMwCardProps) => {
     const { header, openSheet: onClickAbilityName } =
       useAbilityCardHeader(ability);
@@ -64,8 +71,13 @@ export const AbilityTestMwCard = React.memo(
     const AbilityName = onClickAbilityName ? "a" : "span";
 
     const cappedResult = Math.max(Math.min(msg.rolls?.[0]?.total ?? 1, 6), 1);
-    const effectiveResult =
-      difficulty === "easy" && cappedResult === 3 ? 4 : cappedResult;
+    const damagingFailure =
+      oneIsDamagingFailure && msg.rolls?.[0]?.dice[0]?.total === 1;
+    const effectiveResult = damagingFailure
+      ? 1
+      : difficulty === "easy" && cappedResult === 3
+        ? 4
+        : cappedResult;
     const deets = results[effectiveResult];
 
     const onClickReRoll = useCallback(() => {
@@ -143,6 +155,7 @@ export const AbilityTestMwCard = React.memo(
         </div>
         {/* RESULT */}
         <MwButton onClick={onClickReRoll} deets={deets} />
+        {damagingFailure && <DamagingFailureNotice />}
       </div>
     );
   },

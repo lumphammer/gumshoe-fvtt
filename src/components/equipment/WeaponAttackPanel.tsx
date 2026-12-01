@@ -31,6 +31,11 @@ import {
 } from "../../module/attacks/rules";
 import { hasAmmoFor } from "./consumeWeaponAmmo";
 import { Callout } from "../Callout";
+import {
+  getZeroRatedRules,
+  hasZeroRatedPenalties,
+} from "../../module/zeroRated/rules";
+import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Panel } from "../Panel";
 import { WeaponAmmoField } from "./WeaponAmmoField";
 import { css, cx } from "../../styled-system/css";
@@ -127,6 +132,8 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useShotDryAndJams: s.useShotDryAndJams,
     fullAutoSpendAbilities: s.fullAutoSpendAbilities,
+    zeroRatedTests: s.zeroRatedTests,
+    zeroRatedAttacks: s.zeroRatedAttacks,
   }));
   const abilityName = system.ability;
 
@@ -154,14 +161,19 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   // what's shown, so other changes to the actor don't re-render the panel
   const weaponActor = item.actor;
   const fromActor = useActorSnapshot(weaponActor, (actor) => {
-    const find = (name: string): AbilityRef | undefined => {
-      const found = actor ? findGeneralAbilityIn(actor.items, name) : undefined;
-      return (
-        found && { _id: found._id, name: found.name, pool: found.system.pool }
-      );
-    };
+    const findIn = (name: string) =>
+      actor ? findGeneralAbilityIn(actor.items, name) : undefined;
+    const toRef = (found: ReturnType<typeof findIn>): AbilityRef | undefined =>
+      found && { _id: found._id, name: found.name, pool: found.system.pool };
+    const find = (name: string) => toRef(findIn(name));
+    const attackAbility = findIn(abilityName);
     return {
-      ability: find(abilityName),
+      ability: toRef(attackAbility),
+      // what attacking with it at a rating of 0 takes
+      abilityRating: attackAbility && {
+        rating: attackAbility.system.rating,
+        zeroRated: attackAbility.system.zeroRated,
+      },
       fullAutoAbilities: needsExtraAbilities
         ? settings.fullAutoSpendAbilities.flatMap((name) => find(name) ?? [])
         : [],
@@ -337,6 +349,19 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         AbilityName: abilityName,
       }),
       action: activateButton,
+    });
+  }
+  // the rules for attacking with an ability the attacker has no rating in
+  const zeroRated =
+    fromActor.abilityRating === undefined
+      ? null
+      : getZeroRatedRules(fromActor.abilityRating, "attack", settings);
+  if (zeroRated?.needsRating) {
+    blockers.push({
+      key: "zeroRated",
+      message: getTranslated("NeedsARatingToAttack", {
+        AbilityName: abilityName,
+      }),
     });
   }
   if (isJammed) {
@@ -526,6 +551,11 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
             </Callout>
           </GridFieldStacked>
         ))}
+        {hasZeroRatedPenalties(zeroRated) && (
+          <GridFieldStacked>
+            <ZeroRatedWarning rules={zeroRated} use="attack" />
+          </GridFieldStacked>
+        )}
         {wastedExtraSpend > 0 && (
           <GridFieldStacked>
             <Callout tone="warning">

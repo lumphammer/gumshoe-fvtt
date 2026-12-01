@@ -138,6 +138,15 @@ test("dropping a weapon from a compendium onto a PC sheet", async ({
 test("dropping an ability from a compendium onto a PC sheet", async ({
   page,
 }) => {
+  // the forgiving rule, so the new (unrated) ability shows in play
+  await setSettings(page, {
+    zeroRatedTests: {
+      needsRating: false,
+      difficultyModifier: 0,
+      oneIsDamagingFailure: false,
+      damageModifier: 0,
+    },
+  });
   const pcId = await createActor(page, { name: "Polymath", type: "pc" });
   const sheet = await openSheet(page, `Actor.${pcId}`);
   // one they don't have yet

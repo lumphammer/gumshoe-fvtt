@@ -46,6 +46,10 @@ export class InvestigativeAbilityModel extends AbilityModel<
   setIsQuickShock = async (isQuickShock: boolean): Promise<void> => {
     await this.parent.update({ system: { isQuickShock } });
   };
+
+  setHideIfZeroRated = async (hideIfZeroRated: boolean): Promise<void> => {
+    await this.parent.update({ system: { hideIfZeroRated } });
+  };
 }
 
 export type InvestigativeAbilityItem = InvestigatorItem<"investigativeAbility">;

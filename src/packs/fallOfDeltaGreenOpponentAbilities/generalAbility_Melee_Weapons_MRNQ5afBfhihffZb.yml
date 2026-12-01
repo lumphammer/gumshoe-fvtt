@@ -30,7 +30,12 @@ system:
   isPushPool: false
   linkToResource: false
   resourceId: ""
-  hideIfZeroRated: true
+  zeroRated:
+    useWorldRules: false
+    needsRating: true
+    difficultyModifier: 0
+    oneIsDamagingFailure: false
+    damageModifier: 0
 effects: []
 flags: {}
 folder: null

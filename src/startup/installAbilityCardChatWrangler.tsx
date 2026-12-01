@@ -118,6 +118,7 @@ export const installAbilityCardChatWrangler = () => {
           draws,
           difficultyModifiers,
           difficulty,
+          oneIsDamagingFailure,
         } = chatMessage.system;
         const ability = fromUuidSync(abilityUuid);
         renderCardNow(
@@ -140,6 +141,7 @@ export const installAbilityCardChatWrangler = () => {
               difficulty={difficulty}
               isGM={game.user.isGM}
               isRequester={chatMessage.author?.id === game.user.id}
+              oneIsDamagingFailure={oneIsDamagingFailure}
             />
           </StrictMode>,
         );
@@ -333,6 +335,8 @@ export const installAbilityCardChatWrangler = () => {
         );
         const reRoll = el.getAttribute(constants.htmlDataMwReRoll);
         const pool = Number(el.getAttribute(constants.htmlDataMwPool));
+        const oneIsDamagingFailure =
+          el.getAttribute(constants.htmlDataMwOneFails) === "true";
         content = (
           <AbilityTestMwCard
             msg={chatMessage}
@@ -342,6 +346,7 @@ export const installAbilityCardChatWrangler = () => {
             reRoll={reRoll ? Number(reRoll) : undefined}
             pool={pool}
             name={name}
+            oneIsDamagingFailure={oneIsDamagingFailure}
           />
         );
       } else if (

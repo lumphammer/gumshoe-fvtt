@@ -33,6 +33,7 @@ import {
   traumaTypesValidator,
 } from "./validators/stabilityValidators";
 import { statsValidator } from "./validators/statsValidator";
+import { zeroRatedRulesValidator } from "./validators/zeroRatedValidator";
 
 export const settings = {
   combatAbilities: createSettingArrayOfString({
@@ -176,6 +177,22 @@ export const settings = {
     key: "useExhaustion",
     name: "Use the Exhausted condition?",
     default: defaultSettings.useExhaustion,
+  }),
+  zeroRatedTests: createSetting<Mandatory<PresetV1["zeroRatedTests"]>>()(
+    Object,
+    zeroRatedRulesValidator,
+  )({
+    key: "zeroRatedTests",
+    name: "Tests with zero-rated abilities",
+    default: defaultSettings.zeroRatedTests,
+  }),
+  zeroRatedAttacks: createSetting<Mandatory<PresetV1["zeroRatedAttacks"]>>()(
+    Object,
+    zeroRatedRulesValidator,
+  )({
+    key: "zeroRatedAttacks",
+    name: "Attacks with zero-rated abilities",
+    default: defaultSettings.zeroRatedAttacks,
   }),
   hideTestDifficulty: createSettingBoolean({
     key: "hideTestDifficulty",

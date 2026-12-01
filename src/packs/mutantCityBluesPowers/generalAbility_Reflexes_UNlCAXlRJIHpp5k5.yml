@@ -25,7 +25,12 @@ system:
   allowPoolToExceedRating: false
   canBeInvestigative: false
   goesFirstInCombat: false
-  hideIfZeroRated: 1
+  zeroRated:
+    useWorldRules: false
+    needsRating: true
+    difficultyModifier: 0
+    oneIsDamagingFailure: false
+    damageModifier: 0
   mwTrumps: ""
   mwTrumpedBy: ""
   mwRefreshGroup: 2

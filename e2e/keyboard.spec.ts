@@ -10,6 +10,7 @@ import {
   lastChatMessage,
   openSheet,
   test,
+  updateAbility,
 } from "./foundry.ts";
 
 // Foundry takes Tab (cycling tokens) and Space (pause) unless the focused
@@ -338,6 +339,8 @@ test("a chat card's links and buttons open from the keyboard, and Tab moves on f
   page,
 }) => {
   const { actorId } = await pcSheet(page, "Card Player");
+  // rated, so it can be tested whatever the world's rules for zero ratings
+  await updateAbility(page, actorId, "Athletics", { rating: 1, pool: 1 });
   const pausedBefore = await paused(page);
   const abilityId = await page.evaluate(async (actorId) => {
     const ability = game.actors.get(actorId)!.items.getName("Athletics")!;

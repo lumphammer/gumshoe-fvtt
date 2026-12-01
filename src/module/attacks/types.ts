@@ -48,6 +48,17 @@ export type AttackData = {
    * the rule on)
    */
   attackerIsExhausted: boolean;
+  /**
+   * added to every target's Hit Threshold: the attacker had a rating of 0 in
+   * the ability (see `zeroRated/rules.ts`)
+   */
+  zeroRatedHitThresholdModifier: number;
+  /**
+   * the attacker had a rating of 0 in the ability, and its rules make a 1 an
+   * automatic miss, and a damaging failure (with a firearm, hitting yourself
+   * or an ally)
+   */
+  oneIsDamagingFailure: boolean;
   isGunfire: boolean;
   /** snapshot of the weapon's ammo per burst: the bullets a burst shares out */
   burstSize: number;

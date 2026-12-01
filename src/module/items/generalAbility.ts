@@ -1,8 +1,15 @@
 import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import type { SourceData } from "../../fvtt-exports";
-import { BooleanField, NumberField, StringField } from "../../fvtt-exports";
+import {
+  BooleanField,
+  NumberField,
+  SchemaField,
+  StringField,
+} from "../../fvtt-exports";
 import type { MwRefreshGroup } from "../../types";
+import type { AbilityZeroRatedSetting } from "../zeroRated/rules";
+import { migrateHideIfZeroRated } from "../zeroRated/rules";
 import { AbilityModel } from "./AbilityModel";
 import { createAbilitySchema } from "./createAbilitySchema";
 import type { InvestigativeAbilityItem } from "./investigativeAbility";
@@ -25,11 +32,46 @@ export const generalAbilitySchema = {
   isPushPool: new BooleanField({ nullable: false, required: true }),
   linkToResource: new BooleanField({ nullable: false, required: true }),
   resourceId: new StringField({ nullable: false, required: true }),
-  hideIfZeroRated: new BooleanField({
-    nullable: false,
-    required: true,
-    initial: false,
-  }),
+  /**
+   * What happens when it's used at a rating of 0: the world's rules (see
+   * `zeroRated/rules.ts`), or its own. Its own apply to tests and attacks.
+   */
+  zeroRated: new SchemaField(
+    {
+      useWorldRules: new BooleanField({
+        nullable: false,
+        required: true,
+        initial: true,
+      }),
+      /** can't be used at all, and hidden on the sheet in play mode */
+      needsRating: new BooleanField({
+        nullable: false,
+        required: true,
+        initial: false,
+      }),
+      /** added to the Difficulty, or to the target's Hit Threshold */
+      difficultyModifier: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        initial: 0,
+      }),
+      /** a roll of 1 is an automatic, damaging failure */
+      oneIsDamagingFailure: new BooleanField({
+        nullable: false,
+        required: true,
+        initial: false,
+      }),
+      /** added to an attack's damage */
+      damageModifier: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        initial: 0,
+      }),
+    },
+    { nullable: false, required: true },
+  ),
   /**
    * when the pool drops to 0 or below, the owner becomes Exhausted (with the
    * rule on: Trail of Cthulhu 2e, PG p. 101). ToC's Psi does this (PG p. 64).
@@ -64,6 +106,11 @@ export class GeneralAbilityModel extends AbilityModel<
 > {
   static defineSchema(): typeof generalAbilitySchema {
     return generalAbilitySchema;
+  }
+
+  static migrateData(source) {
+    migrateHideIfZeroRated(source);
+    return super.migrateData(source);
   }
 
   async push(): Promise<void> {
@@ -151,6 +198,13 @@ export class GeneralAbilityModel extends AbilityModel<
 
   setExhaustsAtZero = async (exhaustsAtZero: boolean): Promise<void> => {
     await this.parent.update({ system: { exhaustsAtZero } });
+  };
+
+  /** Change some of what happens when it's used at a rating of 0 */
+  setZeroRated = async (
+    zeroRated: Partial<AbilityZeroRatedSetting>,
+  ): Promise<void> => {
+    await this.parent.update({ system: { zeroRated } });
   };
 }
 

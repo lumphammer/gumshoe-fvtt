@@ -1,4 +1,5 @@
 import React from "react";
+import { signed } from "../../functions/signed";
 
 import { openSheet } from "../../functions/openSheet";
 import { useMaybeItemSelector } from "../../hooks/useItemSnapshot";
@@ -10,6 +11,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { Translate } from "../Translate";
 import { AttackTargets } from "./AttackTargets";
 import { DiceTerms } from "./DiceTerms";
+import { DamagingFailureNotice } from "./TestResolution";
 import { css, cx } from "../../styled-system/css";
 import { clickable } from "../clickable";
 
@@ -54,6 +56,14 @@ export const AttackCard = React.memo(
     const isShotDry = isAttackMessage(msg) && msg.system.isShotDry;
     const rangeSpend = isAttackMessage(msg) ? msg.system.rangeSpend : 0;
     const weaponJammed = isAttackMessage(msg) && msg.system.weaponJammed;
+    // attacking with an ability the attacker has no rating in
+    const zeroRatedHitThresholdModifier = isAttackMessage(msg)
+      ? msg.system.zeroRatedHitThresholdModifier
+      : 0;
+    const damagingFailure =
+      isAttackMessage(msg) &&
+      msg.system.oneIsDamagingFailure &&
+      msg.system.hitDie === 1;
 
     // older attack messages don't have targets at all
     const showTargets =
@@ -176,6 +186,23 @@ export const AttackCard = React.memo(
             {damageRoll.total}
           </a>
         </div>
+        {zeroRatedHitThresholdModifier !== 0 && (
+          <div
+            data-testid="zero-rated-hit-threshold"
+            className={css({ marginTop: "0.3em" })}
+          >
+            <Translate>Zero-rated</Translate>
+            {": "}
+            <Translate values={{ N: signed(zeroRatedHitThresholdModifier) }}>
+              ZeroRatedHitThresholdN
+            </Translate>
+          </div>
+        )}
+        {damagingFailure && (
+          <div className={css({ marginTop: "0.3em" })}>
+            <DamagingFailureNotice />
+          </div>
+        )}
         {isShotDry && (
           <div className={css({ marginTop: "0.3em" })}>
             <i className="fas fa-exclamation-circle" />{" "}

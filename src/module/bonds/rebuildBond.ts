@@ -54,12 +54,24 @@ export async function rebuildBond(
     return;
   }
 
+  // a Bond's rebuilt by choice, so a zero-rated Stability follows the rules
+  // for tests (see `zeroRated/rules.ts`)
+  const zeroRated = stability.system.getZeroRatedRules("test");
+  if (zeroRated?.needsRating) {
+    ui.notifications?.warn(
+      getTranslated("NeedsARatingToTest", { AbilityName: stability.name }),
+    );
+    return;
+  }
+
   const abilityTotal = abilitySpends.reduce(
     (total, { spend }) => total + spend,
     0,
   );
   // from the state before anything's spent: +1 while Shaken (p. 113)
-  const difficulty = actor.system.getStabilityTestDifficulty(rebuildDifficulty);
+  const difficulty =
+    actor.system.getStabilityTestDifficulty(rebuildDifficulty) +
+    (zeroRated?.difficultyModifier ?? 0);
   const testRoll = new Roll("1d6 + @stability + @abilities", {
     stability: spends.stability,
     abilities: abilityTotal,
@@ -67,7 +79,12 @@ export async function rebuildBond(
   await testRoll.evaluate();
   const die = testRoll.dice[0]?.total ?? 0;
   const total = testRoll.total ?? 0;
-  const outcome = getTestOutcome({ die, total, difficulty });
+  const outcome = getTestOutcome({
+    die,
+    total,
+    difficulty,
+    oneAlwaysFails: zeroRated?.oneIsDamagingFailure ?? false,
+  });
 
   let refreshRoll: Roll | null = null;
   if (doesRebuildRefreshStability(outcome)) {

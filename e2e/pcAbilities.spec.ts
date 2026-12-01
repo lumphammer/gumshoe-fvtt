@@ -89,15 +89,21 @@ test("the Abilities tab follows abilities added, renamed and removed elsewhere",
   await expect(link("Fire Eating")).toHaveCount(0);
 });
 
-test("a zero-rated ability that hides itself shows once it has a rating", async ({
+test("a zero-rated ability that needs a rating shows once it has one", async ({
   page,
 }) => {
   const actorId = await createActor(page, { name: "Late Bloomer", type: "pc" });
   await createOwnedItem(page, actorId, {
     name: "Juggling",
     type: "generalAbility",
-    system: { rating: 0, pool: 0, hideIfZeroRated: true },
+    system: {
+      rating: 0,
+      pool: 0,
+      zeroRated: { useWorldRules: false, needsRating: true },
+    },
   });
+  // rated, so it shows whatever the world's rules for zero ratings
+  await updateAbility(page, actorId, "Athletics", { rating: 1, pool: 1 });
   const sheet = await openSheet(page, `Actor.${actorId}`);
   const link = abilityRow(sheet, "Juggling");
   await expect(abilityRow(sheet, "Athletics")).toBeVisible();

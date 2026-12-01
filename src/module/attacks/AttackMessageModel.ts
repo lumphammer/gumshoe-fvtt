@@ -95,6 +95,25 @@ export const attackDataSchema = {
     required: true,
     initial: false,
   }),
+  /**
+   * snapshot of what the attacker having a rating of 0 in the ability adds to
+   * Hit Thresholds
+   */
+  zeroRatedHitThresholdModifier: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    initial: 0,
+  }),
+  /**
+   * the attacker had a rating of 0 in the ability, and a 1 is an automatic,
+   * damaging failure
+   */
+  oneIsDamagingFailure: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
   isGunfire: new BooleanField({
     nullable: false,
     required: true,

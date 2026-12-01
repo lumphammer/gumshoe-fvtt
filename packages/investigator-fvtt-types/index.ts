@@ -500,6 +500,21 @@ export interface PresetV1 {
    */
   useExhaustion?: boolean;
   /**
+   * What happens when a character tests a General ability they have a rating
+   * of 0 in, unless the ability has its own rules. Defaults to the forgiving
+   * rule: anyone can test anything, with no penalty (GUMSHOE SRD, p. 55).
+   * The `damageModifier` doesn't apply to tests.
+   */
+  zeroRatedTests?: ZeroRatedRules;
+  /**
+   * What happens when a character attacks with a General ability they have a
+   * rating of 0 in, unless the ability has its own rules. Most GUMSHOE games
+   * let anyone fight, but badly ("Fighting Without Abilities": -2 damage).
+   * Defaults to no penalty. The `difficultyModifier` is added to the target's
+   * Hit Threshold.
+   */
+  zeroRatedAttacks?: ZeroRatedRules;
+  /**
    * What string to use when a PC's occupation is empty
    * Defaults to "Investigator"
    */
@@ -765,6 +780,27 @@ export interface TraumaType extends HasId {
   capsBonds: boolean;
   /** what comes off each refresh once adapted */
   refreshPenalty: number;
+}
+
+/**
+ * What happens when a character uses a General ability they have a rating of
+ * 0 in (not a pool of 0: a rated ability can always be tested).
+ */
+export interface ZeroRatedRules {
+  /**
+   * It can't be used at all (the "unforgiving" rule), and is hidden on the
+   * character sheet in play mode. The other rules only apply if this is false.
+   */
+  needsRating: boolean;
+  /** added to the test's Difficulty, or to the target's Hit Threshold */
+  difficultyModifier: number;
+  /**
+   * a roll of 1 is an automatic, damaging failure (Night's Black Agents,
+   * Fall of DELTA GREEN, and "a firearm hits an ally")
+   */
+  oneIsDamagingFailure: boolean;
+  /** added to the damage of an attack (-2 in most games) */
+  damageModifier: number;
 }
 
 export interface CardCategory extends HasId {

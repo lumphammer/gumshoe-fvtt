@@ -83,6 +83,14 @@
       "type": "boolean",
       "description": "Use the optional Exhausted condition (Trail of Cthulhu 2e, PG p. 101)? While a character has the Exhausted status, their General tests are at +1 Difficulty, their opponents' Hit Thresholds are +1, and a 24h refresh gives back only half the points spent from their General pools (rounded up), then clears it. General abilities can be set to exhaust their owner when their pool reaches 0. Defaults to off."
     },
+    "zeroRatedTests": {
+      "$ref": "#/definitions/ZeroRatedRules",
+      "description": "What happens when a character tests a General ability they have a rating of 0 in, unless the ability has its own rules. Defaults to the forgiving rule: anyone can test anything, with no penalty (GUMSHOE SRD, p. 55). The `damageModifier` doesn't apply to tests."
+    },
+    "zeroRatedAttacks": {
+      "$ref": "#/definitions/ZeroRatedRules",
+      "description": "What happens when a character attacks with a General ability they have a rating of 0 in, unless the ability has its own rules. Most GUMSHOE games let anyone fight, but badly (\"Fighting Without Abilities\": -2 damage). Defaults to no penalty. The `difficultyModifier` is added to the target's Hit Threshold."
+    },
     "genericOccupation": {
       "type": "string",
       "description": "What string to use when a PC's occupation is empty Defaults to \"Investigator\""
@@ -315,6 +323,30 @@
     "PersonalDetailType": {
       "type": "string",
       "enum": ["text", "item"]
+    },
+    "ZeroRatedRules": {
+      "type": "object",
+      "properties": {
+        "needsRating": {
+          "type": "boolean",
+          "description": "It can't be used at all (the \"unforgiving\" rule), and is hidden on the character sheet in play mode. The other rules only apply if this is false."
+        },
+        "difficultyModifier": {
+          "type": "number",
+          "description": "added to the test's Difficulty, or to the target's Hit Threshold"
+        },
+        "oneIsDamagingFailure": {
+          "type": "boolean",
+          "description": "a roll of 1 is an automatic, damaging failure (Night's Black Agents, Fall of DELTA GREEN, and \"a firearm hits an ally\")"
+        },
+        "damageModifier": {
+          "type": "number",
+          "description": "added to the damage of an attack (-2 in most games)"
+        }
+      },
+      "required": ["needsRating", "difficultyModifier", "oneIsDamagingFailure", "damageModifier"],
+      "additionalProperties": false,
+      "description": "What happens when a character uses a General ability they have a rating of 0 in (not a pool of 0: a rated ability can always be tested)."
     },
     "AbilityLayout": {
       "type": "string",

@@ -7,6 +7,7 @@ import {
   getGeneralTestDifficultyModifiers,
   getTestDifficulty,
   getTestOutcome,
+  getZeroRatedDifficultyModifiers,
   isSuccessfulOutcome,
   toStoredDifficultyModifier,
 } from "./outcome";
@@ -33,6 +34,27 @@ describe("getTestOutcome", () => {
       expect(getTestOutcome({ die, total, difficulty })).toBe(expected);
     },
   );
+
+  it("fails a 1 whatever the total, under rules which say so", () => {
+    expect(
+      getTestOutcome({ die: 1, total: 4, difficulty: 4, oneAlwaysFails: true }),
+    ).toBe("failed1");
+    expect(
+      getTestOutcome({ die: 2, total: 4, difficulty: 4, oneAlwaysFails: true }),
+    ).toBe("success");
+  });
+});
+
+describe("getZeroRatedDifficultyModifiers", () => {
+  it("adds the zero-rated modifier, if there is one", () => {
+    expect(getZeroRatedDifficultyModifiers(null)).toEqual([]);
+    expect(getZeroRatedDifficultyModifiers({ difficultyModifier: 0 })).toEqual(
+      [],
+    );
+    expect(getZeroRatedDifficultyModifiers({ difficultyModifier: 2 })).toEqual([
+      { kind: "zeroRated", amount: 2 },
+    ]);
+  });
 });
 
 describe("isSuccessfulOutcome", () => {
@@ -89,6 +111,14 @@ describe("stored difficulty modifiers", () => {
     expect(fromStoredDifficultyModifier(stored)).toEqual({
       kind: "exhausted",
       amount: 1,
+    });
+  });
+  it("store a zero-rated modifier with no state, and read it back", () => {
+    const stored = toStoredDifficultyModifier({ kind: "zeroRated", amount: 2 });
+    expect(stored).toEqual({ kind: "zeroRated", state: null, amount: 2 });
+    expect(fromStoredDifficultyModifier(stored)).toEqual({
+      kind: "zeroRated",
+      amount: 2,
     });
   });
   it("store a Stability state modifier as it is", () => {

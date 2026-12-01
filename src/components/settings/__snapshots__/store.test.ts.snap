@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,53 +1,54 @@
+"@@ -1,54 +1,55 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -124,12 +124,27 @@ exports[`reducer > should apply a preset 1`] = `
 +     "hideTestDifficulty": true,
 +     "defaultTestDifficulty": null,
       "useExhaustion": false,
+      "zeroRatedTests": Object {
+-       "needsRating": false,
++       "needsRating": true,
+        "difficultyModifier": 0,
+        "oneIsDamagingFailure": false,
+        "damageModifier": 0,
+@@ -56,10 +57,10 @@
+      "zeroRatedAttacks": Object {
+        "needsRating": false,
+        "difficultyModifier": 0,
+-       "oneIsDamagingFailure": false,
+-       "damageModifier": 0,
++       "oneIsDamagingFailure": true,
++       "damageModifier": -2,
+      },
 -     "defaultThemeName": "",
 +     "defaultThemeName": "tealTheme",
       "useMwInjuryStatus": false,
       "useMwStyleAbilities": false,
       "useNpcCombatBonuses": false,
-@@ -70,30 +71,54 @@
+@@ -82,30 +83,54 @@
       "migrationAttempts": 0,
       "migrationLastError": "",
       "useTurnPassingInitiative": false,
@@ -161,10 +176,10 @@ exports[`reducer > should apply a preset 1`] = `
 +       },
 +       Object {
 +         "name": "Interpersonal",
-        },
++       },
 +       Object {
 +         "name": "Technical",
-+       },
+        },
       ],
 -     "longNotes": Array [],
 +     "longNotes": Array [
@@ -195,7 +210,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -103,34 +128,59 @@
+@@ -115,34 +140,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -661,7 +676,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -80,7 +80,7 @@
+"@@ -92,7 +92,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

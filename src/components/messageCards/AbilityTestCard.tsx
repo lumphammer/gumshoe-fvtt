@@ -39,6 +39,10 @@ interface AbilityTestCardProps {
   isGM?: boolean;
   /** whoever asked for the test: can withdraw it while it's waiting */
   isRequester?: boolean;
+  /**
+   * a zero-rated ability whose rules make a 1 an automatic, damaging failure
+   */
+  oneIsDamagingFailure?: boolean;
 }
 
 const noModifiers: readonly DifficultyModifier[] = [];
@@ -58,6 +62,7 @@ export const AbilityTestCard = React.memo(
     difficulty = null,
     isGM = false,
     isRequester = false,
+    oneIsDamagingFailure = false,
   }: AbilityTestCardProps) => {
     const { header, openSheet: onClickAbilityName } =
       useAbilityCardHeader(ability);
@@ -196,6 +201,7 @@ export const AbilityTestCard = React.memo(
                 difficulty={difficulty}
                 modifiers={difficultyModifiers}
                 isGM={isGM}
+                oneIsDamagingFailure={oneIsDamagingFailure}
               />
             )}
           </div>

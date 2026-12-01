@@ -30,6 +30,10 @@ PRs.
   blocks.
 - All the FoDG combat options are on. Walking fire spends Athletics; full-auto
   spends Athletics and Stability (p. 106).
+- Zero-rated General abilities can't be tested or attacked with (p. 082: there's
+  no "Fighting Without Abilities" exception, unlike other GUMSHOE games). The
+  book's optional rule, for a generous Handler (a 1 is a damaging failure, and
+  damage is -2), can be set under Abilities > Zero-rated General abilities.
 
 ### Packs
 

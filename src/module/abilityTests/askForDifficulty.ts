@@ -1,6 +1,7 @@
 // The GM's prompt for a Difficulty, when a player asks for one before rolling
 
 import { getTranslated } from "../../functions/getTranslated";
+import { signed } from "../../functions/signed";
 import { DialogV2 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
 import { getDifficultyModifierName } from "./difficultyModifierName";
@@ -57,9 +58,9 @@ function buildContent(message: AbilityTestMessage): string {
     wrapper.append(
       element(
         "p",
-        getTranslated("StateDifficultyReminder", {
-          State: getDifficultyModifierName(modifier),
-          Penalty: String(modifier.amount),
+        getTranslated("DifficultyModifierReminder", {
+          Name: getDifficultyModifierName(modifier),
+          Modifier: signed(modifier.amount),
         }),
       ),
     );
