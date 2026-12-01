@@ -134,6 +134,6 @@
 
   .inv-default-ability-name-link {
     grid-column: ability;
-    text-align: end;
+    text-align: start;
   }
 }
