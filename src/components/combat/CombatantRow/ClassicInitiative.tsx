@@ -28,8 +28,6 @@ export const ClassicInitiative = memo(function ClassicInitiative() {
   // anywhere
   const initiative =
     combatantState.type === "classic" ? combatantState.system.initiative : 0;
-  const goesFirst =
-    combatantState.type === "classic" && combatantState.system.goesFirst;
 
   const { onConfigureCombatant, onRemoveCombatant, localize, openSheet } =
     useInititative(combatant);
@@ -65,14 +63,6 @@ export const ClassicInitiative = memo(function ClassicInitiative() {
 
   return (
     <>
-      {goesFirst && (
-        <i
-          className={`fas fa-bolt ${css({ color: "var(--color-text-secondary)" })}`}
-          role="img"
-          aria-label={getTranslated("Goes first")}
-          data-tooltip={getTranslated("Goes first")}
-        />
-      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();

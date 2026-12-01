@@ -1,14 +1,19 @@
 import { memo, useMemo } from "react";
 
 import { cx } from "../../../styled-system/css";
+import { getTranslated } from "../../../functions/getTranslated";
 import { assertGame } from "../../../functions/isGame";
+import { isClassicCombatant } from "../../../module/combat/classicCombatant";
 import { useCombatantContext } from "./CombatantContext";
 
 export const BottomRow = memo(function BottomRow() {
   assertGame(game);
   const localize = game.i18n.localize.bind(game.i18n);
 
-  const { combatantState, resource, effects } = useCombatantContext();
+  const { combatant, combatantState, resource, effects } =
+    useCombatantContext();
+  const goesFirst =
+    combatantState.type === "classic" ? combatantState.system.goesFirst : null;
 
   // based on foundry's CombatTracker#_formatEffectsTooltip
   const effectsTooltip = useMemo(() => {
@@ -63,6 +68,28 @@ export const BottomRow = memo(function BottomRow() {
                 : "COMBATANT.MarkDefeated",
             )}
           />
+          {goesFirst !== null && (
+            // like the two above, but ours: it changes the classic sort order
+            // (applied by "Sort Combatants" and each new round)
+            <button
+              type="button"
+              className={cx(
+                "inline-control combatant-control icon fa-solid fa-bolt",
+                goesFirst && "active",
+              )}
+              data-tooltip=""
+              aria-label={getTranslated("Goes first")}
+              aria-pressed={goesFirst}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isClassicCombatant(combatant)) {
+                  void combatant.update({
+                    system: { goesFirst: !goesFirst },
+                  });
+                }
+              }}
+            />
+          )}
         </>
       )}
       <button

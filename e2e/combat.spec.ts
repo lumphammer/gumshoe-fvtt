@@ -121,12 +121,23 @@ test("abilities that go first in combat act first, then pools break ties", async
     )
     .toEqual(expected);
   await expect(tracker.locator("li.combatant .name")).toHaveText(expected);
-  await expect(
-    tracker.locator("li.combatant", { hasText: "Gunner" }).getByRole("img", {
-      name: "Goes first",
-    }),
-  ).toBeVisible();
-  await expect(tracker.getByRole("img", { name: "Goes first" })).toHaveCount(1);
+  const toggle = (name: string) =>
+    tracker
+      .locator("li.combatant", { hasText: name })
+      .getByRole("button", { name: "Goes first" });
+  await expect(toggle("Gunner")).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle("Tired")).toHaveAttribute("aria-pressed", "false");
+
+  // the GM can toggle it, and sorting applies it
+  await toggle("Tired").click();
+  await expect(toggle("Tired")).toHaveAttribute("aria-pressed", "true");
+  await tracker.getByRole("button", { name: "Sort Combatants" }).click();
+  await expect(tracker.locator("li.combatant .name")).toHaveText([
+    // both go first now, so the higher initiative leads
+    "Tired",
+    "Gunner",
+    "Runner",
+  ]);
 });
 
 test("the GM reorders a classic combat by dragging a row", async ({ page }) => {
