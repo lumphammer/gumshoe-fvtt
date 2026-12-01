@@ -126,12 +126,14 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
 
   const investigativeSection = mwMode ? null : (
     <>
-      {simplifiedMode || (
-        <ColumnLabels showOcc={showInvestigativeOccupationalColumn} />
-      )}
       <AbilityRowsSection
         layout={investigativeAbilities}
         heading="Investigative abilities"
+        afterFirstHeading={
+          simplifiedMode || (
+            <ColumnLabels showOcc={showInvestigativeOccupationalColumn} />
+          )
+        }
         headingClassName={sectionHeading({ centered: true })}
         renderRow={({ id, isQuickShock }, category) => {
           const ability = getAbility(id);
@@ -159,10 +161,10 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
 
   const generalSection = (
     <>
-      {simplifiedMode || <ColumnLabels showOcc />}
       <AbilityRowsSection
         layout={generalAbilities}
         heading="General abilities"
+        afterFirstHeading={simplifiedMode || <ColumnLabels showOcc />}
         headingClassName={sectionHeading({ centered: true })}
         renderRow={({ id }, category) => {
           const ability = getAbility(id);
