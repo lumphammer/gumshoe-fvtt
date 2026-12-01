@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import {
   createActor,
+  createOwnedItem,
   createPlayer,
   expect,
   giveOwnership,
@@ -81,6 +82,51 @@ test("the GM runs a classic combat from the tracker", async ({ page }) => {
   await expect
     .poll(() => getCombat(page))
     .toMatchObject({ round: 2, current: "Fast" });
+});
+
+test("abilities that go first in combat act first, then pools break ties", async ({
+  page,
+}) => {
+  await setSettings(page, { useTurnPassingInitiative: false });
+  const tracker = await openCombatTracker(page);
+  await tracker.getByRole("button", { name: "Create Combat" }).click();
+  await expect.poll(() => getCombat(page)).toMatchObject({ type: "classic" });
+
+  const ids: string[] = [];
+  for (const [name, ability, rating, pool, goesFirstInCombat] of [
+    ["Tired", "Sprinting", 8, 1, false],
+    ["Gunner", "Quickdraw", 2, 2, true],
+    ["Runner", "Sprinting", 8, 8, false],
+  ] as const) {
+    const id = await createActor(page, {
+      name,
+      type: "pc",
+      system: { initiativeAbility: ability },
+    });
+    await createOwnedItem(page, id, {
+      name: ability,
+      type: "generalAbility",
+      system: { rating, pool, goesFirstInCombat },
+    });
+    ids.push(id);
+  }
+  await addCombatants(page, ids);
+
+  const expected = ["Gunner", "Runner", "Tired"];
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        game.combat!.turns.map((combatant) => combatant.name),
+      ),
+    )
+    .toEqual(expected);
+  await expect(tracker.locator("li.combatant .name")).toHaveText(expected);
+  await expect(
+    tracker.locator("li.combatant", { hasText: "Gunner" }).getByRole("img", {
+      name: "Goes first",
+    }),
+  ).toBeVisible();
+  await expect(tracker.getByRole("img", { name: "Goes first" })).toHaveCount(1);
 });
 
 test("the GM reorders a classic combat by dragging a row", async ({ page }) => {

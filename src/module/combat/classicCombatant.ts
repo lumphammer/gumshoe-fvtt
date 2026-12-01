@@ -1,6 +1,6 @@
 import { assertGame } from "../../functions/isGame";
 import { isNullOrEmptyString } from "../../functions/utilities";
-import { NumberField, TypeDataModel } from "../../fvtt-exports";
+import { BooleanField, NumberField, TypeDataModel } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
 import {
   assertActiveCharacterActor,
@@ -9,13 +9,15 @@ import {
 import type { GeneralAbilityItem } from "../items/generalAbility";
 import { isGeneralAbilityItem } from "../items/generalAbility";
 import type { InvestigatorItem } from "../items/InvestigatorItem";
+import type { ClassicInitiative } from "./initiative";
+import { initiativeFromAbility } from "./initiative";
 import { InvestigatorCombatant } from "./InvestigatorCombatant";
 
 function getGumshoeInitiative(
   actor: Actor.Implementation | undefined | null | string,
-): number {
+): ClassicInitiative {
   if (!isActiveCharacterActor(actor)) {
-    return 0;
+    return initiativeFromAbility(undefined);
   }
   // get the ability name, and if not set, use the first one on the system
   // config (we had a bug where some chars were getting created without an
@@ -32,11 +34,24 @@ function getGumshoeInitiative(
     (item: InvestigatorItem): item is GeneralAbilityItem =>
       isGeneralAbilityItem(item) && item.name === abilityName,
   );
-  return ability?.system.rating ?? 0;
+  return initiativeFromAbility(
+    isGeneralAbilityItem(ability) ? ability : undefined,
+  );
 }
 
 export const classicCombatantSchema = {
   initiative: new NumberField({
+    nullable: false,
+    required: true,
+    initial: 0,
+  }),
+  // from the initiative ability: see ./initiative.ts
+  goesFirst: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
+  tieBreak: new NumberField({
     nullable: false,
     required: true,
     initial: 0,
@@ -62,9 +77,8 @@ export class ClassicCombatantModel extends TypeDataModel<
     assertGame(game);
 
     const actor = data.actorId && game.actors.get(data.actorId);
-    const initiative = getGumshoeInitiative(actor);
     if (data.initiative === undefined) {
-      this.updateSource({ initiative });
+      this.updateSource(getGumshoeInitiative(actor));
     }
     return super._preCreate(data, options, user);
   }
@@ -96,7 +110,7 @@ export class ClassicCombatantModel extends TypeDataModel<
     const actor = this.parent.actor;
     assertActiveCharacterActor(actor);
     await this.parent.update({
-      system: { initiative: getGumshoeInitiative(actor) },
+      system: getGumshoeInitiative(actor),
     });
   }
 }

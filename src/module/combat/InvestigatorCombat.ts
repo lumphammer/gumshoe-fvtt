@@ -4,6 +4,7 @@ import { assertGame } from "../../functions/isGame";
 import { systemLogger } from "../../functions/utilities";
 import type { Document } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
+import { compareClassicInitiative } from "./initiative";
 import type { InvestigatorCombatant } from "./InvestigatorCombatant";
 import { isKnownCombat } from "./types";
 
@@ -137,7 +138,7 @@ export class InvestigatorCombat<
     if (settings.useTurnPassingInitiative.get()) {
       return a.name && b.name ? a.name.localeCompare(b.name) : 0;
     } else {
-      return (b.system.initiative ?? 0) - (a.system.initiative ?? 0);
+      return compareClassicInitiative(a, b);
     }
   };
 

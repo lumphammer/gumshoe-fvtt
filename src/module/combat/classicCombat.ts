@@ -11,16 +11,11 @@ import {
 import { isClassicCombatant } from "./classicCombatant";
 import { findUndefeatedTurnIndex } from "./findUndefeatedTurnIndex";
 import { InvestigatorCombat } from "./InvestigatorCombat";
-import type { InvestigatorCombatant } from "./InvestigatorCombatant";
+import { compareClassicInitiative } from "./initiative";
 import { removeCombatantTurns } from "./removeCombatantTurns";
 import type { ValidCombatModel } from "./types";
 
-function compareCombatants(
-  a: InvestigatorCombatant,
-  b: InvestigatorCombatant,
-): number {
-  return (b.system.initiative ?? 0) - (a.system.initiative ?? 0);
-}
+const compareCombatants = compareClassicInitiative;
 
 // /////////////////////////////////////////////////////////////////////////////
 // Schema Definition
