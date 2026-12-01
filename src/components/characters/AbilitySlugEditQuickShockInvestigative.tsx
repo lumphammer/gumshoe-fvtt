@@ -59,10 +59,13 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
         </div>
         <AbilityBadges
           ability={ability}
-          className={css({ gridColumn: "1/-1" })}
+          className={css({
+            gridColumn: "rating / -1",
+            justifyContent: "start",
+          })}
         />
         {row.hasSpecialities && row.specialitiesCount > 0 && (
-          <div className={css({ paddingLeft: "2em", gridColumn: "1/-1" })}>
+          <div className={css({ gridColumn: "rating / -1" })}>
             <SpecialityList ability={ability} />
           </div>
         )}
