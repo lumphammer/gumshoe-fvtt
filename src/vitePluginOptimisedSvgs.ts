@@ -53,14 +53,28 @@ export function vitePluginOptimisedSvgs({
       // optimised on each request, so a save in Inkscape shows on reload
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split("?")[0] ?? "";
-        if (!path.startsWith(base)) return next();
-        const sourcePath = findSvgs(folders, srcDir).get(
-          path.slice(base.length),
-        );
+        const fileName = path.slice(base.length);
+        if (
+          !path.startsWith(base) ||
+          !folders.some(({ to }) => fileName.startsWith(`${to}/`))
+        ) {
+          return next();
+        }
+        const sourcePath = findSvgs(folders, srcDir).get(fileName);
         if (sourcePath === undefined) return next();
         res.setHeader("Content-Type", "image/svg+xml");
         res.end(optimiseSvg(readFileSync(sourcePath, "utf8"), sourcePath));
       });
+    },
+
+    // so `build:watch` rebuilds when an SVG is saved (or one is added)
+    buildStart() {
+      for (const { from } of folders) {
+        this.addWatchFile(resolve(srcDir, from));
+      }
+      for (const sourcePath of findSvgs(folders, srcDir).values()) {
+        this.addWatchFile(sourcePath);
+      }
     },
 
     generateBundle() {

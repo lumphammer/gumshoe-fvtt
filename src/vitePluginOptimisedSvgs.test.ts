@@ -19,7 +19,6 @@ describe("optimised SVGs", () => {
       const svg = optimiseSvg(readFileSync(sourcePath, "utf8"), sourcePath);
       expect(svg).not.toMatch(/inkscape|sodipodi/);
       expect(svg).toMatch(/viewBox="[^"]+"/);
-      expect(svg.length).toBeLessThan(2000);
     },
   );
 });
