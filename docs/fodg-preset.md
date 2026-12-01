@@ -1,11 +1,11 @@
 # Fall of DELTA GREEN preset
 
-What the built-in *Fall of DELTA GREEN* preset contains, how it was checked
+What the built-in _Fall of DELTA GREEN_ preset contains, how it was checked
 against the book, and what's still missing before we can claim full support.
 Combat rules are covered separately in
 [`fodg-combat-plan.md`](fodg-combat-plan.md).
 
-Page references are to the *Fall of DELTA GREEN* corebook.
+Page references are to the _Fall of DELTA GREEN_ corebook.
 
 **Licensing:** we can ship ability names and game numbers (ratings, damage,
 Lethality), but not the book's descriptive text. Ability and weapon notes are
@@ -33,11 +33,11 @@ PRs.
 
 ### Packs
 
-| Pack                                | Contents                                                         |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `fallOfDeltaGreenAbilities`         | The 62 PC abilities; added to new PCs                            |
+| Pack                                | Contents                                                          |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| `fallOfDeltaGreenAbilities`         | The 62 PC abilities; added to new PCs                             |
 | `fallOfDeltaGreenOpponentAbilities` | Athletics, Health, the four combat abilities, Fist/kick; new NPCs |
-| `fallOfDeltaGreenWeapons`           | 28 generic weapons                                               |
+| `fallOfDeltaGreenWeapons`           | 28 generic weapons                                                |
 
 **PC abilities** (started from a user-made pack, then checked against the
 book):
@@ -50,7 +50,7 @@ book):
   point).
 - Refreshes (p. 126, and the summary on p. 355):
   - The seven physical abilities (Athletics, Drive, Firearms, Heavy Weapons,
-    Melee Weapons, Pilot, Unarmed Combat) refresh daily *and* with the main
+    Melee Weapons, Pilot, Unarmed Combat) refresh daily _and_ with the main
     refresh.
   - Health, Stability and Sanity are excluded from the main refresh.
   - Bureaucracy and Network refresh at the end of an operation (the main

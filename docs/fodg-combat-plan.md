@@ -4,7 +4,7 @@ Goal: give INVESTIGATOR the crunchy FoDG combat rules (Lethality, three-round
 burst, full-auto, walking fire), built on a general "target and apply damage"
 layer that benefits every preset.
 
-Page references are to *Fall of DELTA GREEN* (combat chapter pp. 089–107, plus
+Page references are to _Fall of DELTA GREEN_ (combat chapter pp. 089–107, plus
 the rules summary at the back of the book, which is clearer than the chapter
 text and wins where they disagree).
 
@@ -14,12 +14,12 @@ text and wins where they disagree).
 
 Derived purely from the Health pool — no separate status field:
 
-| Health      | State             |
-| ----------- | ----------------- |
-| > 0         | OK                |
-| 0 to −5     | Hurt              |
-| −6 to −11   | Seriously Wounded |
-| ≤ −12       | Dead              |
+| Health    | State             |
+| --------- | ----------------- |
+| > 0       | OK                |
+| 0 to −5   | Hurt              |
+| −6 to −11 | Seriously Wounded |
+| ≤ −12     | Dead              |
 
 "Reduced to X" outcomes set Health to `min(current, X)`. Undo restores the
 stored pre-application value.
@@ -32,12 +32,12 @@ A Lethality rating is `L<rating><asterisks><Hs>`, e.g. `L1`, `L2*`, `L1H`,
 `L1**HH`. Modifiers stack. Roll one die `d` and compare against consecutive
 bands:
 
-| Die result                            | Outcome                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `d ≤ R`                               | Dies (Health → −12)                                                          |
-| `R < d ≤ R + A`                       | Seriously Wounded (→ −6); if already Hurt or worse, dies                     |
-| `R + A < d ≤ R + A + H`               | Hurt (→ 0); if already Hurt, Seriously Wounded; if already SW, dies          |
-| `d > R + A + H`                       | Damage `5 × R + d`, minus armor                                              |
+| Die result              | Outcome                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `d ≤ R`                 | Dies (Health → −12)                                                 |
+| `R < d ≤ R + A`         | Seriously Wounded (→ −6); if already Hurt or worse, dies            |
+| `R + A < d ≤ R + A + H` | Hurt (→ 0); if already Hurt, Seriously Wounded; if already SW, dies |
+| `d > R + A + H`         | Damage `5 × R + d`, minus armor                                     |
 
 e.g. `L1**HH`: 1 kills; 2–3 Seriously Wounded; 4–5 Hurt; 6 does 11 damage.
 
@@ -96,7 +96,7 @@ minimum spend.
 
 From a full-auto or burst attack, spend either 2 Firearms/Heavy Weapons, or 1
 Firearms/Heavy Weapons + 2 Athletics, to hit one more target within 3 yards of
-the previous one. The *original* result must meet the new target's Hit
+the previous one. The _original_ result must meet the new target's Hit
 Threshold. Repeatable. A burst can never exceed three bullets in total.
 
 We generalise this: a weapon's `ammoPerBurst` (default 3) is its burst size,
@@ -205,7 +205,7 @@ Import tolerance (general rule: importing an older export must always work):
   validates, and the new keys are absent from the result instead of being set
   to a value.
 - The reverse case isn't covered: `superValidator` is `.strict()`, so
-  importing an export from a *newer* version (one with keys this version
+  importing an export from a _newer_ version (one with keys this version
   doesn't know) is rejected. That's out of scope here; changing it would mean
   switching to `.strip()`.
 
@@ -325,7 +325,7 @@ Decisions made while planning Phase 4:
   automatically.
 - **One setting for Lethality and autofire:** "Use Lethality and autofire?"
   replaces both "Use Lethality?" and "Use autofire?", since full-auto damage
-  *is* Lethality and the rules are too intertwined to split. (A three-way
+  _is_ Lethality and the rules are too intertwined to split. (A three-way
   setting was considered and felt like overkill.) Neither setting has been
   released yet (last release v10.123), so no migration is needed.
 - **Jams count successive full-auto rolls only**, for any weapon fired on
@@ -333,7 +333,7 @@ Decisions made while planning Phase 4:
   jam while an M1 Garand never could. A single shot or burst resets the
   count, and so does a new fight: when a full-auto roll comes up 1, the
   weapon records the current combat's id (or none, outside combat). The next
-  full-auto roll jams only if it's also a 1 *and* the recorded combat id
+  full-auto roll jams only if it's also a 1 _and_ the recorded combat id
   matches the current one.
 - **Undisciplined firers** (shooting dry on a 1) are left out for now; they'd
   need an "undisciplined" flag on actors.

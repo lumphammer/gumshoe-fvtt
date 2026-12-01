@@ -137,6 +137,7 @@ export interface CatalogueRecipeShapes {
     states: "selected";
     variants: {
       interactive: "true" | "false";
+      editable: "true" | "false";
       alternate: "true" | "false";
       striped: "true" | "false";
       divided: "true" | "false";

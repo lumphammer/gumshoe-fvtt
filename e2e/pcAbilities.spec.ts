@@ -144,7 +144,9 @@ test.describe("with the canvas", () => {
     const player = await joinAs("Successor");
     const sheet = await openSheet(player, `Actor.${actorId}`);
     await sheet.getByLabel("Edit mode").click();
-    const occupational = sheet.getByTitle("Occupational Ability?").first();
+    const occupational = sheet
+      .getByRole("switch", { name: /is occupational$/ })
+      .first();
     await expect(occupational).toBeDisabled();
 
     await giveOwnership(page, actorId, playerId, "OWNER");

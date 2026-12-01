@@ -21,6 +21,8 @@ type AbilityRowsSectionProps = {
   headingClassName: string;
   /** grouped: show categories with no abilities? */
   showEmpty?: boolean;
+  /** under the first heading (column labels, say) */
+  afterFirstHeading?: ReactNode;
   /**
    * A row. In one list where any row has an icon, it's given its category, to
    * mark the row with the category's icon (or the space for one).
@@ -38,6 +40,7 @@ export const AbilityRowsSection = ({
   heading,
   headingClassName,
   showEmpty = true,
+  afterFirstHeading,
   renderRow,
 }: AbilityRowsSectionProps) => {
   if (layout.kind === "list") {
@@ -46,6 +49,7 @@ export const AbilityRowsSection = ({
         <h2 className={cx(headingClassName, fullWidth)}>
           <Translate>{heading}</Translate>
         </h2>
+        {afterFirstHeading}
         {layout.rows.map((row) =>
           renderRow(row, layout.showIcons ? row.category : undefined),
         )}
@@ -60,10 +64,14 @@ export const AbilityRowsSection = ({
     );
   }
   const { groups } = layout;
+  const shown = Object.keys(groups).filter(
+    (cat) => showEmpty || groups[cat].length > 0,
+  );
   return Object.keys(groups).map((cat) =>
-    showEmpty || groups[cat].length > 0 ? (
+    shown.includes(cat) ? (
       <Fragment key={cat}>
         <h2 className={cx(headingClassName, fullWidth)}>{cat}</h2>
+        {cat === shown[0] && afterFirstHeading}
         {groups[cat].map((row) => renderRow(row))}
         {groups[cat].length === 0 && <NoAbilitiesNote />}
       </Fragment>

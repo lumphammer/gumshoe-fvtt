@@ -403,7 +403,9 @@ fades out at both ends, like `columnRule`. `tableHeader`: a table's column
 headers, bold, with a `line` rule. `row`: one item in a list, in `text` ink,
 even a link. Variants: `interactive` (it opens or does something: a `feedback`
 wash under the pointer, on focus, or with `data-highlighted`; rows don't use
-`data-interactive`, as a glow round a row is too much), `alternate` and
+`data-interactive`, as a glow round a row is too much), `editable` (it holds
+inputs: the same wash under the pointer and while focus is anywhere in it, no
+pointer), `alternate` and
 `striped` (on `control`, by the call site or by position), `divided` (a `line`
 under it). `selected` (`aria-current`, `aria-selected`, `data-selected`) is
 `control`. `dragHandle`: the grip to reorder a list, `textMuted` on

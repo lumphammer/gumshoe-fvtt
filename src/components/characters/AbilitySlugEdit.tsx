@@ -1,5 +1,11 @@
-import React, { Fragment, memo, useCallback } from "react";
+import React, {
+  memo,
+  startTransition,
+  useCallback,
+  useOptimistic,
+} from "react";
 
+import { AbilityEditRow } from "./AbilityEditRow";
 import { AbilityNameLink } from "./AbilityNameLink";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useRatingCap } from "../../hooks/useRatingCaps";
@@ -9,8 +15,8 @@ import { getSpecialitiesCountOf } from "../../module/items/abilitySnapshots";
 import type { AbilityItem } from "../../module/items/exports";
 import { AbilityBadges } from "../abilities/AbilityBadges";
 import { SpecialityList } from "../abilities/SpecialityList";
-import { AsyncCheckbox } from "../inputs/AsyncCheckbox";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
+import { Toggle } from "../inputs/Toggle";
 import { css } from "../../styled-system/css";
 import { getTranslated } from "../../functions/getTranslated";
 
@@ -44,37 +50,46 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
   const ratingCap = useRatingCap(ability).cap;
   const { setRatingAndRefreshPool, setOccupational } =
     useSystemMethods(ability);
+  // shown at once, so a second click before the save lands undoes the first
+  const [occupational, setOptimisticOccupational] = useOptimistic(
+    row.occupational,
+  );
+  const onOccupationalChange = (checked: boolean) => {
+    startTransition(async () => {
+      setOptimisticOccupational(checked);
+      await setOccupational(checked);
+    });
+  };
   const updateRating = useCallback(
     (rating: number) => setRatingAndRefreshPool(rating),
     [setRatingAndRefreshPool],
   );
 
   return (
-    <Fragment key={ability.id}>
+    <AbilityEditRow>
       <AbilityNameLink
         ability={ability}
         name={row.name}
         categoryName={categoryName}
         categoryIconPath={categoryIconPath}
-        className={css({ lineHeight: "1" })}
+        className={css({ lineHeight: "1", overflowWrap: "break-word" })}
       />
-      <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
+      <div className={css({ gridColumn: "rating", justifySelf: "start" })}>
         <AsyncNumberInput
+          className={css({ width: "8em" })}
           min={0}
           max={Math.min(row.max, ratingCap ?? Infinity)}
           value={row.rating}
           onChange={updateRating}
-          smallButtons
           label={getTranslated("AbilityRatingOf", { AbilityName: row.name })}
         />
       </div>
       {showOcc && (
-        <div className={css({ gridColumn: "isocc", justifySelf: "center" })}>
-          <AsyncCheckbox
-            checked={row.occupational}
-            onChange={setOccupational}
-            title="Occupational Ability?"
-            ariaLabel={getTranslated("AbilityIsOccupational", {
+        <div className={css({ gridColumn: "isocc", justifySelf: "start" })}>
+          <Toggle
+            checked={occupational}
+            onChange={onOccupationalChange}
+            label={getTranslated("AbilityIsOccupational", {
               AbilityName: row.name,
             })}
           />
@@ -83,13 +98,13 @@ export const AbilitySlugEdit = memo(function AbilitySlugEdit({
 
       <AbilityBadges
         ability={ability}
-        className={css({ gridColumn: "1/-1" })}
+        className={css({ gridColumn: "rating / -1", justifyContent: "start" })}
       />
       {row.hasSpecialities && row.specialitiesCount > 0 && (
-        <div className={css({ paddingLeft: "2em", gridColumn: "1/-1" })}>
+        <div className={css({ gridColumn: "rating / -1" })}>
           <SpecialityList ability={ability} />
         </div>
       )}
-    </Fragment>
+    </AbilityEditRow>
   );
 });

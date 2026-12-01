@@ -1,7 +1,7 @@
 # Fall of DELTA GREEN Bonds: implementation plan
 
 Goal: give Bonds real mechanics instead of a free-text note. FoDG-shaped,
-behind a setting. Page references are to the *Fall of DELTA GREEN* corebook.
+behind a setting. Page references are to the _Fall of DELTA GREEN_ corebook.
 See also [`fodg-preset.md`](fodg-preset.md).
 
 ## Rules as we read them
@@ -37,9 +37,9 @@ See also [`fodg-preset.md`](fodg-preset.md).
   - Stability test at Difficulty 4. Points from Interpersonal abilities can be
     spent on it (they don't refresh before the next mission).
   - Success: Bond +1, refresh d−2 Stability (minimum 1).
-  - Successful 6 (succeeds *and* the die shows 6, p. 080): Bond +2, refresh
+  - Successful 6 (succeeds _and_ the die shows 6, p. 080): Bond +2, refresh
     d+0 Stability.
-  - Failure: nothing; failed 1 (fails *and* the die shows 1): Bond −1.
+  - Failure: nothing; failed 1 (fails _and_ the die shows 1): Bond −1.
 - **Establishing a new Bond** (p. 129), between operations, is how Bonds are
   made in play, and the only way back from a broken one (p. 046: "rebuild it
   from scratch"):
@@ -73,11 +73,11 @@ Broken is derived (`points <= -1`), not stored.
 All exportable, part of the preset format (optional on `PresetV1`, defaults in
 `defaultSettings`), off by default, on in `fallOfDeltaGreenPreset`:
 
-| Setting                    | Default                                        | Use                                                        |
-| -------------------------- | ---------------------------------------------- | ---------------------------------------------------------- |
-| `useBonds`                 | `false`                                        | Turns the feature on                                       |
-| `bondStabilityAbility`     | `"Stability"`                                  | Tests that can take Bond points; what burning restores     |
-| `bondRebuildSpendCategory` | `"Interpersonal"`                              | Abilities in this category can be spent when rebuilding, and on establishing a new Bond |
+| Setting                    | Default           | Use                                                                                     |
+| -------------------------- | ----------------- | --------------------------------------------------------------------------------------- |
+| `useBonds`                 | `false`           | Turns the feature on                                                                    |
+| `bondStabilityAbility`     | `"Stability"`     | Tests that can take Bond points; what burning restores                                  |
+| `bondRebuildSpendCategory` | `"Interpersonal"` | Abilities in this category can be spent when rebuilding, and on establishing a new Bond |
 
 The numbers (maximum 4, broken at −1, rebuild Difficulty 4, burn rate 2:1)
 are constants: FoDG-shaped, not configurable.
@@ -208,11 +208,11 @@ five), they form a new DELTA GREEN Bond or strengthen an existing one, at a
 cost to their other Bonds. The text and its worked example disagree on the
 cost, so we've ruled:
 
-- **New DELTA GREEN Bonds:** 1 point lost from one non-DELTA GREEN Bond *in
-  total*, however many new Bonds form (as in the book's example: two new
+- **New DELTA GREEN Bonds:** 1 point lost from one non-DELTA GREEN Bond _in
+  total_, however many new Bonds form (as in the book's example: two new
   Bonds, one point lost).
 - **Strengthening existing ones:** +1 each, and 1 point lost from a
-  non-DELTA GREEN Bond *per Bond strengthened*. Several losses can come off
+  non-DELTA GREEN Bond _per Bond strengthened_. Several losses can come off
   one Bond.
 - **The new Bond's rating:** half the Agent's highest current Bond, rounded
   up, counting DELTA GREEN Bonds too (as the book says). It's worked out once,

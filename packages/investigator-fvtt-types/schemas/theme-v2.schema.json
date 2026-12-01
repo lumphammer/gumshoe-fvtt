@@ -2551,6 +2551,18 @@
               },
               "additionalProperties": false
             },
+            "editable": {
+              "type": "object",
+              "properties": {
+                "true": {
+                  "$ref": "#/definitions/RowVariant"
+                },
+                "false": {
+                  "$ref": "#/definitions/RowVariant"
+                }
+              },
+              "additionalProperties": false
+            },
             "alternate": {
               "type": "object",
               "properties": {
@@ -2598,6 +2610,9 @@
               "interactive": {
                 "enum": ["true", "false", true, false]
               },
+              "editable": {
+                "enum": ["true", "false", true, false]
+              },
               "alternate": {
                 "enum": ["true", "false", true, false]
               },
@@ -2622,6 +2637,14 @@
                     "required": ["interactive"],
                     "properties": {
                       "interactive": {
+                        "enum": ["true", "false", true, false]
+                      }
+                    }
+                  },
+                  {
+                    "required": ["editable"],
+                    "properties": {
+                      "editable": {
                         "enum": ["true", "false", true, false]
                       }
                     }

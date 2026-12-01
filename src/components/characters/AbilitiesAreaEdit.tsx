@@ -19,8 +19,46 @@ import { AbilitySlugEditQuickShockInvestigative } from "./AbilitySlugEditQuickSh
 import { BuildPointsBar } from "./BuildPointsBar";
 import { AbilityRowsSection } from "./AbilityRowsSection";
 import { Callout } from "../Callout";
+import { Translate } from "../Translate";
 import { displayText, sectionHeading } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
+
+/**
+ * both kinds of ability's rows: name, rating and (maybe) occupational, kept
+ * together on the left, then a column which fills the rest (for headings,
+ * badges and specialities, which span every column)
+ */
+const abilitiesGrid = css({
+  display: "grid",
+  gridTemplateAreas: "'ability rating isocc'",
+  columnGap: "1em",
+  rowGap: "0.1em",
+  alignItems: "center",
+  alignContent: "start",
+  marginBottom: "1em",
+});
+
+/** space between the two kinds of abilities */
+const sectionSpacer = css({ gridColumn: "1 / -1", height: "1em" });
+
+const columnLabel = cx(
+  displayText({ size: "sm" }),
+  css({ justifySelf: "start" }),
+);
+
+/** the labels over the rating and occupational columns */
+const ColumnLabels = ({ showOcc }: { showOcc: boolean }) => (
+  <>
+    <i className={cx(columnLabel, css({ gridColumn: "rating" }))}>
+      <Translate>Rating</Translate>
+    </i>
+    {showOcc && (
+      <i className={cx(columnLabel, css({ gridColumn: "isocc" }))}>
+        <Translate>Occupational?</Translate>
+      </i>
+    )}
+  </>
+);
 
 type AbilitiesAreaEditProps = {
   npcMode?: boolean;
@@ -86,6 +124,71 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
     getTranslated(key),
   );
 
+  const investigativeSection = mwMode ? null : (
+    <>
+      <AbilityRowsSection
+        layout={investigativeAbilities}
+        heading="Investigative abilities"
+        afterFirstHeading={
+          simplifiedMode || (
+            <ColumnLabels showOcc={showInvestigativeOccupationalColumn} />
+          )
+        }
+        headingClassName={sectionHeading({ centered: true })}
+        renderRow={({ id, isQuickShock }, category) => {
+          const ability = getAbility(id);
+          if (!ability) return null;
+          return isQuickShock ? (
+            <AbilitySlugEditQuickShockInvestigative
+              key={id}
+              ability={ability}
+              categoryName={category?.name}
+              categoryIconPath={category?.iconPath}
+            />
+          ) : (
+            <AbilitySlugEdit
+              key={id}
+              ability={ability}
+              showOcc={showInvestigativeOccupationalColumn}
+              categoryName={category?.name}
+              categoryIconPath={category?.iconPath}
+            />
+          );
+        }}
+      />
+    </>
+  );
+
+  const generalSection = (
+    <>
+      <AbilityRowsSection
+        layout={generalAbilities}
+        heading="General abilities"
+        afterFirstHeading={simplifiedMode || <ColumnLabels showOcc />}
+        headingClassName={sectionHeading({ centered: true })}
+        renderRow={({ id }, category) => {
+          const ability = getAbility(id);
+          return ability ? (
+            <AbilitySlugEdit
+              key={id}
+              ability={ability}
+              showOcc={!simplifiedMode}
+              categoryName={category?.name}
+              categoryIconPath={category?.iconPath}
+            />
+          ) : null;
+        }}
+      />
+    </>
+  );
+
+  const [first, second] = simplifiedMode
+    ? [generalSection, investigativeSection]
+    : [investigativeSection, generalSection];
+  // the general abilities show it unless simplified; the investigative ones
+  // only when they show it too
+  const anyOccupationalColumn = !simplifiedMode;
+
   return (
     <>
       {!npcMode && (
@@ -95,162 +198,28 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
           showInvestigative={!mwMode}
         />
       )}
+      {pushPoolWarnings.map((warning, i) => (
+        <Callout
+          key={i}
+          tone="warning"
+          className={css({ marginBottom: "0.5em" })}
+        >
+          {warning}
+        </Callout>
+      ))}
+      {/* one grid for both, so their columns line up */}
       <div
-        className={css({
-          display: "grid",
-          gridTemplateColumns: "minmax(33%, auto) minmax(33%, auto)",
-          columnGap: "1em",
-          marginBottom: "1em",
-        })}
+        className={abilitiesGrid}
         style={{
-          gridTemplateAreas:
-            "'warnings warnings'" +
-            (simplifiedMode
-              ? "'general investigative'"
-              : "'investigative general'"),
+          gridTemplateColumns: anyOccupationalColumn
+            ? "minmax(0, max-content) max-content max-content 1fr"
+            : "minmax(0, max-content) max-content 1fr",
         }}
       >
-        <div className={css({ gridArea: "warnings" })}>
-          {pushPoolWarnings.map((warning, i) => (
-            <Callout
-              key={i}
-              tone="warning"
-              className={css({ marginBottom: "0.5em" })}
-            >
-              {warning}
-            </Callout>
-          ))}
-        </div>
-        {!mwMode && (
-          <div
-            className={css({
-              gridArea: "investigative",
-              display: "grid",
-              gridTemplateAreas: "'ability rating isocc'",
-              columnGap: "0.5em",
-              rowGap: "0.1em",
-              alignItems: "center",
-              alignContent: "start",
-            })}
-            style={{
-              gridTemplateColumns: showInvestigativeOccupationalColumn
-                ? "1fr max-content auto"
-                : "1fr max-content",
-            }}
-          >
-            {simplifiedMode || (
-              <i
-                className={cx(
-                  displayText({ size: "sm" }),
-                  css({
-                    gridColumn: "rating",
-                  }),
-                )}
-              >
-                Rating
-              </i>
-            )}
-            {showInvestigativeOccupationalColumn && (
-              <i
-                className={cx(
-                  displayText({ size: "sm" }),
-                  css({
-                    gridColumn: "isocc",
-                  }),
-                )}
-                title="Occupational Ability"
-              >
-                Oc.
-              </i>
-            )}
-            <AbilityRowsSection
-              layout={investigativeAbilities}
-              heading="Investigative abilities"
-              headingClassName={sectionHeading()}
-              renderRow={({ id, isQuickShock }, category) => {
-                const ability = getAbility(id);
-                if (!ability) return null;
-                return isQuickShock ? (
-                  <AbilitySlugEditQuickShockInvestigative
-                    key={id}
-                    ability={ability}
-                    categoryName={category?.name}
-                    categoryIconPath={category?.iconPath}
-                  />
-                ) : (
-                  <AbilitySlugEdit
-                    key={id}
-                    ability={ability}
-                    showOcc={showInvestigativeOccupationalColumn}
-                    categoryName={category?.name}
-                    categoryIconPath={category?.iconPath}
-                  />
-                );
-              }}
-            />
-          </div>
-        )}
-
-        <div
-          className={css({
-            gridArea: "general",
-            display: "grid",
-            gridTemplateAreas: "'ability rating isocc'",
-            columnGap: "0.5em",
-            rowGap: "0.1em",
-            alignItems: "center",
-            alignContent: "start",
-          })}
-          style={{
-            gridTemplateColumns: simplifiedMode
-              ? "1fr max-content"
-              : "1fr max-content auto",
-          }}
-        >
-          {simplifiedMode || (
-            <i
-              className={cx(
-                displayText({ size: "sm" }),
-                css({
-                  gridColumn: "rating",
-                }),
-              )}
-            >
-              Rating
-            </i>
-          )}
-          {simplifiedMode || (
-            <i
-              className={cx(
-                displayText({ size: "sm" }),
-                css({
-                  gridColumn: "isocc",
-                }),
-              )}
-              title="Occupational Ability"
-            >
-              Oc.
-            </i>
-          )}
-
-          <AbilityRowsSection
-            layout={generalAbilities}
-            heading="General abilities"
-            headingClassName={sectionHeading()}
-            renderRow={({ id }, category) => {
-              const ability = getAbility(id);
-              return ability ? (
-                <AbilitySlugEdit
-                  key={id}
-                  ability={ability}
-                  showOcc={!simplifiedMode}
-                  categoryName={category?.name}
-                  categoryIconPath={category?.iconPath}
-                />
-              ) : null;
-            }}
-          />
-        </div>
+        {/* NPCs (and MW) lead with their general abilities */}
+        {first}
+        {first && second && <div className={sectionSpacer} />}
+        {second}
       </div>
     </>
   );

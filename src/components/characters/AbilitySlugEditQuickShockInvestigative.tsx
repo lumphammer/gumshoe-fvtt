@@ -1,5 +1,6 @@
-import React, { Fragment, memo, useCallback } from "react";
+import React, { memo, startTransition, useOptimistic } from "react";
 
+import { AbilityEditRow } from "./AbilityEditRow";
 import { AbilityNameLink } from "./AbilityNameLink";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
@@ -36,35 +37,40 @@ export const AbilitySlugEditQuickShockInvestigative = memo(
     }));
     const { setRatingAndRefreshPool } = useSystemMethods(ability);
 
-    const handleToggle = useCallback(
-      (checked: boolean) => {
-        void setRatingAndRefreshPool(checked ? 1 : 0);
-      },
-      [setRatingAndRefreshPool],
-    );
+    // shown at once, so a second click before the save lands undoes the first
+    const [hasIt, setOptimisticHasIt] = useOptimistic(row.rating > 0);
+    const handleToggle = (checked: boolean) => {
+      startTransition(async () => {
+        setOptimisticHasIt(checked);
+        await setRatingAndRefreshPool(checked ? 1 : 0);
+      });
+    };
 
     return (
-      <Fragment key={ability.id}>
+      <AbilityEditRow>
         <AbilityNameLink
           ability={ability}
           name={row.name}
           categoryName={categoryName}
           categoryIconPath={categoryIconPath}
-          className={css({ marginBottom: "0.5em" })}
+          className={css({ overflowWrap: "break-word" })}
         />
-        <div className={css({ gridColumn: "rating", justifySelf: "center" })}>
-          <Toggle checked={row.rating > 0} onChange={handleToggle} />
+        <div className={css({ gridColumn: "rating", justifySelf: "start" })}>
+          <Toggle checked={hasIt} onChange={handleToggle} />
         </div>
         <AbilityBadges
           ability={ability}
-          className={css({ gridColumn: "1/-1" })}
+          className={css({
+            gridColumn: "rating / -1",
+            justifyContent: "start",
+          })}
         />
         {row.hasSpecialities && row.specialitiesCount > 0 && (
-          <div className={css({ paddingLeft: "2em", gridColumn: "1/-1" })}>
+          <div className={css({ gridColumn: "rating / -1" })}>
             <SpecialityList ability={ability} />
           </div>
         )}
-      </Fragment>
+      </AbilityEditRow>
     );
   },
 );
