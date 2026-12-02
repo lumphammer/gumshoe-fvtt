@@ -123,7 +123,11 @@ export const weaponSchema = {
   ),
   isLongRange: new BooleanField({ nullable: false, required: false }),
   isNearRange: new BooleanField({ nullable: false, required: true }),
-  isPointBlank: new BooleanField({ nullable: false, required: true }),
+  isPointBlank: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: true,
+  }),
   longRangeDamage: new NumberField({
     nullable: false,
     required: true,
