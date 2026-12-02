@@ -60,27 +60,27 @@ export const WeaponRowEdit = memo(function WeaponRowEdit({
   }));
   const hasExtendedRange = useExtendedRange && row.isExtendedRange;
 
+  // the bands, nearest first: < turns off the furthest one that's on, > turns
+  // on the nearest one that's off
+  const rangeBands = () => {
+    const s = weapon.system;
+    return [
+      [s.isPointBlank, s.setIsPointBlank],
+      [s.isCloseRange, s.setIsCloseRange],
+      [s.isNearRange, s.setIsNearRange],
+      [s.isLongRange, s.setIsLongRange],
+      ...(useExtendedRange
+        ? [[s.isExtendedRange, s.setIsExtendedRange] as const]
+        : []),
+    ] as const;
+  };
   const weaponRangeReduce = async () => {
-    if (hasExtendedRange) {
-      await weapon.system.setIsExtendedRange(false);
-    } else if (weapon.system.isLongRange) {
-      await weapon.system.setIsLongRange(false);
-    } else if (weapon.system.isNearRange) {
-      await weapon.system.setIsNearRange(false);
-    } else if (weapon.system.isCloseRange) {
-      await weapon.system.setIsCloseRange(false);
-    }
+    const band = rangeBands().findLast(([on]) => on);
+    if (band) await band[1](false);
   };
   const weaponRangeExpand = async () => {
-    if (!weapon.system.isCloseRange) {
-      await weapon.system.setIsCloseRange(true);
-    } else if (!weapon.system.isNearRange) {
-      await weapon.system.setIsNearRange(true);
-    } else if (!weapon.system.isLongRange) {
-      await weapon.system.setIsLongRange(true);
-    } else if (useExtendedRange && !weapon.system.isExtendedRange) {
-      await weapon.system.setIsExtendedRange(true);
-    }
+    const band = rangeBands().find(([on]) => !on);
+    if (band) await band[1](true);
   };
 
   const damageInputs = [
