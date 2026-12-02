@@ -161,7 +161,14 @@ export const WeaponRowEdit = memo(function WeaponRowEdit({
         <Button className={css(rangeButtonStyle)} onClick={weaponRangeReduce}>
           <i className="fa fa-chevron-left" />
         </Button>
-        {(useExtendedRange ? hasExtendedRange : row.isLongRange) || (
+        {/* old weapons can have gaps (Long on, PB off): > fills the first */}
+        {[
+          row.isPointBlank,
+          row.isCloseRange,
+          row.isNearRange,
+          row.isLongRange,
+          ...(useExtendedRange ? [row.isExtendedRange] : []),
+        ].every(Boolean) || (
           <Button className={css(rangeButtonStyle)} onClick={weaponRangeExpand}>
             <i className="fa fa-chevron-right" />
           </Button>
