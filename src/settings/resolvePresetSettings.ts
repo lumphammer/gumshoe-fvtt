@@ -5,6 +5,7 @@ import type {
 
 import { defaultSettings } from "../presets";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import { withSplitSettings } from "./withSplitSettings";
 
 /**
  * A preset's values as the settings hold them: ability categories can be
@@ -59,7 +60,10 @@ export const withNormalizedCategories = <T extends Partial<PresetV1>>(
  * object (a module might build its preset from an exported settings dict) is
  * dropped, so a preset can't write settings like `firstRun` or `systemPreset`.
  */
-export const resolvePresetSettings = (preset: PresetV1): ResolvedPreset => {
+export const resolvePresetSettings = (
+  presetAsWritten: PresetV1,
+): ResolvedPreset => {
+  const preset = withSplitSettings(presetAsWritten);
   const resolved = Object.fromEntries(
     Object.entries(defaultSettings).map(([key, defaultValue]) => {
       const value: unknown = Object.hasOwn(preset, key)

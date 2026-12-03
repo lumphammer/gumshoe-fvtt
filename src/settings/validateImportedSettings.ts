@@ -2,6 +2,7 @@ import { fromZodError } from "zod-validation-error/v4";
 
 import type { SettingsDict } from "./settings";
 import { superValidator } from "./settings";
+import { withSplitSettings } from "./withSplitSettings";
 
 /**
  * What a settings file can have that isn't a setting: its `$schema`, for
@@ -23,7 +24,8 @@ export function validateImportedSettings(rawText: string) {
   try {
     const newSettings: Partial<SettingsDict> =
       superValidator.parse(candidateSettings);
-    return newSettings;
+    // an export from before a setting was split
+    return withSplitSettings(newSettings);
   } catch (e) {
     // if we're here we can be confident that the error was a Zod error, so we
     // can convert it into a more user-friendly error

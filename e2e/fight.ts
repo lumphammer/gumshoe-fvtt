@@ -90,7 +90,7 @@ export const rifle = {
 };
 
 /**
- * A pistol which costs 2 points to shoot at long range (with Extended Range
+ * A pistol which costs 2 points to shoot at long range (with range spends
  * on), which uses Firearms.
  */
 export const pistol = {

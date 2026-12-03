@@ -1,5 +1,6 @@
 import { memo, useCallback } from "react";
 
+import { Callout } from "../Callout";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import { assertGame } from "../../functions/isGame";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
@@ -50,6 +51,7 @@ export const WeaponConfig = memo(function WeaponConfig({
     useGunfireOnHumans: s.useGunfireOnHumans,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useExtendedRange: s.useExtendedRange,
+    useRangeSpends: s.useRangeSpends,
   }));
 
   const onClickDelete = useCallback(async () => {
@@ -82,7 +84,17 @@ export const WeaponConfig = memo(function WeaponConfig({
   const showFireModes =
     useDamageApplication && settings.useLethalityAndAutofire;
   const fireModes = system.fireModes;
-  const useExtendedRange = settings.useExtendedRange;
+  // a weapon can have Extended range or spends with the settings off (from a
+  // pack, or another world): show them, so they can be taken off
+  const hasSpends = [
+    system.isPointBlank && system.pointBlankSpend,
+    system.isCloseRange && system.closeRangeSpend,
+    system.isNearRange && system.nearRangeSpend,
+    system.isLongRange && system.longRangeSpend,
+    system.isExtendedRange && system.extendedRangeSpend,
+  ].some((spend) => spend !== false && spend > 0);
+  const showExtendedRange = settings.useExtendedRange || system.isExtendedRange;
+  const showSpends = settings.useRangeSpends || hasSpends;
 
   return (
     <InputGrid>
@@ -136,14 +148,14 @@ export const WeaponConfig = memo(function WeaponConfig({
           <Toggle checked={system.isGunfire} onChange={methods.setIsGunfire} />
         </GridField>
       )}
-      {useExtendedRange && <WeaponRangeHeadings />}
+      {showSpends && <WeaponRangeHeadings />}
       <WeaponRange
         label="Point Blank"
         damage={system.pointBlankDamage ?? 0}
         enabled={system.isPointBlank}
         setDamage={methods.setPointBlankDamage}
         setEnabled={methods.setIsPointBlank}
-        {...(useExtendedRange && {
+        {...(showSpends && {
           spend: system.pointBlankSpend,
           setSpend: methods.setPointBlankSpend,
         })}
@@ -154,7 +166,7 @@ export const WeaponConfig = memo(function WeaponConfig({
         enabled={system.isCloseRange}
         setDamage={methods.setCloseRangeDamage}
         setEnabled={methods.setIsCloseRange}
-        {...(useExtendedRange && {
+        {...(showSpends && {
           spend: system.closeRangeSpend,
           setSpend: methods.setCloseRangeSpend,
         })}
@@ -165,7 +177,7 @@ export const WeaponConfig = memo(function WeaponConfig({
         enabled={system.isNearRange}
         setDamage={methods.setNearRangeDamage}
         setEnabled={methods.setIsNearRange}
-        {...(useExtendedRange && {
+        {...(showSpends && {
           spend: system.nearRangeSpend,
           setSpend: methods.setNearRangeSpend,
         })}
@@ -176,21 +188,37 @@ export const WeaponConfig = memo(function WeaponConfig({
         enabled={system.isLongRange}
         setDamage={methods.setLongRangeDamage}
         setEnabled={methods.setIsLongRange}
-        {...(useExtendedRange && {
+        {...(showSpends && {
           spend: system.longRangeSpend,
           setSpend: methods.setLongRangeSpend,
         })}
       />
-      {useExtendedRange && (
+      {showExtendedRange && (
         <WeaponRange
           label="Extended range"
           damage={system.extendedRangeDamage}
           enabled={system.isExtendedRange}
           setDamage={methods.setExtendedRangeDamage}
           setEnabled={methods.setIsExtendedRange}
-          spend={system.extendedRangeSpend}
-          setSpend={methods.setExtendedRangeSpend}
+          {...(showSpends && {
+            spend: system.extendedRangeSpend,
+            setSpend: methods.setExtendedRangeSpend,
+          })}
         />
+      )}
+      {!settings.useExtendedRange && system.isExtendedRange && (
+        <GridField noLabel>
+          <Callout tone="warning">
+            <Translate>ExtendedRangeIsOff</Translate>
+          </Callout>
+        </GridField>
+      )}
+      {!settings.useRangeSpends && hasSpends && (
+        <GridField noLabel>
+          <Callout tone="warning">
+            <Translate>RangeSpendsAreOff</Translate>
+          </Callout>
+        </GridField>
       )}
       <GridField label="Uses ammo?">
         <Toggle checked={system.usesAmmo} onChange={methods.setUsesAmmo} />

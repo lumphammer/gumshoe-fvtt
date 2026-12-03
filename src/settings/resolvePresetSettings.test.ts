@@ -61,6 +61,16 @@ describe("resolvePresetSettings", () => {
     expect(resolved.longNotes).toEqual(["Mine"]);
   });
 
+  it("turns range spends on with Extended Range, for a preset from before they were split", () => {
+    const resolved = resolvePresetSettings({
+      schemaVersion: "v1",
+      displayName: "Older",
+      useExtendedRange: true,
+    } as PresetV1);
+    expect(resolved.useExtendedRange).toBe(true);
+    expect(resolved.useRangeSpends).toBe(true);
+  });
+
   it("turns ability categories given as names into objects", () => {
     const resolved = resolvePresetSettings({
       ...defaultSettings,

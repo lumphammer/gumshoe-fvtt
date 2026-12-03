@@ -174,8 +174,9 @@ suppressive fire, evasion, non-lethal attacks, rubber/special ammunition.
   - `useLethalityAndAutofire` (Lethality, burst, and full-auto; see Phase 4)
   - `useWalkingFire`
   - `useShotDryAndJams`
-  - `useExtendedRange` (the Extended range band, and spends to shoot at a
-    range at all, p. 098)
+  - `useExtendedRange` (the Extended range band, p. 098)
+  - `useRangeSpends` (spends to shoot at a range at all, p. 098; a range
+    with a spend isn't offered with it off)
   - `fullAutoSpendAbilities`: a list of ability names (default Athletics and
     Stability) for full-auto spends, edited on its own settings page; names
     vary by preset and language. Walking fire may want its own list.

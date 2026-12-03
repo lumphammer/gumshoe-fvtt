@@ -22,10 +22,16 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           onChange={setters.useTurnPassingInitiative}
         />
       </SettingsGridField>
-      <SettingsGridField label="Use Extended Range and range spends?">
+      <SettingsGridField label="Use Extended Range?">
         <Toggle
           checked={settings.useExtendedRange}
           onChange={setters.useExtendedRange}
+        />
+      </SettingsGridField>
+      <SettingsGridField label="Use range spends?">
+        <Toggle
+          checked={settings.useRangeSpends}
+          onChange={setters.useRangeSpends}
         />
       </SettingsGridField>
       <SettingsGridField label="Use damage application?">

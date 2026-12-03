@@ -23,6 +23,7 @@ const reportedSwitches = {
   useNpcCombatBonuses: null,
   useTurnPassingInitiative: null,
   useExtendedRange: null,
+  useRangeSpends: null,
   useWoundStatusEffects: null,
   useDamageApplication: null,
   useGunfireOnHumans: "useDamageApplication",

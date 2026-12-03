@@ -69,6 +69,7 @@ it("should accept an older export without the damage application settings", () =
   expect(validatedResult).not.toHaveProperty("fullAutoSpendAbilities");
   expect(validatedResult).not.toHaveProperty("useShotDryAndJams");
   expect(validatedResult).not.toHaveProperty("useExtendedRange");
+  expect(validatedResult).not.toHaveProperty("useRangeSpends");
   expect(validatedResult).not.toHaveProperty("useWalkingFire");
   expect(validatedResult).not.toHaveProperty("walkingFireSpendAbilities");
   expect(validatedResult).not.toHaveProperty("useWoundStatusEffects");
@@ -107,6 +108,7 @@ it("should preserve the damage application settings through a round trip", () =>
     useLethalityAndAutofire: true,
     useShotDryAndJams: true,
     useExtendedRange: true,
+    useRangeSpends: false,
     useWalkingFire: true,
     useWoundStatusEffects: true,
     walkingFireSpendAbilities: ["Athletics"],
@@ -116,6 +118,14 @@ it("should preserve the damage application settings through a round trip", () =>
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,
   );
+});
+
+it("should take range spends from Extended Range in an older export", () => {
+  for (const useExtendedRange of [true, false]) {
+    expect(
+      validateImportedSettings(JSON.stringify({ useExtendedRange })),
+    ).toEqual({ useExtendedRange, useRangeSpends: useExtendedRange });
+  }
 });
 
 it("should preserve the Sanity & Stability settings through a round trip", () => {

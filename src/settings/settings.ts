@@ -255,8 +255,13 @@ export const settings = {
   }),
   useExtendedRange: createSettingBoolean({
     key: "useExtendedRange",
-    name: "Use Extended Range and range spends?",
+    name: "Use Extended Range?",
     default: defaultSettings.useExtendedRange,
+  }),
+  useRangeSpends: createSettingBoolean({
+    key: "useRangeSpends",
+    name: "Use range spends?",
+    default: defaultSettings.useRangeSpends,
   }),
   useWalkingFire: createSettingBoolean({
     key: "useWalkingFire",

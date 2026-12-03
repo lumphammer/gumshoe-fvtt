@@ -3,6 +3,7 @@ import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 import { getPresetSettingChanges } from "../settings/getPresetSettingChanges";
 import { withNormalizedCategories } from "../settings/resolvePresetSettings";
 import { getSettingsDict, settings } from "../settings/settings";
+import { withSplitSettings } from "../settings/withSplitSettings";
 
 type WritableSettings = Record<
   string,
@@ -22,16 +23,15 @@ export const listKeys = (keys: readonly string[]) =>
  * the keys it wrote.
  */
 export const applyPresetSettings = async (
-  preset: PresetV1,
-  keys: readonly string[] = Object.keys(preset).filter((key) =>
-    Object.hasOwn(settings, key),
-  ),
+  presetAsWritten: PresetV1,
+  keys?: readonly string[],
 ): Promise<string[]> => {
+  // (first-run setup passes a preset as it was written)
+  const preset = withSplitSettings(presetAsWritten);
   const changes = Object.entries(
     getPresetSettingChanges(
-      // (first-run setup passes a preset as it was written)
       withNormalizedCategories(preset),
-      keys,
+      keys ?? Object.keys(preset).filter((key) => Object.hasOwn(settings, key)),
       getSettingsDict(),
     ),
   );

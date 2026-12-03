@@ -94,6 +94,7 @@ const initialState: State = {
     useLethalityAndAutofire: false,
     useShotDryAndJams: false,
     useExtendedRange: false,
+    useRangeSpends: false,
     useWalkingFire: false,
     useWoundStatusEffects: false,
     walkingFireSpendAbilities: [],

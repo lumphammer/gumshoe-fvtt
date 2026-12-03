@@ -96,8 +96,9 @@ they're ordinary packs now, so edit them in Foundry and run `extract-packs`.
   shotguns 5, assault rifle 20, SMG 30, machine guns 100, two grenades, one
   shot for launchers.
 - **Extended Range** (p. 098): with `useExtendedRange` on, weapons get an
-  Extended range band, and every range can have a spend which is taken from
-  the pool before the roll but doesn't add to it. Pistols and SMGs cost 2 at
+  Extended range band; with `useRangeSpends` on, every range can have a spend
+  which is taken from the pool before the roll but doesn't add to it. (With
+  range spends off, a range with a spend isn't offered at all.) Pistols and SMGs cost 2 at
   Long range; rifles and assault rifles have Extended range at 2. A scope
   takes a point off (edit the weapon). Sniping with a scope makes it free,
   which isn't modelled. Shotguns never get Extended range.

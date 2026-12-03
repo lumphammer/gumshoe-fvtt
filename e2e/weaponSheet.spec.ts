@@ -89,10 +89,10 @@ test("an open weapon sheet follows its actor's initiative ability", async ({
   ).toBeVisible();
 });
 
-test("an open weapon sheet follows the Extended Range setting", async ({
+test("an open weapon sheet follows the range spends setting", async ({
   page,
 }) => {
-  await setSettings(page, { useExtendedRange: false });
+  await setSettings(page, { useRangeSpends: false });
   const pcId = await createActor(page, {
     name: "Gunslinger",
     type: "pc",
@@ -104,11 +104,16 @@ test("an open weapon sheet follows the Extended Range setting", async ({
     system: pistol,
   });
   const sheet = await openSheet(page, `Actor.${pcId}.Item.${pistolId}`);
-  // range buttons are labelled "Long", or "Long · 2" when it costs points
+  // the pistol has Point Blank, and Long range for 2 points. Without range
+  // spends, Long isn't offered, which leaves one range: shown as text
   const costlyRange = sheet.getByText("Long · 2", { exact: true });
-  await expect(sheet.getByText("Long", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Point blank", { exact: true })).toBeVisible();
   await expect(costlyRange).toHaveCount(0);
+  // still a gun
+  await expect(
+    sheet.getByRole("button", { name: "Fire Pistol" }),
+  ).toBeVisible();
 
-  await setSettings(page, { useExtendedRange: true });
+  await setSettings(page, { useRangeSpends: true });
   await expect(costlyRange).toBeVisible();
 });

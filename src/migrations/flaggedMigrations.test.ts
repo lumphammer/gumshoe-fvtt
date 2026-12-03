@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   nanoid: vi.fn(),
   pcStats: { get: vi.fn(), set: vi.fn() },
   systemLogger: { info: vi.fn(), log: vi.fn() },
+  useExtendedRange: { get: vi.fn() },
+  useRangeSpends: { set: vi.fn() },
   useTurnPassingInitiative: { get: vi.fn() },
 }));
 
@@ -30,6 +32,8 @@ vi.mock("../settings/settings", () => ({
   settings: {
     combatAbilities: mocks.combatAbilities,
     pcStats: mocks.pcStats,
+    useExtendedRange: mocks.useExtendedRange,
+    useRangeSpends: mocks.useRangeSpends,
     useTurnPassingInitiative: mocks.useTurnPassingInitiative,
   },
 }));
@@ -218,6 +222,18 @@ describe("flagged migrations", () => {
       await flaggedMigrations.world["placeHitThresholdOnCombatTab"](null, null);
     }
     expect(mocks.pcStats.set).not.toHaveBeenCalled();
+  });
+
+  it("turns range spends on where Extended Range was on", async () => {
+    const migrate = () =>
+      flaggedMigrations.world["splitRangeSpendsFromExtendedRange"](null, null);
+    mocks.useRangeSpends.set.mockReset();
+    mocks.useExtendedRange.get.mockReturnValue(false);
+    await migrate();
+    expect(mocks.useRangeSpends.set).not.toHaveBeenCalled();
+    mocks.useExtendedRange.get.mockReturnValue(true);
+    await migrate();
+    expect(mocks.useRangeSpends.set).toHaveBeenCalledWith(true);
   });
 
   it("reuses an interrupted combat replacement instead of creating a duplicate", async () => {

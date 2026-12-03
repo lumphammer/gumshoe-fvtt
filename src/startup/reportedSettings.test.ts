@@ -83,6 +83,7 @@ describe("buildReportedSettings", () => {
         "useMwStyleAbilities": false,
         "useNetworkContacts": true,
         "useNpcCombatBonuses": false,
+        "useRangeSpends": true,
         "useSanityRules": true,
         "useShotDryAndJams": true,
         "useStabilityRules": true,

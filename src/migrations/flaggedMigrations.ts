@@ -225,6 +225,15 @@ export const flaggedMigrations: FlaggedMigrations = {
         hitThreshold: { ...hitThreshold, placement: "combat" },
       });
     },
+    /**
+     * "Use Extended Range" used to turn on range spends too; they're now a
+     * setting of their own. A world which had it on keeps both.
+     */
+    splitRangeSpendsFromExtendedRange: async () => {
+      if (settings.useExtendedRange.get()) {
+        await settings.useRangeSpends.set(true);
+      }
+    },
     convertCombats: async () => {
       assertGame(game);
       ui.notifications?.info("Migrating combats");

@@ -59,7 +59,8 @@ export const weaponSchema = {
   }),
   /**
    * points which must be spent to shoot at a range at all; they don't add
-   * to the roll (Extended Range, p. 098). Only used with useExtendedRange on.
+   * to the roll (Extended Range, p. 098). With useRangeSpends off, a range
+   * with a spend can't be fired at.
    */
   closeRangeSpend: new NumberField({
     nullable: false,

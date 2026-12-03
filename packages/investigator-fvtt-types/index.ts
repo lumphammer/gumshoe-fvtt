@@ -599,11 +599,19 @@ export interface PresetV1 {
    */
   useShotDryAndJams?: boolean;
   /**
-   * Fall of DELTA GREEN: weapons can have an Extended range band, and any
-   * range can need a spend (which doesn't add to the roll) before you can
-   * shoot at it at all (p. 098)
+   * Fall of DELTA GREEN: weapons can have an Extended range band, beyond Long
+   * (p. 098). Before `useRangeSpends`, this also turned on range spends: a
+   * preset or export which sets this but not `useRangeSpends` gets the same
+   * value for both.
    */
   useExtendedRange?: boolean;
+  /**
+   * A weapon's range can need a spend (which doesn't add to the roll) before
+   * you can shoot at it at all (Fall of DELTA GREEN p. 098, Trail of Cthulhu
+   * 2e's Pulp "extended range"). When off, a range with a spend isn't offered
+   * at all, so one weapon can serve with the rule on and off.
+   */
+  useRangeSpends?: boolean;
   /**
    * Fall of DELTA GREEN: after a burst or full-auto attack, pay to "walk" the
    * fire onto another target the original result would hit. Only applies

@@ -147,7 +147,7 @@ test("shooting at a costly range takes points that don't add to the roll", async
     weaponId,
     npcTokenIds: [npcTokenId],
   } = await setUpFight(page, { weapon: pistol });
-  await setSettings(page, { useExtendedRange: true });
+  await setSettings(page, { useRangeSpends: true });
   await targetTokens(page, [npcTokenId]);
   await forceDice(page, 6);
 
