@@ -195,6 +195,12 @@ translations, adding fields and settings, releases).
   with `vitest -u` after checking them.
 - Settings that have never been released can be renamed or merged without a
   migration: check with `git tag` / `git merge-base --is-ancestor`.
+- One setting per rule. Splitting a released setting later costs a
+  migration, plus code to read older exports and presets
+  (`withSplitSettings`): `useExtendedRange` once also turned on range
+  spends, until Trail of Cthulhu 2e wanted spends without the Extended band
+  (#1624). When a new feature has two parts a game could want apart, add two
+  settings from the start.
 - `PresetV1` is read from the types package's built `dist`, which `pnpm check`
   rebuilds. After changing it, vitest's typecheck can keep reporting the old
   type from its incremental cache: delete
