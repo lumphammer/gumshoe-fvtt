@@ -227,10 +227,15 @@ export const flaggedMigrations: FlaggedMigrations = {
     },
     /**
      * "Use Extended Range" used to turn on range spends too; they're now a
-     * setting of their own. A world which had it on keeps both.
+     * setting of their own. A world which had it on keeps both, unless range
+     * spends have been set since (a failed migration runs again later).
      */
     splitRangeSpendsFromExtendedRange: async () => {
-      if (settings.useExtendedRange.get()) {
+      assertGame(game);
+      const stored = game.settings.storage
+        .get("world")
+        ?.getSetting(`${c.systemId}.useRangeSpends`);
+      if (stored === undefined && settings.useExtendedRange.get()) {
         await settings.useRangeSpends.set(true);
       }
     },

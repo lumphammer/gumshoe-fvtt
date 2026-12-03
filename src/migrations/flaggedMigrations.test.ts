@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as c from "../constants";
 
@@ -224,16 +224,37 @@ describe("flagged migrations", () => {
     expect(mocks.pcStats.set).not.toHaveBeenCalled();
   });
 
-  it("turns range spends on where Extended Range was on", async () => {
+  describe("splitting range spends from Extended Range", () => {
+    const getSetting = vi.fn();
     const migrate = () =>
       flaggedMigrations.world["splitRangeSpendsFromExtendedRange"](null, null);
-    mocks.useRangeSpends.set.mockReset();
-    mocks.useExtendedRange.get.mockReturnValue(false);
-    await migrate();
-    expect(mocks.useRangeSpends.set).not.toHaveBeenCalled();
-    mocks.useExtendedRange.get.mockReturnValue(true);
-    await migrate();
-    expect(mocks.useRangeSpends.set).toHaveBeenCalledWith(true);
+    beforeEach(() => {
+      vi.stubGlobal("game", {
+        settings: { storage: new Map([["world", { getSetting }]]) },
+      });
+      getSetting.mockReset();
+      mocks.useRangeSpends.set.mockReset();
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("turns range spends on where Extended Range was on", async () => {
+      mocks.useExtendedRange.get.mockReturnValue(false);
+      await migrate();
+      expect(mocks.useRangeSpends.set).not.toHaveBeenCalled();
+      mocks.useExtendedRange.get.mockReturnValue(true);
+      await migrate();
+      expect(mocks.useRangeSpends.set).toHaveBeenCalledWith(true);
+      expect(getSetting).toHaveBeenCalledWith("investigator.useRangeSpends");
+    });
+
+    it("leaves range spends alone once they've been set", async () => {
+      mocks.useExtendedRange.get.mockReturnValue(true);
+      getSetting.mockReturnValue({ value: false });
+      await migrate();
+      expect(mocks.useRangeSpends.set).not.toHaveBeenCalled();
+    });
   });
 
   it("reuses an interrupted combat replacement instead of creating a duplicate", async () => {
