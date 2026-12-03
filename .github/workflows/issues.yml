@@ -14,7 +14,7 @@ jobs:
         with:
           # You can target a project in a different organization
           # to the issue
-          project-url: https://github.com/users/n3dst4/projects/2
+          project-url: https://github.com/users/lumphammer/projects/2
           github-token: ${{ secrets.ISSUES_PROJECTS_PAT }}
           # labeled: bug, needs-triage
           # label-operator: OR
