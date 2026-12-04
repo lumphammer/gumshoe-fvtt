@@ -238,12 +238,15 @@ test("a weapon's burst is a whole number of bullets, at least one", async ({
         system: { ammoPerBurst },
       })),
     );
-    return items.map(
-      (item) =>
+    // by name: under load, Foundry can hand them back in another order
+    return Object.fromEntries(
+      items.map((item) => [
+        item.name,
         (item.system as unknown as { ammoPerBurst: number }).ammoPerBurst,
+      ]),
     );
   });
-  expect(sizes).toEqual([2, 1]);
+  expect(sizes).toEqual({ "Burst of 1.5": 2, "Burst of 0": 1 });
 });
 
 test("a critical hit adds two damage rolls together", async ({ page }) => {
