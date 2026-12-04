@@ -138,12 +138,18 @@ up() {
     if [[ -z "$license" ]]; then
       license="$(json_field "$ROOT/foundryconfig.json" dataPath)/Config/license.json"
     fi
+    # (a container being recreated has a copy already)
+    if [[ ! -f "$license" && -f "$DATA/Config/license.json" ]]; then
+      license="$DATA/Config/license.json"
+    fi
     if [[ ! -f "$license" ]]; then
       echo "No signed Foundry licence found at $license; set E2E_FOUNDRY_LICENSE." >&2
       exit 1
     fi
     mkdir -p "$DATA/Config" "$DATA/Data/systems" "$DATA/Data/worlds"
-    cp "$license" "$DATA/Config/license.json"
+    if [[ "$license" != "$DATA/Config/license.json" ]]; then
+      cp "$license" "$DATA/Config/license.json"
+    fi
     install_system
     install_modules
     # keep-id and label=disable let Foundry write to the bind-mounted folder
