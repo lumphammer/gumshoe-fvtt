@@ -115,27 +115,37 @@ up() {
   # a container keeps the image it was created from, so one left from before
   # the image was updated would run an older Foundry: replace it (its data
   # folder stays). Only if both are known: with the image missing, keep it.
+  # A running one may be in use by a test run, so that waits for `restart`.
   local container_image="" image=""
   if podman container exists "$CONTAINER"; then
     container_image=$(podman container inspect -f '{{.Image}}' "$CONTAINER") || true
     image=$(podman image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) || true
   fi
+  local stale=false
   if [[ -n "$container_image" && -n "$image" && "$container_image" != "$image" ]]; then
-    echo "Foundry $CONTAINER is on an old image; recreating it"
-    podman rm -f "$CONTAINER" >/dev/null
+    stale=true
   fi
   if podman container exists "$CONTAINER"; then
     if [[ "$(podman container inspect -f '{{.State.Running}}' "$CONTAINER")" == true ]]; then
       echo "Foundry $CONTAINER is already up"
+      if [[ "$stale" == true ]]; then
+        echo "  (on an old image: \`pnpm e2e:foundry restart\` updates it)"
+      fi
       return
     fi
+    if [[ "$stale" == true ]]; then
+      echo "Foundry $CONTAINER is on an old image; recreating it"
+      podman rm "$CONTAINER" >/dev/null
+    fi
+  fi
+  if podman container exists "$CONTAINER"; then
     # copy while Foundry is stopped, so the packs aren't open
     install_system
     install_modules
     podman start "$CONTAINER" >/dev/null
   else
     local license=${E2E_FOUNDRY_LICENSE:-}
-    if [[ -z "$license" ]]; then
+    if [[ -z "$license" && -f "$ROOT/foundryconfig.json" ]]; then
       license="$(json_field "$ROOT/foundryconfig.json" dataPath)/Config/license.json"
     fi
     # (a container being recreated has a copy already)
@@ -143,7 +153,7 @@ up() {
       license="$DATA/Config/license.json"
     fi
     if [[ ! -f "$license" ]]; then
-      echo "No signed Foundry licence found at $license; set E2E_FOUNDRY_LICENSE." >&2
+      echo "No signed Foundry licence found${license:+ at $license}; set E2E_FOUNDRY_LICENSE." >&2
       exit 1
     fi
     mkdir -p "$DATA/Config" "$DATA/Data/systems" "$DATA/Data/worlds"
