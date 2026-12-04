@@ -17,13 +17,11 @@ export const usageStatsEndpointPattern =
   "https://ingest.stats.lumphammer.net/**";
 
 /** Wait until Foundry has finished loading the world in this page. */
-export async function waitForGameReady(page: Page) {
+export async function waitForGameReady(page: Page, timeout = 30_000) {
   await page.waitForFunction(
     () => (globalThis as { game?: foundry.Game }).game?.ready === true,
     null,
-    {
-      timeout: 30_000,
-    },
+    { timeout },
   );
 }
 
@@ -50,7 +48,7 @@ const ignoredErrors: RegExp[] = [
  * has the canvas. With no GPU, the canvas renders in software, slowly enough
  * to hold up everything else, so keep its work down.
  */
-function clientSettings(canvas: boolean) {
+export function clientSettings(canvas: boolean) {
   return [
     { name: "core.noCanvas", value: String(!canvas) },
     { name: "core.performanceMode", value: "0" },
