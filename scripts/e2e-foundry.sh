@@ -112,6 +112,15 @@ install_modules() {
 }
 
 up() {
+  # a container keeps the image it was created from, so one left from before
+  # the image was updated would run an older Foundry: replace it (its data
+  # folder stays)
+  if podman container exists "$CONTAINER" &&
+    [[ "$(podman container inspect -f '{{.Image}}' "$CONTAINER")" != \
+      "$(podman image inspect -f '{{.Id}}' "$IMAGE")" ]]; then
+    echo "Foundry $CONTAINER is on an old image; recreating it"
+    podman rm -f "$CONTAINER" >/dev/null
+  fi
   if podman container exists "$CONTAINER"; then
     if [[ "$(podman container inspect -f '{{.State.Running}}' "$CONTAINER")" == true ]]; then
       echo "Foundry $CONTAINER is already up"

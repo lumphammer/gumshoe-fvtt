@@ -226,6 +226,10 @@ async function setUpServer(browser: Browser, server: FoundryServer) {
       "usageStatsConsent" as never,
       "no" as never,
     );
+    // A world setting: no scrolling text over tokens when their actors
+    // change. It animates on, and the next test switching scene tears the
+    // canvas down under it, so PIXI throws into that test.
+    await game.settings.set("core", "scrollingStatusText", false);
   });
   await page.context().storageState({ path: server.gmStorageStatePath });
   await page.close();
