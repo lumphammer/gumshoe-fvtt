@@ -21,8 +21,9 @@
 # ~/foundrydata/e2e-1; and so on (e2e/config.ts works out the same).
 #
 # Settings (environment variables):
-#   E2E_FOUNDRY_SERVERS    how many servers (default 3; keep in step with
-#                          e2e/config.ts)
+#   E2E_FOUNDRY_SERVERS    how many servers (default: as many as suit this
+#                          machine, from e2e/serverCount.ts, which the tests
+#                          use too)
 #   E2E_FOUNDRY_CONTAINER  first container's name (default fvtt-e2e)
 #   E2E_FOUNDRY_IMAGE      image (default ghcr.io/n3dst4/fvtt:14)
 #   E2E_FOUNDRY_PORT       first server's host port (default 30099)
@@ -34,7 +35,7 @@
 set -Eeuo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SERVERS=${E2E_FOUNDRY_SERVERS:-3}
+SERVERS=$(pnpm --silent --dir "$ROOT" exec node "$ROOT/e2e/serverCount.ts")
 FIRST_CONTAINER=${E2E_FOUNDRY_CONTAINER:-fvtt-e2e}
 IMAGE=${E2E_FOUNDRY_IMAGE:-ghcr.io/n3dst4/fvtt:14}
 FIRST_PORT=${E2E_FOUNDRY_PORT:-30099}

@@ -11,8 +11,9 @@ These aren't part of `pnpm check` or CI yet: they need a licensed Foundry.
    Vite dev server, so rebuild after changing code.
 2. Start the test Foundry servers: `pnpm e2e:foundry up`. The tests run in
    parallel, one worker per server, because a Foundry runs only one world at
-   a time. This runs `E2E_FOUNDRY_SERVERS` of them (default 3), in podman
-   containers: `fvtt-e2e` on http://localhost:30099, with its own data folder
+   a time. It runs as many as suit the machine (half its physical cores, as
+   far as its memory allows: see [`serverCount.ts`](serverCount.ts)), or
+   `E2E_FOUNDRY_SERVERS` of them, in podman containers: `fvtt-e2e` on http://localhost:30099, with its own data folder
    (`~/foundrydata/e2e`), then `fvtt-e2e-1` on 30100 (`~/foundrydata/e2e-1`),
    and so on. It copies the signed licence from the `dataPath` in
    `foundryconfig.json`. See the top of
@@ -25,8 +26,8 @@ These aren't part of `pnpm check` or CI yet: they need a licensed Foundry.
    libraries: `pnpm exec playwright install-deps chromium` installs them on
    Debian and Ubuntu, and on Fedora `ldd` on the browser binary shows what's
    missing.
-4. `pnpm e2e`. It uses as many servers as `E2E_FOUNDRY_SERVERS` says, so
-   set it the same way for both commands to use fewer. Add `--ui` or
+4. `pnpm e2e`. It works out the number of servers the same way, so if you
+   set `E2E_FOUNDRY_SERVERS`, set it for both commands. Add `--ui` or
    `--headed` to watch, or
    `pnpm exec playwright show-trace test-results/.../trace.zip` to step
    through a failure.
