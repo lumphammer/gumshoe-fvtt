@@ -9,6 +9,7 @@ import {
   test,
   updateAbility,
 } from "./foundry.ts";
+import { fodgTraumaTypes } from "./stabilitySettings.ts";
 import { testTheme } from "./themes.ts";
 
 // The catalogue's runtime (docs/theming.md): a theme's override patches a
@@ -269,7 +270,8 @@ test("regions and panels, and V1 panel and root styles still apply", async ({
   }
   // the attack panel is the grid itself, as before
   const attack = sheet.locator(".inv-panel.inv-field-grid__root");
-  await expect(attack).toContainText(/Fire Revolver/);
+  // (new weapons are point blank only, so melee)
+  await expect(attack).toContainText(/Attack with Revolver/);
   await expect(attack).toHaveCSS("display", "grid");
 
   // an item's sheet: its body is on the wallpaper (no region), and its box of
@@ -440,13 +442,19 @@ test("controls: a checkbox's box can be patched, check buttons work from the key
       },
     ),
   );
-  await setSettings(page, { defaultThemeName: "controlsReviewTheme" });
+  // (the adaptation tracker's boxes are checkboxes)
+  await setSettings(page, {
+    defaultThemeName: "controlsReviewTheme",
+    useBonds: true,
+    traumaTypes: fodgTraumaTypes(),
+  });
   const actorId = await createActor(page, { name: "Checked", type: "pc" });
   await updateAbility(page, actorId, "Athletics", { pool: 3, rating: 3 });
 
   // the checkbox's box: the override patches it, so the border stays
   const sheet = await openSheet(page, `Actor.${actorId}`);
   await sheet.getByLabel("Edit mode").click();
+  await sheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
   const box = sheet.locator(".inv-checkbox__box").first();
   await expect(box).toHaveCSS("background-color", "rgb(0, 160, 0)");
   await expect(box).toHaveCSS("border-top-style", "solid");
@@ -457,6 +465,7 @@ test("controls: a checkbox's box can be patched, check buttons work from the key
   await expect(tick).toHaveCSS("visibility", "visible");
 
   // a toggle that's on: accent track, onAccent thumb
+  await sheet.locator(".tab-strip > label", { hasText: "Abilities" }).click();
   const editMode = sheet.locator(".inv-toggle__track", {
     has: page.locator(".inv-toggle__thumb"),
   });
