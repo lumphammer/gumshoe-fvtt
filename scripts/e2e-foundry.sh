@@ -157,7 +157,7 @@ up() {
       exit 1
     fi
     mkdir -p "$DATA/Config" "$DATA/Data/systems" "$DATA/Data/worlds"
-    if [[ "$license" != "$DATA/Config/license.json" ]]; then
+    if [[ ! "$license" -ef "$DATA/Config/license.json" ]]; then
       cp "$license" "$DATA/Config/license.json"
     fi
     install_system
