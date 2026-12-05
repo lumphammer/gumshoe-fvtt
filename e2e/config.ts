@@ -77,6 +77,8 @@ export function gmContextOptions(server: FoundryServer) {
     baseURL: server.url,
     storageState: server.gmStorageStatePath,
     viewport: { width: 1600, height: 1000 },
+    // settings pages appear without sliding in, so tests needn't wait for them
+    reducedMotion: "reduce" as const,
   };
 }
 

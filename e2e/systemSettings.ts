@@ -25,9 +25,12 @@ export async function openSystemSettings(page: Page) {
  * from 0. Returns how many there are.
  */
 export async function markMenuLinks(app: Locator) {
-  // let any page finish sliding in
-  await app.page().waitForTimeout(400);
-  return app.evaluate((app) => {
+  return app.evaluate(async (app) => {
+    // pages don't slide with reduced motion (`gmContextOptions`), but the one
+    // going away is only removed a frame or so later
+    for (let i = 0; i < 2; i++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
     const links = Array.from(
       app.querySelectorAll<HTMLElement>(
         'nav:not([aria-label="Breadcrumbs"]) a',
