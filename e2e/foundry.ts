@@ -612,9 +612,24 @@ export async function visitEveryTab(
   sheet: Locator,
   /** something to do on each tab (and before clicking any) */
   onEachTab?: () => Promise<void>,
+  {
+    skipOpeningTab = false,
+  }: {
+    /** leave out the tab the sheet is showing (e.g. one tested on its own) */
+    skipOpeningTab?: boolean;
+  } = {},
 ) {
-  await onEachTab?.();
+  // icon-only tabs have no text
+  const tabKey = async (tab: Locator) =>
+    (await tab.innerText()) || (await tab.innerHTML());
   const visited = new Set<string>();
+  if (skipOpeningTab) {
+    visited.add(
+      await tabKey(sheet.locator('.tab-strip > label[aria-selected="true"]')),
+    );
+  } else {
+    await onEachTab?.();
+  }
   for (let round = 0; round < 10; round++) {
     const tabs = sheet.locator(".tab-strip > label");
     const count = await tabs.count();
@@ -622,8 +637,7 @@ export async function visitEveryTab(
     for (let i = 0; i < count; i++) {
       const tab = tabs.nth(i);
       if (!(await tab.isVisible())) continue;
-      // icon-only tabs have no text
-      const key = (await tab.innerText()) || (await tab.innerHTML());
+      const key = await tabKey(tab);
       if (visited.has(key)) continue;
       visited.add(key);
       await tab.click();
