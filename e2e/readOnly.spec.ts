@@ -34,29 +34,31 @@ async function pokeEverything(
         "[role=switch]",
       ].join(", "),
     );
-  // count again each time round: poking one control can take others away
-  // (or the tab may still have been swapping in), and `evaluate` would wait
-  // for a control that's gone
-  for (let i = 0; i < Math.min(await controls.count(), 300); i++) {
-    const control = controls.nth(i);
-    // disabled controls are what we want, so skip them. The timeout is for
-    // a control that goes between counting and looking.
-    const state = await control
-      .evaluate(
-        (e) => ({
-          tag: e.tagName.toLowerCase(),
-          usable:
-            !(e as HTMLButtonElement).disabled &&
-            e.getAttribute("aria-disabled") !== "true" &&
-            e.getAttribute("contenteditable") !== "false" &&
-            e.checkVisibility(),
-        }),
-        undefined,
-        { timeout: 1000 },
-      )
-      .catch(() => ({ tag: "", usable: false }));
-    if (!state.usable) continue;
-    const { tag } = state;
+  // The next control from `from` that isn't disabled, looked for in the page
+  // all at once (one call per poke, not several per control). Looked for
+  // again after each poke: poking one control can take others away (or the
+  // tab may still have been swapping in).
+  const nextUsable = (from: number) =>
+    controls.evaluateAll((elements, from) => {
+      for (let index = from; index < Math.min(elements.length, 300); index++) {
+        const e = elements[index];
+        const usable =
+          !(e as HTMLButtonElement).disabled &&
+          e.getAttribute("aria-disabled") !== "true" &&
+          e.getAttribute("contenteditable") !== "false" &&
+          e.checkVisibility();
+        if (usable) return { index, tag: e.tagName.toLowerCase() };
+      }
+      return null;
+    }, from);
+  // disabled controls are what we want, so only the others are poked
+  for (
+    let next = await nextUsable(0);
+    next;
+    next = await nextUsable(next.index + 1)
+  ) {
+    const control = controls.nth(next.index);
+    const { tag } = next;
     const errorsBefore = pageErrors.length;
     try {
       if (tag === "input" || tag === "textarea") {
