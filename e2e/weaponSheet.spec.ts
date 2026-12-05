@@ -105,7 +105,8 @@ test("an open weapon sheet follows the Extended Range setting", async ({
   });
   const sheet = await openSheet(page, `Actor.${pcId}.Item.${pistolId}`);
   // the pistol has Point Blank, and Long range for 2 points. Without Extended
-  // Range (and its range spends), Long isn't offered, which leaves one range: shown as text
+  // Range (and its range spends), Long isn't offered, which leaves one range:
+  // shown as text
   const costlyRange = sheet.getByText("Long · 2", { exact: true });
   await expect(sheet.getByText("Point blank", { exact: true })).toBeVisible();
   await expect(costlyRange).toHaveCount(0);
@@ -116,4 +117,47 @@ test("an open weapon sheet follows the Extended Range setting", async ({
 
   await setSettings(page, { useExtendedRange: true });
   await expect(costlyRange).toBeVisible();
+});
+
+test("a weapon's spends stay in its config while it's open, with Extended Range off", async ({
+  page,
+}) => {
+  await setSettings(page, { useExtendedRange: false });
+  const pcId = await createActor(page, { name: "Tinkerer", type: "pc" });
+  const pistolId = await createOwnedItem(page, pcId, {
+    name: "Pistol",
+    type: "weapon",
+    system: pistol,
+  });
+  const sheet = await openSheet(page, `Actor.${pcId}.Item.${pistolId}`);
+  const config = sheet.locator(
+    '.window-header [data-action="toggleSheetSettings"]',
+  );
+  await config.click();
+  // the pistol's Long range spend shows, so it can be taken off
+  const spendHeading = sheet.getByText("Spend", { exact: true });
+  const warning = sheet.getByText(
+    /Extended Range and range spends are disabled/,
+  );
+  await expect(spendHeading).toBeVisible();
+  await expect(warning).toBeVisible();
+
+  // taken down to 0, it stays (a click too many shouldn't hide it)
+  await page.evaluate(
+    async ({ pcId, pistolId }) => {
+      await game.actors
+        ?.get(pcId)
+        ?.items.get(pistolId)
+        ?.update({ system: { longRangeSpend: 0 } });
+    },
+    { pcId, pistolId },
+  );
+  await expect(warning).toBeHidden();
+  await expect(spendHeading).toBeVisible();
+
+  // until the config is opened again
+  await config.click();
+  await config.click();
+  await expect(sheet.getByText("Long range", { exact: true })).toBeVisible();
+  await expect(spendHeading).toHaveCount(0);
 });
