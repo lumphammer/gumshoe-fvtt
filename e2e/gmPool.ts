@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import fs from "node:fs";
+import path from "node:path";
 
 import type { FoundryServer } from "./config.ts";
 
@@ -33,6 +34,8 @@ function readPool(server: FoundryServer): GMPool {
 }
 
 function writePool(server: FoundryServer, pool: GMPool) {
+  // (a fresh checkout has no .auth yet)
+  fs.mkdirSync(path.dirname(server.gmPoolPath), { recursive: true });
   fs.writeFileSync(server.gmPoolPath, JSON.stringify(pool, null, 2));
 }
 
