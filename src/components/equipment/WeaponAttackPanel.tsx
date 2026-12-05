@@ -92,6 +92,14 @@ const getSpendOptions = (available: number) =>
     enabled: option.value <= available,
   }));
 
+const getRangeHover = (range: { fullLabel: string; spend: number }) =>
+  range.spend > 0
+    ? getTranslated("RangeCostsN", {
+        Range: range.fullLabel,
+        N: String(range.spend),
+      })
+    : range.fullLabel;
+
 type WeaponAttackPanelProps = {
   weapon: WeaponItem;
 };
@@ -113,7 +121,8 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const [spend, setSpend] = useState(0);
   const [bonusPool, setBonusPool] = useState(0);
   const [fireMode, setFireMode] = useState<FireMode>("single");
-  const [rangeIndex, setRangeIndex] = useState(0);
+  // by name: which ranges are offered can change under it
+  const [rangeName, setRangeName] = useState<string | null>(null);
   // spends from other abilities on full-auto, by ability name
   const [extraSpendsByName, setExtraSpendsByName] = useState<
     Record<string, number>
@@ -184,8 +193,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     };
   });
   const ability = fromActor.ability;
-  const useExtendedRange = settings.useExtendedRange;
-  const ranges = [
+  const allRanges = [
     {
       name: "point blank",
       label: getTranslatedOr("PointBlankShort", "Point Blank"),
@@ -218,31 +226,33 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       damage: system.longRangeDamage,
       spend: system.longRangeSpend,
     },
-    ...(useExtendedRange
-      ? [
-          {
-            name: "extended range",
-            label: getTranslatedOr("ExtendedRangeShort", "Extended Range"),
-            fullLabel: getTranslated("Extended Range"),
-            enabled: system.isExtendedRange,
-            damage: system.extendedRangeDamage,
-            spend: system.extendedRangeSpend,
-          },
-        ]
-      : []),
-  ].map((range) => ({
-    ...range,
-    // range spends are part of the Extended Range rule
-    spend: useExtendedRange ? range.spend : 0,
-  }));
-  const enabledRanges = ranges.filter((range) => range.enabled);
+    {
+      name: "extended range",
+      label: getTranslatedOr("ExtendedRangeShort", "Extended Range"),
+      fullLabel: getTranslated("Extended Range"),
+      enabled: system.isExtendedRange,
+      damage: system.extendedRangeDamage,
+      spend: system.extendedRangeSpend,
+    },
+  ];
+  // only the ranges the weapon can fire at with the world's rules: without
+  // Extended Range, neither that band nor a range with a spend is one of
+  // them (so one weapon serves whether the rule is used or not: Trail of
+  // Cthulhu's Purist pistols stop at Near, its Pulp ones pay for Long)
+  const ranges = allRanges.filter(
+    (range) =>
+      range.enabled &&
+      (settings.useExtendedRange ||
+        (range.name !== "extended range" && range.spend === 0)),
+  );
   // the picked range can be switched off in the config tab
-  const effectiveRange = ranges[rangeIndex]?.enabled
-    ? ranges[rangeIndex]
-    : enabledRanges[0];
-  // melee weapons only have point blank, so there's nothing to pick
+  const effectiveRange =
+    ranges.find((range) => range.name === rangeName) ?? ranges[0];
+  // melee weapons only have point blank (from the weapon's own ranges: a gun
+  // which settings leave at point blank is still fired)
+  const configuredRanges = allRanges.filter((range) => range.enabled);
   const isMeleeOnly =
-    enabledRanges.length === 1 && enabledRanges[0] === ranges[0];
+    configuredRanges.length === 1 && configuredRanges[0].name === "point blank";
 
   // shooting at some ranges costs points, which don't add to the roll
   // (p. 098). They come out of the same pool, before the spend.
@@ -407,7 +417,12 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   if (effectiveRange === undefined) {
     blockers.push({
       key: "range",
-      message: getTranslated("WeaponHasNoRanges"),
+      message: getTranslated(
+        // its ranges are all for rules which are off
+        configuredRanges.length > 0
+          ? "WeaponHasNoRangesInWorld"
+          : "WeaponHasNoRanges",
+      ),
     });
   }
 
@@ -507,26 +522,23 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
             />
           </GridField>
         ))}
-        {!isMeleeOnly && (
+        {ranges.length === 1 && (
+          <GridField label="Range">{getRangeHover(ranges[0])}</GridField>
+        )}
+        {ranges.length > 1 && (
           <GridField label="Range">
             <CheckButtons
               size={1}
-              onChange={setRangeIndex}
+              onChange={(index) => setRangeName(ranges[index].name)}
               selected={effectiveRange ? ranges.indexOf(effectiveRange) : -1}
               options={ranges.map((range, index) => ({
                 label:
                   range.spend > 0
                     ? `${range.label} · ${range.spend}`
                     : range.label,
-                hover:
-                  range.spend > 0
-                    ? getTranslated("RangeCostsN", {
-                        Range: range.fullLabel,
-                        N: String(range.spend),
-                      })
-                    : range.fullLabel,
+                hover: getRangeHover(range),
                 value: index,
-                enabled: range.enabled,
+                enabled: true,
               }))}
             />
           </GridField>
