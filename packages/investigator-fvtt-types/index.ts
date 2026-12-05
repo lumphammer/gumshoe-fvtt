@@ -599,9 +599,10 @@ export interface PresetV1 {
    */
   useShotDryAndJams?: boolean;
   /**
-   * Fall of DELTA GREEN: weapons can have an Extended range band, and any
-   * range can need a spend (which doesn't add to the roll) before you can
-   * shoot at it at all (p. 098)
+   * Fall of DELTA GREEN (p. 098), Trail of Cthulhu's Pulp mode: weapons can
+   * have an Extended range band, and any range can need a spend (which
+   * doesn't add to the roll) before you can shoot at it at all. With this off,
+   * a range with a spend isn't offered, so one weapon serves either way.
    */
   useExtendedRange?: boolean;
   /**
