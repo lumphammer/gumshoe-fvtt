@@ -1,133 +1,17 @@
-import { getTokenHealth, knife, setUpFight } from "./fight.ts";
 import {
   createActor,
   createPlayer,
   expect,
-  forceDice,
   giveOwnership,
-  lastChatMessage,
   openSheet,
-  reloadGame,
   setSettings,
-  targetTokens,
   test,
 } from "./foundry.ts";
 
-// What players can and can't do. Set permissions before a player joins:
+// What players can and can't do (and attackPermissions.spec.ts,
+// ownershipChanges.spec.ts). Set permissions before a player joins:
 // changing them while a player without a canvas is logged in trips over a
 // Foundry bug (Actor#_onUpdate calls canvas.tokens.cycleTokens regardless).
-
-test.describe("attack cards", () => {
-  test.use({ canvas: true });
-
-  test("a player sees whether they hit, but a target's Health only with Observer permission", async ({
-    page,
-    joinAs,
-  }) => {
-    const {
-      pcId,
-      weaponId,
-      npcIds: [cultistId],
-      npcTokenIds: [cultist],
-    } = await setUpFight(page, { weapon: knife, cultists: 1 });
-    const playerId = await createPlayer(page, "Peeker");
-    await giveOwnership(page, pcId, playerId);
-
-    const player = await joinAs("Peeker");
-    await targetTokens(player, [cultist]);
-    await forceDice(player, 6);
-    const sheet = await openSheet(player, `Actor.${pcId}.Item.${weaponId}`);
-    await sheet
-      .getByRole("button", { name: "Attack Cultist 1 with Weapon" })
-      .click();
-
-    const card = lastChatMessage(player);
-    await expect(card).toContainText("Hit Threshold3: Hit");
-    // the wound state, but not the numbers
-    await expect(card).toContainText("Health(OK)");
-    await expect(card).not.toContainText("10 → 4");
-    // the GM sees them
-    await expect(lastChatMessage(page)).toContainText("10 → 4");
-
-    // with Observer permission (and a fresh look at the card), they show
-    await giveOwnership(page, cultistId, playerId, "OBSERVER");
-    await reloadGame(player);
-    await expect(lastChatMessage(player)).toContainText("10 → 4");
-    // nothing changed on the way
-    expect(await getTokenHealth(page, cultist)).toBe(10);
-  });
-
-  test("a player can't change someone else's attack card", async ({
-    page,
-    joinAs,
-  }) => {
-    const {
-      pcId,
-      weaponId,
-      npcTokenIds: [cultist],
-    } = await setUpFight(page, { weapon: knife });
-    await createPlayer(page, "Meddler");
-    // the GM attacks
-    await targetTokens(page, [cultist]);
-    await forceDice(page, 6);
-    const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
-    await sheet
-      .getByRole("button", { name: "Attack Cultist 1 with Weapon" })
-      .click();
-    await expect(lastChatMessage(page)).toContainText("Cultist 1");
-    const messageId = await page.evaluate(
-      () => game.messages.contents.at(-1)!.id,
-    );
-
-    const player = await joinAs("Meddler");
-    const card = lastChatMessage(player);
-    await expect(card).toContainText("Cultist 1");
-    // no controls for them
-    await expect(
-      card.getByRole("button", { name: "Apply damage" }),
-    ).toHaveCount(0);
-    await expect(card.getByLabel("Cover for Cultist 1")).toHaveCount(0);
-
-    // and the GM's client ignores them if they ask anyway
-    await player.evaluate(
-      ({ messageId, targetId }) => {
-        game.socket.emit("system.investigator", {
-          type: "editAttack",
-          messageId,
-          edit: { kind: "applyDamage", targetId, undo: false },
-        });
-        game.socket.emit("system.investigator", {
-          type: "editAttack",
-          messageId,
-          edit: { kind: "updateTarget", targetId, update: { cover: "full" } },
-        });
-      },
-      {
-        messageId,
-        targetId: await page.evaluate(
-          () =>
-            (
-              game.messages.contents.at(-1)!.system as unknown as {
-                targets: { id: string }[];
-              }
-            ).targets[0].id,
-        ),
-      },
-    );
-    await page.waitForTimeout(2000);
-    expect(await getTokenHealth(page, cultist)).toBe(10);
-    expect(
-      await page.evaluate(
-        () =>
-          (
-            game.messages.contents.at(-1)!.system as unknown as {
-              targets: { cover: string; applied: unknown }[];
-            }
-          ).targets[0],
-      ),
-    ).toMatchObject({ cover: "partial", applied: null });
-  });
-});
 
 test("only the GM can open the system settings", async ({ page, joinAs }) => {
   await createPlayer(page, "Tinkerer");
@@ -248,64 +132,6 @@ test("with Limited permission, players see a character's name and picture, not t
   await expect(pcSheet).toContainText("Professor Ellery");
   await expect(pcSheet).toContainText("Archivist");
   await expect(npcSheet).toContainText("Knows everything");
-});
-
-test.describe("ownership changes", () => {
-  // changing ownership with a player logged in needs the canvas (see above)
-  test.use({ canvas: true });
-
-  test("an open PC sheet follows the player's ownership changing", async ({
-    page,
-    joinAs,
-  }) => {
-    const pcId = await createActor(page, { name: "Dr Ellery", type: "pc" });
-    const playerId = await createPlayer(page, "Shifting Ownership");
-    await giveOwnership(page, pcId, playerId, "OBSERVER");
-
-    const player = await joinAs("Shifting Ownership");
-    const sheet = await openSheet(player, `Actor.${pcId}`);
-    const name = sheet.getByRole("textbox", { name: "Name" }).first();
-    await expect(name).toBeVisible();
-    await expect(name).not.toBeEditable();
-
-    // the sheet's React tree isn't re-rendered by Foundry: it follows the
-    // actor's ownership itself
-    await giveOwnership(page, pcId, playerId, "OWNER");
-    await expect(name).toBeEditable();
-    // the portrait offers to change the picture, now they own it
-    await sheet.getByTestId("image-pickle").click();
-    await expect(sheet.getByText("Edit", { exact: true })).toBeVisible();
-    await giveOwnership(page, pcId, playerId, "LIMITED");
-    await expect(sheet.locator(".tab-strip")).toHaveCount(0);
-    await expect(sheet).toContainText("Dr Ellery");
-    await giveOwnership(page, pcId, playerId, "OBSERVER");
-    await expect(sheet.locator(".tab-strip")).toHaveCount(1);
-  });
-
-  test("an open party sheet follows the player's ownership changing", async ({
-    page,
-    joinAs,
-  }) => {
-    const partyId = await createActor(page, {
-      name: "The Unchanging",
-      type: "party",
-    });
-    const playerId = await createPlayer(page, "Party Promoted");
-    await giveOwnership(page, partyId, playerId, "OBSERVER");
-
-    const player = await joinAs("Party Promoted");
-    const sheet = await openSheet(player, `Actor.${partyId}`);
-    // its name is a compiled input inside another (`AsyncTextInput`), in a
-    // sheet which doesn't provide `IsEditableContext`
-    const name = sheet.getByRole("textbox").first();
-    await expect(name).toHaveValue("The Unchanging");
-    await expect(name).not.toBeEditable();
-
-    await giveOwnership(page, partyId, playerId, "OWNER");
-    await expect(name).toBeEditable();
-    await giveOwnership(page, partyId, playerId, "OBSERVER");
-    await expect(name).not.toBeEditable();
-  });
 });
 
 test("with Limited permission, players don't see equipment fields hidden from them", async ({

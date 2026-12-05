@@ -16,7 +16,8 @@ import {
   foundryServers,
   worldId,
 } from "./config.ts";
-import { joinAs, waitForGameReady } from "./foundry.ts";
+import { clientSettings, joinAs, waitForGameReady } from "./foundry.ts";
+import { gmNames, saveGMPool } from "./gmPool.ts";
 
 /**
  * Where Foundry's front page redirects to: "setup" when no world is running,
@@ -55,9 +56,29 @@ async function postAction(
   return body;
 }
 
+/**
+ * A page for setting up a server, with the canvas off like the tests' (in
+ * software, several canvases loading at once take far longer)
+ */
+function newSetupPage(browser: Browser, server: FoundryServer) {
+  return browser.newPage({
+    baseURL: server.url,
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(server.url).origin,
+          localStorage: clientSettings(false),
+        },
+      ],
+    },
+  });
+}
+
 async function joinAsGamemaster(page: Page) {
   await joinAs(page, "Gamemaster");
-  await waitForGameReady(page);
+  // every server is setting up at once, each loading a new world
+  await waitForGameReady(page, 90_000);
 }
 
 async function deleteWorld(api: APIRequestContext) {
@@ -161,7 +182,7 @@ async function resetWorld(browser: Browser, server: FoundryServer) {
     }
     if (state === "join" || state === "game") {
       // without an admin password, only a GM can shut the world down
-      const page = await browser.newPage({ baseURL: foundryUrl });
+      const page = await newSetupPage(browser, server);
       await joinAsGamemaster(page);
       // what `game.shutDown()` sends, without its "other users are
       // connected" dialog, which would wait for ever if an earlier run's
@@ -200,7 +221,7 @@ async function resetWorld(browser: Browser, server: FoundryServer) {
  */
 async function setUpServer(browser: Browser, server: FoundryServer) {
   await resetWorld(browser, server);
-  const page = await browser.newPage({ baseURL: server.url });
+  const page = await newSetupPage(browser, server);
   await joinAsGamemaster(page);
   // the system sets up a new world (e.g. its preset's settings) after the
   // game is ready, and closing the page would cut that short
@@ -226,7 +247,25 @@ async function setUpServer(browser: Browser, server: FoundryServer) {
       "usageStatsConsent" as never,
       "no" as never,
     );
+    // A world setting: no scrolling text over tokens when their actors
+    // change. It animates on, and the next test switching scene tears the
+    // canvas down under it, so PIXI throws into that test.
+    await game.settings.set("core", "scrollingStatusText", false);
+    // Foundry's tips for a new world are whispered to this Gamemaster, so the
+    // others can't see them. Foundry's chat log marks its oldest message even
+    // when it can't see it, and clearing the chat leaves that mark on a
+    // deleted message, so the log renders every message a second time.
+    await ChatMessage.deleteDocuments([], { deleteAll: true });
   });
+  // the other Gamemasters, for the tests' page to switch between
+  const users = await page.evaluate(async (names) => {
+    await User.createDocuments(
+      names.map((name) => ({ name, role: CONST.USER_ROLES.GAMEMASTER })),
+    );
+    return names.map((name) => ({ id: game.users.getName(name)!.id, name }));
+  }, gmNames.slice(1));
+  const gmId = await page.evaluate(() => game.user.id);
+  saveGMPool(server, [{ id: gmId, name: gmNames[0] }, ...users], gmId);
   await page.context().storageState({ path: server.gmStorageStatePath });
   await page.close();
 }

@@ -22,20 +22,25 @@ test("dragging investigators onto a party sheet adds them up", async ({
   });
   const added: string[] = [];
   for (const id of [aliceId, bobId]) {
-    await page
-      .locator(`#actors [data-entry-id="${id}"]`)
-      .dragTo(partySheet.locator(".window-content"));
     added.push(id);
-    // one at a time: the drop re-renders the sidebar, which could otherwise
-    // replace the next actor's entry while it was being dragged
-    await expect
-      .poll(() =>
-        page.evaluate(
-          (id) => game.actors.get(id)!.system.actorIds as string[],
-          partyId,
-        ),
-      )
-      .toEqual(added);
+    // one at a time, and again if it didn't take: a drop re-renders the
+    // sidebar, which can replace the next actor's entry while it's being
+    // dragged. (Adding someone twice keeps one.)
+    await expect(async () => {
+      await page
+        .locator(`#actors [data-entry-id="${id}"]`)
+        .dragTo(partySheet.locator(".window-content"));
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              (id) => game.actors.get(id)!.system.actorIds as string[],
+              partyId,
+            ),
+          { timeout: 2000 },
+        )
+        .toEqual(added);
+    }).toPass();
   }
   await expect(partySheet).toContainText("Alice");
   await expect(partySheet).toContainText("Bob");

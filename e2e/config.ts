@@ -3,6 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { serverCount } from "./serverCount.ts";
+
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** A Foundry server the tests run against. */
@@ -16,6 +18,8 @@ export type FoundryServer = {
   dataPath: string;
   /** Where global setup saves the Gamemaster's logged-in session. */
   gmStorageStatePath: string;
+  /** Where global setup saves the server's Gamemasters (`gmPool.ts`). */
+  gmPoolPath: string;
 };
 
 function listFromEnv(name: string) {
@@ -24,8 +28,9 @@ function listFromEnv(name: string) {
 
 /**
  * The Foundry servers the tests run against, one per worker. By default,
- * the ones `scripts/e2e-foundry.sh` runs (`E2E_FOUNDRY_SERVERS` of them,
- * from port 30099 and `~/foundrydata/e2e`). Or set `E2E_FOUNDRY_URL` (and
+ * the ones `scripts/e2e-foundry.sh` runs, from port 30099 and
+ * `~/foundrydata/e2e`: as many as suit the machine (`serverCount.ts`), or
+ * `E2E_FOUNDRY_SERVERS`. Or set `E2E_FOUNDRY_URL` (and
  * `E2E_FOUNDRY_DATA`) to comma-separated lists of servers of your own.
  */
 export const foundryServers: FoundryServer[] = (() => {
@@ -34,8 +39,8 @@ export const foundryServers: FoundryServer[] = (() => {
     path.join(os.homedir(), "foundrydata/e2e");
   const urls = listFromEnv("E2E_FOUNDRY_URL");
   const dataPaths = urls ? (listFromEnv("E2E_FOUNDRY_DATA") ?? []) : [];
-  // keep the default in step with scripts/e2e-foundry.sh
-  const count = urls?.length ?? Number(process.env["E2E_FOUNDRY_SERVERS"] ?? 3);
+  // (the script works the number out the same way)
+  const count = urls?.length ?? serverCount();
   return Array.from({ length: count }, (_, n) => ({
     url: urls?.[n] ?? `http://localhost:${30099 + n}`,
     dataPath: urls
@@ -44,6 +49,7 @@ export const foundryServers: FoundryServer[] = (() => {
         ? firstData
         : `${firstData}-${n}`,
     gmStorageStatePath: path.join(dirname, ".auth", `gm-${n}.json`),
+    gmPoolPath: path.join(dirname, ".auth", `gm-pool-${n}.json`),
   }));
 })();
 
@@ -74,6 +80,8 @@ export function gmContextOptions(server: FoundryServer) {
     baseURL: server.url,
     storageState: server.gmStorageStatePath,
     viewport: { width: 1600, height: 1000 },
+    // settings pages appear without sliding in, so tests needn't wait for them
+    reducedMotion: "reduce" as const,
   };
 }
 

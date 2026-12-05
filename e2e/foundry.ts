@@ -6,6 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { loadGame, useGMPool } from "./gmPool.ts";
 import {
   type FoundryServer,
   foundryServers,
@@ -17,13 +18,11 @@ export const usageStatsEndpointPattern =
   "https://ingest.stats.lumphammer.net/**";
 
 /** Wait until Foundry has finished loading the world in this page. */
-export async function waitForGameReady(page: Page) {
+export async function waitForGameReady(page: Page, timeout = 30_000) {
   await page.waitForFunction(
     () => (globalThis as { game?: foundry.Game }).game?.ready === true,
     null,
-    {
-      timeout: 30_000,
-    },
+    { timeout },
   );
 }
 
@@ -50,7 +49,7 @@ const ignoredErrors: RegExp[] = [
  * has the canvas. With no GPU, the canvas renders in software, slowly enough
  * to hold up everything else, so keep its work down.
  */
-function clientSettings(canvas: boolean) {
+export function clientSettings(canvas: boolean) {
   return [
     { name: "core.noCanvas", value: String(!canvas) },
     { name: "core.performanceMode", value: "0" },
@@ -173,8 +172,12 @@ async function openGMPage(
   }, clientSettings(canvas));
   await watchForErrors(page, gmPage.sink, "GM");
   await routeUsageStats(page);
-  await page.goto("/game");
-  await waitForGameAndWatchNotifications(page);
+  useGMPool(page, server);
+  await loadGame(
+    page,
+    () => page.goto("/game"),
+    waitForGameAndWatchNotifications,
+  );
   return gmPage;
 }
 
@@ -274,8 +277,11 @@ export const test = base.extend<
     strayErrors.length = 0;
     gmPage.sink.report = (text) => pageErrors.push(text);
     if (gmPage.needsReload) {
-      await page.goto("/game");
-      await waitForGameAndWatchNotifications(page);
+      await loadGame(
+        page,
+        () => page.goto("/game"),
+        waitForGameAndWatchNotifications,
+      );
       gmPage.needsReload = false;
     }
     const loadsBefore = gmPage.loads;
@@ -374,8 +380,7 @@ export { expect };
  * page from `test`. (For a fresh look at things which only render once.)
  */
 export async function reloadGame(page: Page) {
-  await page.reload();
-  await waitForGameAndWatchNotifications(page);
+  await loadGame(page, () => page.reload(), waitForGameAndWatchNotifications);
 }
 
 /**
@@ -607,9 +612,24 @@ export async function visitEveryTab(
   sheet: Locator,
   /** something to do on each tab (and before clicking any) */
   onEachTab?: () => Promise<void>,
+  {
+    skipOpeningTab = false,
+  }: {
+    /** leave out the tab the sheet is showing (e.g. one tested on its own) */
+    skipOpeningTab?: boolean;
+  } = {},
 ) {
-  await onEachTab?.();
+  // icon-only tabs have no text
+  const tabKey = async (tab: Locator) =>
+    (await tab.innerText()) || (await tab.innerHTML());
   const visited = new Set<string>();
+  if (skipOpeningTab) {
+    visited.add(
+      await tabKey(sheet.locator('.tab-strip > label[aria-selected="true"]')),
+    );
+  } else {
+    await onEachTab?.();
+  }
   for (let round = 0; round < 10; round++) {
     const tabs = sheet.locator(".tab-strip > label");
     const count = await tabs.count();
@@ -617,8 +637,7 @@ export async function visitEveryTab(
     for (let i = 0; i < count; i++) {
       const tab = tabs.nth(i);
       if (!(await tab.isVisible())) continue;
-      // icon-only tabs have no text
-      const key = (await tab.innerText()) || (await tab.innerHTML());
+      const key = await tabKey(tab);
       if (visited.has(key)) continue;
       visited.add(key);
       await tab.click();

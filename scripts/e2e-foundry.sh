@@ -21,8 +21,9 @@
 # ~/foundrydata/e2e-1; and so on (e2e/config.ts works out the same).
 #
 # Settings (environment variables):
-#   E2E_FOUNDRY_SERVERS    how many servers (default 3; keep in step with
-#                          e2e/config.ts)
+#   E2E_FOUNDRY_SERVERS    how many servers (default: as many as suit this
+#                          machine, from e2e/serverCount.ts, which the tests
+#                          use too)
 #   E2E_FOUNDRY_CONTAINER  first container's name (default fvtt-e2e)
 #   E2E_FOUNDRY_IMAGE      image (default ghcr.io/n3dst4/fvtt:14)
 #   E2E_FOUNDRY_PORT       first server's host port (default 30099)
@@ -34,7 +35,7 @@
 set -Eeuo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SERVERS=${E2E_FOUNDRY_SERVERS:-3}
+SERVERS=$(pnpm --silent --dir "$ROOT" exec node "$ROOT/e2e/serverCount.ts")
 FIRST_CONTAINER=${E2E_FOUNDRY_CONTAINER:-fvtt-e2e}
 IMAGE=${E2E_FOUNDRY_IMAGE:-ghcr.io/n3dst4/fvtt:14}
 FIRST_PORT=${E2E_FOUNDRY_PORT:-30099}
@@ -112,26 +113,54 @@ install_modules() {
 }
 
 up() {
+  # a container keeps the image it was created from, so one left from before
+  # the image was updated would run an older Foundry: replace it (its data
+  # folder stays). Only if both are known: with the image missing, keep it.
+  # A running one may be in use by a test run, so that waits for `restart`.
+  local container_image="" image=""
+  if podman container exists "$CONTAINER"; then
+    container_image=$(podman container inspect -f '{{.Image}}' "$CONTAINER") || true
+    image=$(podman image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) || true
+  fi
+  local stale=false
+  if [[ -n "$container_image" && -n "$image" && "$container_image" != "$image" ]]; then
+    stale=true
+  fi
   if podman container exists "$CONTAINER"; then
     if [[ "$(podman container inspect -f '{{.State.Running}}' "$CONTAINER")" == true ]]; then
       echo "Foundry $CONTAINER is already up"
+      if [[ "$stale" == true ]]; then
+        echo "  (on an old image: \`pnpm e2e:foundry restart\` updates it)"
+      fi
       return
     fi
+    if [[ "$stale" == true ]]; then
+      echo "Foundry $CONTAINER is on an old image; recreating it"
+      podman rm "$CONTAINER" >/dev/null
+    fi
+  fi
+  if podman container exists "$CONTAINER"; then
     # copy while Foundry is stopped, so the packs aren't open
     install_system
     install_modules
     podman start "$CONTAINER" >/dev/null
   else
     local license=${E2E_FOUNDRY_LICENSE:-}
-    if [[ -z "$license" ]]; then
+    if [[ -z "$license" && -f "$ROOT/foundryconfig.json" ]]; then
       license="$(json_field "$ROOT/foundryconfig.json" dataPath)/Config/license.json"
     fi
+    # (a container being recreated has a copy already)
+    if [[ ! -f "$license" && -f "$DATA/Config/license.json" ]]; then
+      license="$DATA/Config/license.json"
+    fi
     if [[ ! -f "$license" ]]; then
-      echo "No signed Foundry licence found at $license; set E2E_FOUNDRY_LICENSE." >&2
+      echo "No signed Foundry licence found${license:+ at $license}; set E2E_FOUNDRY_LICENSE." >&2
       exit 1
     fi
     mkdir -p "$DATA/Config" "$DATA/Data/systems" "$DATA/Data/worlds"
-    cp "$license" "$DATA/Config/license.json"
+    if [[ ! "$license" -ef "$DATA/Config/license.json" ]]; then
+      cp "$license" "$DATA/Config/license.json"
+    fi
     install_system
     install_modules
     # keep-id and label=disable let Foundry write to the bind-mounted folder

@@ -112,8 +112,10 @@ test("an NPC's general abilities can be one list too", async ({ page }) => {
 });
 
 test("one list with no icons leaves no space for them", async ({ page }) => {
-  // the general category has no icon
-  await setSettings(page, { generalAbilityLayout: "grouped" });
+  await setSettings(page, {
+    generalAbilityLayout: "grouped",
+    generalAbilityCategories: [{ name: "General" }],
+  });
   const id = await createActor(page, { name: "Iconless", type: "pc" });
   await updateAbility(page, id, "Athletics", { rating: 1 });
   const sheet = await openSheet(page, `Actor.${id}`);

@@ -525,6 +525,6 @@ test("a number field is one tab stop, changed with the arrow keys", async ({
   // Tab goes on to the next field, past the buttons
   await page.keyboard.press("Tab");
   await expect(
-    sheet.getByRole("checkbox", { name: "Athletics is occupational" }),
+    sheet.getByRole("switch", { name: "Athletics is occupational" }),
   ).toBeFocused();
 });
