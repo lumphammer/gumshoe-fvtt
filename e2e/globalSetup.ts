@@ -17,6 +17,7 @@ import {
   worldId,
 } from "./config.ts";
 import { clientSettings, joinAs, waitForGameReady } from "./foundry.ts";
+import { gmNames, saveGMPool } from "./gmPool.ts";
 
 /**
  * Where Foundry's front page redirects to: "setup" when no world is running,
@@ -250,7 +251,21 @@ async function setUpServer(browser: Browser, server: FoundryServer) {
     // change. It animates on, and the next test switching scene tears the
     // canvas down under it, so PIXI throws into that test.
     await game.settings.set("core", "scrollingStatusText", false);
+    // Foundry's tips for a new world are whispered to this Gamemaster, so the
+    // others can't see them. Foundry's chat log marks its oldest message even
+    // when it can't see it, and clearing the chat leaves that mark on a
+    // deleted message, so the log renders every message a second time.
+    await ChatMessage.deleteDocuments([], { deleteAll: true });
   });
+  // the other Gamemasters, for the tests' page to switch between
+  const users = await page.evaluate(async (names) => {
+    await User.createDocuments(
+      names.map((name) => ({ name, role: CONST.USER_ROLES.GAMEMASTER })),
+    );
+    return names.map((name) => ({ id: game.users.getName(name)!.id, name }));
+  }, gmNames.slice(1));
+  const gmId = await page.evaluate(() => game.user.id);
+  saveGMPool(server, [{ id: gmId, name: gmNames[0] }, ...users], gmId);
   await page.context().storageState({ path: server.gmStorageStatePath });
   await page.close();
 }

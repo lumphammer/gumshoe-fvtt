@@ -67,6 +67,11 @@ password. If a data folder isn't here, the system must already be installed.
   routes and listeners. If a test reloads the page or changes localStorage
   (e.g. the language), the next test gets a fresh load. A test that fails
   throws its worker away, so the next one starts from scratch.
+- Foundry gives each user the world's data at most once every 6 seconds, and
+  a page that loads sooner waits. So setup adds a few more Gamemasters, and
+  each load of the page logs in as whichever loaded longest ago
+  ([`gmPool.ts`](gmPool.ts)). Don't rely on the page's user being
+  "Gamemaster", or on seeing what's whispered to one Gamemaster.
 - Set up data through Foundry's API in `page.evaluate` (e.g.
   `Actor.create(...)`), which is fast and doesn't depend on the UI. Use
   locators and clicks for the thing you're actually testing. Code inside

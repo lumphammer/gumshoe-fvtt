@@ -18,6 +18,8 @@ export type FoundryServer = {
   dataPath: string;
   /** Where global setup saves the Gamemaster's logged-in session. */
   gmStorageStatePath: string;
+  /** Where global setup saves the server's Gamemasters (`gmPool.ts`). */
+  gmPoolPath: string;
 };
 
 function listFromEnv(name: string) {
@@ -47,6 +49,7 @@ export const foundryServers: FoundryServer[] = (() => {
         ? firstData
         : `${firstData}-${n}`,
     gmStorageStatePath: path.join(dirname, ".auth", `gm-${n}.json`),
+    gmPoolPath: path.join(dirname, ".auth", `gm-pool-${n}.json`),
   }));
 })();
 

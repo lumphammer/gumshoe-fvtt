@@ -6,6 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { loadGame, useGMPool } from "./gmPool.ts";
 import {
   type FoundryServer,
   foundryServers,
@@ -171,8 +172,12 @@ async function openGMPage(
   }, clientSettings(canvas));
   await watchForErrors(page, gmPage.sink, "GM");
   await routeUsageStats(page);
-  await page.goto("/game");
-  await waitForGameAndWatchNotifications(page);
+  useGMPool(page, server);
+  await loadGame(
+    page,
+    () => page.goto("/game"),
+    waitForGameAndWatchNotifications,
+  );
   return gmPage;
 }
 
@@ -272,8 +277,11 @@ export const test = base.extend<
     strayErrors.length = 0;
     gmPage.sink.report = (text) => pageErrors.push(text);
     if (gmPage.needsReload) {
-      await page.goto("/game");
-      await waitForGameAndWatchNotifications(page);
+      await loadGame(
+        page,
+        () => page.goto("/game"),
+        waitForGameAndWatchNotifications,
+      );
       gmPage.needsReload = false;
     }
     const loadsBefore = gmPage.loads;
@@ -372,8 +380,7 @@ export { expect };
  * page from `test`. (For a fresh look at things which only render once.)
  */
 export async function reloadGame(page: Page) {
-  await page.reload();
-  await waitForGameAndWatchNotifications(page);
+  await loadGame(page, () => page.reload(), waitForGameAndWatchNotifications);
 }
 
 /**
