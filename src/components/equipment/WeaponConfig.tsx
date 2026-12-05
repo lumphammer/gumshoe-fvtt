@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useState } from "react";
 
 import { Callout } from "../Callout";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
@@ -92,8 +92,20 @@ export const WeaponConfig = memo(function WeaponConfig({
     system.isLongRange && system.longRangeSpend,
     system.isExtendedRange && system.extendedRangeSpend,
   ].some((spend) => spend !== false && spend > 0);
-  const showExtendedRange = settings.useExtendedRange || system.isExtendedRange;
-  const showSpends = settings.useExtendedRange || hasSpends;
+  // once shown, they stay while the config is open, so taking a spend down
+  // to 0 (or Extended range off) doesn't snatch the input away mid-click
+  const [keepExtendedRange, setKeepExtendedRange] = useState(
+    system.isExtendedRange,
+  );
+  if (system.isExtendedRange && !keepExtendedRange) {
+    setKeepExtendedRange(true);
+  }
+  const [keepSpends, setKeepSpends] = useState(hasSpends);
+  if (hasSpends && !keepSpends) {
+    setKeepSpends(true);
+  }
+  const showExtendedRange = settings.useExtendedRange || keepExtendedRange;
+  const showSpends = settings.useExtendedRange || keepSpends;
 
   return (
     <InputGrid>
