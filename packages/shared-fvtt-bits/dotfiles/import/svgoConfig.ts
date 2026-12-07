@@ -7,17 +7,11 @@ import type { Config } from "svgo";
  */
 export const svgoConfig: Config = {
   plugins: [
-    {
-      name: "preset-default",
-      params: {
-        overrides: {
-          // SVGO strips the viewBox when it matches the width and height, which
-          // stops the SVG scaling when we size it with CSS. We always want to
-          // be able to size these things.
-          removeViewBox: false,
-        },
-      },
-    },
+    // SVGO 4's preset-default keeps the viewBox (which we always want, so we
+    // can size these things with CSS) and the <title>. We don't want Inkscape's
+    // titles showing up as tooltips, so we strip those ourselves.
+    "preset-default",
+    "removeTitle",
     // converts `style=color:red` to color=red
     {
       name: "convertStyleToAttrs",

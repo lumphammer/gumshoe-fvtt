@@ -29,6 +29,9 @@ overrides:
   happy-dom: "catalog:"
   # its compiler API: TypeScript 7 has none it can use
   "ts-json-schema-generator>typescript": 6.0.3
+  # SVGR's plugin still asks for SVGO 3, but we give it our shared SVGO 4
+  # config (see `svgoConfig.ts`), so it has to run SVGO 4 too
+  "@svgr/plugin-svgo>svgo": ^4.1.0
 allowedDeprecatedVersions:
   querystring: "*"
 peerDependencyRules:

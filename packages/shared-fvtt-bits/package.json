@@ -27,7 +27,7 @@
     "happy-dom": "catalog:",
     "js-yaml": "^5.5.0",
     "rimraf": "^6.1.4",
-    "svgo": "^3.3.2",
+    "svgo": "^4.1.0",
     "tsx": "catalog:",
     "yargs": "^18.2.0"
   },
