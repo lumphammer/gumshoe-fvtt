@@ -97,7 +97,9 @@ they're ordinary packs now, so edit them in Foundry and run `extract-packs`.
   shot for launchers.
 - **Extended Range** (p. 098): with `useExtendedRange` on, weapons get an
   Extended range band, and every range can have a spend which is taken from
-  the pool before the roll but doesn't add to it. Pistols and SMGs cost 2 at
+  the pool before the roll but doesn't add to it. With it off, a range with a
+  spend isn't offered at all (Trail of Cthulhu's Purist mode, where pistols
+  stop at Near and Pulp pays 2 for Long). Pistols and SMGs cost 2 at
   Long range; rifles and assault rifles have Extended range at 2. A scope
   takes a point off (edit the weapon). Sniping with a scope makes it free,
   which isn't modelled. Shotguns never get Extended range.
