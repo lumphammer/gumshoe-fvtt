@@ -35,6 +35,42 @@ describe("catalogueRules", () => {
     ]);
   });
 
+  test("a compound variant's variant can have several values: any of them, as specific as one", () => {
+    expect(
+      rules({
+        button: {
+          compoundVariants: [
+            {
+              kind: ["toolbar", "default"],
+              css: style,
+              states: { pressed: style },
+            },
+            { kind: ["pip"], css: style },
+          ],
+        },
+        badge: {
+          compoundVariants: [
+            { weight: "strong", tone: ["danger", "warning"], css: style },
+          ],
+        },
+      }).map(({ layer, selectors }) => [layer, selectors[0]]),
+    ).toEqual([
+      [
+        "system.recipes.compound_variants",
+        ":is(.inv-button--kind_toolbar, .inv-button--kind_default)",
+      ],
+      ["system.recipes.compound_variants", ".inv-button--kind_pip"],
+      [
+        "system.states.pressed",
+        '.inv-button:is(.inv-button--kind_toolbar, .inv-button--kind_default):is([aria-pressed="true"], [data-pressed])',
+      ],
+      [
+        "system.recipes.compound_variants",
+        ".inv-badge--weight_strong:where(:is(.inv-badge--tone_danger, .inv-badge--tone_warning))",
+      ],
+    ]);
+  });
+
   test("states go in the state layer's theme sub-layer, everywhere or on a recipe's element", () => {
     const [everywhere, onRecipe] = rules({
       states: { focusRing: style },
@@ -193,6 +229,8 @@ describe("catalogueRules", () => {
           compoundVariants: [
             { tone: "danger", states: { checked: style } },
             { tone: "scary", states: { hoverFeedback: style } },
+            { tone: ["danger", "scary"], css: style },
+            { tone: [], css: style },
           ],
         },
         button: { states: { hovered: style } },
@@ -207,6 +245,8 @@ describe("catalogueRules", () => {
       'no such recipe "badger"',
       "badge.variants.tone.scary: no such variant value",
       'badge.compoundVariants[1]: no such variant value for "tone"',
+      'badge.compoundVariants[2]: no such variant value for "tone"',
+      'badge.compoundVariants[3]: no such variant value for "tone"',
       'badge.compoundVariants[0].states: badge has no "checked" state',
       'button.states: no such state "hovered"',
       'tabs.base: no such slot "tub"',
@@ -267,6 +307,21 @@ describe("rulesCss", () => {
     // a class is on the scope's root too
     expect(css).toContain(
       ":where(:scope).inv-badge, .inv-badge { color: red; }",
+    );
+  });
+
+  test("any of several classes is on the scope's root too", () => {
+    expect(
+      rulesCss(
+        catalogueRules({
+          sheetRoot: {
+            compoundVariants: [{ sheet: ["character", "item"], css: style }],
+          },
+        }),
+        "t",
+      ),
+    ).toContain(
+      ":where(:scope):is(.inv-sheet-root--sheet_character, .inv-sheet-root--sheet_item), :is(.inv-sheet-root--sheet_character, .inv-sheet-root--sheet_item) {",
     );
   });
 

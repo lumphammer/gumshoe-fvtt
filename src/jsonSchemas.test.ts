@@ -153,6 +153,15 @@ describe("theme-v2.schema.json", () => {
       { ...theme, catalogue: { badge: { states: { checked: {} } } } },
     ],
     [
+      "one of a compound variant's values",
+      {
+        ...theme,
+        catalogue: {
+          badge: { compoundVariants: [{ tone: ["danger", "dangr"], css: {} }] },
+        },
+      },
+    ],
+    [
       "a compound variant with no variant",
       { ...theme, catalogue: { badge: { compoundVariants: [{ css: {} }] } } },
     ],
@@ -189,7 +198,10 @@ describe("theme-v2.schema.json", () => {
           badge: {
             base: { colour: "red", "&:hover": { anything: 1 } },
             variants: { tone: { danger: { states: { pressed: {} } } } },
-            compoundVariants: [{ tone: "danger", css: { color: "red" } }],
+            compoundVariants: [
+              { tone: "danger", css: { color: "red" } },
+              { tone: ["danger", "warning"], css: { color: "red" } },
+            ],
           },
         },
       }),

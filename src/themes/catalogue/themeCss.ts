@@ -151,6 +151,19 @@ export function catalogueRules(
     const isOption = (variant: string, option: unknown) =>
       Object.hasOwn(shape.variants, variant) &&
       shape.variants[variant].includes(String(option));
+    /** A compound variant's value: one, or several (any of them). */
+    const isOptions = (variant: string, options: unknown) =>
+      Array.isArray(options)
+        ? options.length > 0 &&
+          options.every((option) => isOption(variant, option))
+        : isOption(variant, options);
+    /** An element with a variant's value, or any of several. */
+    const variantsClass = (variant: string, options: unknown, slot?: string) =>
+      Array.isArray(options)
+        ? options.length === 1
+          ? variantClass(variant, String(options[0]), slot)
+          : `:is(${options.map((option) => variantClass(variant, String(option), slot)).join(", ")})`
+        : variantClass(variant, String(options), slot);
 
     /** Each style in `styles`, with its slot (none, for a plain recipe). */
     const each = (
@@ -269,8 +282,8 @@ export function catalogueRules(
       const { css, states, ...conditions } = compound;
       const where = `${recipeName}.compoundVariants[${i}]`;
       const chosen = Object.entries(conditions);
-      const unknown = chosen.find(([variant, option]) => {
-        return !isOption(variant, option);
+      const unknown = chosen.find(([variant, options]) => {
+        return !isOptions(variant, options);
       });
       if (unknown || chosen.length === 0) {
         warn(
@@ -282,10 +295,11 @@ export function catalogueRules(
       }
       // an element with all of the variants' classes: the first as it is,
       // the others in :where(), so it's as specific as one class, like
-      // Panda's own compound classes
+      // Panda's own compound classes (several values of one are in :is(),
+      // which is as specific as one of them)
       const withVariants = (slot?: string) => {
-        const [first, ...others] = chosen.map(([variant, option]) =>
-          variantClass(variant, String(option), slot),
+        const [first, ...others] = chosen.map(([variant, options]) =>
+          variantsClass(variant, options, slot),
         );
         return others.length > 0 ? `${first}:where(${others.join("")})` : first;
       };
@@ -306,11 +320,12 @@ export function catalogueRules(
 
 /**
  * A plain selector in an `@scope` never matches the scope's root itself, and
- * some classes are on it (`sheetRoot`, the frame's `root`): so a class is
- * written for the root too. `:where()` keeps it as specific as the class.
+ * some classes are on it (`sheetRoot`, the frame's `root`): so a class, or
+ * any of several (a compound variant's `:is()`), is written for the root
+ * too. `:where()` keeps it as specific as the class.
  */
 const inScope = (selector: string) =>
-  selector.startsWith(".")
+  selector.startsWith(".") || selector.startsWith(":is(.")
     ? `:where(:scope)${selector}, ${selector}`
     : selector;
 
