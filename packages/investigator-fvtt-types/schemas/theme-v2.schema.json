@@ -646,10 +646,34 @@
             "type": "object",
             "properties": {
               "layout": {
-                "enum": ["standard", "full-frame"]
+                "anyOf": [
+                  {
+                    "enum": ["standard", "full-frame"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["standard", "full-frame"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "sheet": {
-                "enum": ["character", "item", "freeform"]
+                "anyOf": [
+                  {
+                    "enum": ["character", "item", "freeform"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["character", "item", "freeform"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/AppFrameParts"
@@ -666,7 +690,19 @@
                     "required": ["layout"],
                     "properties": {
                       "layout": {
-                        "enum": ["standard", "full-frame"]
+                        "anyOf": [
+                          {
+                            "enum": ["standard", "full-frame"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["standard", "full-frame"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -674,7 +710,19 @@
                     "required": ["sheet"],
                     "properties": {
                       "sheet": {
-                        "enum": ["character", "item", "freeform"]
+                        "anyOf": [
+                          {
+                            "enum": ["character", "item", "freeform"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["character", "item", "freeform"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -832,16 +880,64 @@
             "type": "object",
             "properties": {
               "tone": {
-                "enum": ["neutral", "danger", "warning", "success", "info"]
+                "anyOf": [
+                  {
+                    "enum": ["neutral", "danger", "warning", "success", "info"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["neutral", "danger", "warning", "success", "info"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "weight": {
-                "enum": ["subtle", "strong"]
+                "anyOf": [
+                  {
+                    "enum": ["subtle", "strong"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["subtle", "strong"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "kind": {
-                "enum": ["label", "tag"]
+                "anyOf": [
+                  {
+                    "enum": ["label", "tag"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["label", "tag"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "size": {
-                "enum": ["sm", "md"]
+                "anyOf": [
+                  {
+                    "enum": ["sm", "md"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["sm", "md"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -858,7 +954,19 @@
                     "required": ["tone"],
                     "properties": {
                       "tone": {
-                        "enum": ["neutral", "danger", "warning", "success", "info"]
+                        "anyOf": [
+                          {
+                            "enum": ["neutral", "danger", "warning", "success", "info"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["neutral", "danger", "warning", "success", "info"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -866,7 +974,19 @@
                     "required": ["weight"],
                     "properties": {
                       "weight": {
-                        "enum": ["subtle", "strong"]
+                        "anyOf": [
+                          {
+                            "enum": ["subtle", "strong"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["subtle", "strong"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -874,7 +994,19 @@
                     "required": ["kind"],
                     "properties": {
                       "kind": {
-                        "enum": ["label", "tag"]
+                        "anyOf": [
+                          {
+                            "enum": ["label", "tag"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["label", "tag"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -882,7 +1014,19 @@
                     "required": ["size"],
                     "properties": {
                       "size": {
-                        "enum": ["sm", "md"]
+                        "anyOf": [
+                          {
+                            "enum": ["sm", "md"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["sm", "md"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -987,7 +1131,19 @@
             "type": "object",
             "properties": {
               "kind": {
-                "enum": ["default", "cta", "toolbar", "ghost", "pip"]
+                "anyOf": [
+                  {
+                    "enum": ["default", "cta", "toolbar", "ghost", "pip"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["default", "cta", "toolbar", "ghost", "pip"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -1004,7 +1160,19 @@
                     "required": ["kind"],
                     "properties": {
                       "kind": {
-                        "enum": ["default", "cta", "toolbar", "ghost", "pip"]
+                        "anyOf": [
+                          {
+                            "enum": ["default", "cta", "toolbar", "ghost", "pip"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["default", "cta", "toolbar", "ghost", "pip"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -1112,7 +1280,19 @@
             "type": "object",
             "properties": {
               "tone": {
-                "enum": ["neutral", "danger", "warning", "success", "info"]
+                "anyOf": [
+                  {
+                    "enum": ["neutral", "danger", "warning", "success", "info"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["neutral", "danger", "warning", "success", "info"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -1129,7 +1309,19 @@
                     "required": ["tone"],
                     "properties": {
                       "tone": {
-                        "enum": ["neutral", "danger", "warning", "success", "info"]
+                        "anyOf": [
+                          {
+                            "enum": ["neutral", "danger", "warning", "success", "info"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["neutral", "danger", "warning", "success", "info"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -1348,7 +1540,19 @@
             "type": "object",
             "properties": {
               "size": {
-                "enum": ["sm", "md", "lg"]
+                "anyOf": [
+                  {
+                    "enum": ["sm", "md", "lg"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["sm", "md", "lg"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -1365,7 +1569,19 @@
                     "required": ["size"],
                     "properties": {
                       "size": {
-                        "enum": ["sm", "md", "lg"]
+                        "anyOf": [
+                          {
+                            "enum": ["sm", "md", "lg"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["sm", "md", "lg"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -1512,7 +1728,19 @@
             "type": "object",
             "properties": {
               "stacked": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/FieldGridParts"
@@ -1529,7 +1757,19 @@
                     "required": ["stacked"],
                     "properties": {
                       "stacked": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -1651,7 +1891,19 @@
             "type": "object",
             "properties": {
               "kind": {
-                "enum": ["overlay", "popover", "drawer", "bar", "chip"]
+                "anyOf": [
+                  {
+                    "enum": ["overlay", "popover", "drawer", "bar", "chip"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["overlay", "popover", "drawer", "bar", "chip"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -1668,7 +1920,19 @@
                     "required": ["kind"],
                     "properties": {
                       "kind": {
-                        "enum": ["overlay", "popover", "drawer", "bar", "chip"]
+                        "anyOf": [
+                          {
+                            "enum": ["overlay", "popover", "drawer", "bar", "chip"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["overlay", "popover", "drawer", "bar", "chip"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -1857,7 +2121,19 @@
             "type": "object",
             "properties": {
               "size": {
-                "enum": ["sm", "md"]
+                "anyOf": [
+                  {
+                    "enum": ["sm", "md"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["sm", "md"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -1874,7 +2150,19 @@
                     "required": ["size"],
                     "properties": {
                       "size": {
-                        "enum": ["sm", "md"]
+                        "anyOf": [
+                          {
+                            "enum": ["sm", "md"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["sm", "md"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -1976,7 +2264,19 @@
             "type": "object",
             "properties": {
               "tone": {
-                "enum": ["neutral", "danger", "warning", "success", "info"]
+                "anyOf": [
+                  {
+                    "enum": ["neutral", "danger", "warning", "success", "info"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["neutral", "danger", "warning", "success", "info"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -1993,7 +2293,19 @@
                     "required": ["tone"],
                     "properties": {
                       "tone": {
-                        "enum": ["neutral", "danger", "warning", "success", "info"]
+                        "anyOf": [
+                          {
+                            "enum": ["neutral", "danger", "warning", "success", "info"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["neutral", "danger", "warning", "success", "info"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -2137,13 +2449,49 @@
             "type": "object",
             "properties": {
               "odd": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "zero": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "header": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -2160,7 +2508,19 @@
                     "required": ["odd"],
                     "properties": {
                       "odd": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -2168,7 +2528,19 @@
                     "required": ["zero"],
                     "properties": {
                       "zero": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -2176,7 +2548,19 @@
                     "required": ["header"],
                     "properties": {
                       "header": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -2272,7 +2656,19 @@
             "type": "object",
             "properties": {
               "point": {
-                "enum": ["left", "spent", "none"]
+                "anyOf": [
+                  {
+                    "enum": ["left", "spent", "none"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["left", "spent", "none"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/PoolPipsParts"
@@ -2289,7 +2685,19 @@
                     "required": ["point"],
                     "properties": {
                       "point": {
-                        "enum": ["left", "spent", "none"]
+                        "anyOf": [
+                          {
+                            "enum": ["left", "spent", "none"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["left", "spent", "none"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -2396,7 +2804,19 @@
             "type": "object",
             "properties": {
               "kind": {
-                "enum": ["actor", "item"]
+                "anyOf": [
+                  {
+                    "enum": ["actor", "item"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["actor", "item"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -2413,7 +2833,19 @@
                     "required": ["kind"],
                     "properties": {
                       "kind": {
-                        "enum": ["actor", "item"]
+                        "anyOf": [
+                          {
+                            "enum": ["actor", "item"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["actor", "item"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -2608,19 +3040,79 @@
             "type": "object",
             "properties": {
               "interactive": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "editable": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "alternate": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "striped": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "divided": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -2637,7 +3129,19 @@
                     "required": ["interactive"],
                     "properties": {
                       "interactive": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -2645,7 +3149,19 @@
                     "required": ["editable"],
                     "properties": {
                       "editable": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -2653,7 +3169,19 @@
                     "required": ["alternate"],
                     "properties": {
                       "alternate": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -2661,7 +3189,19 @@
                     "required": ["striped"],
                     "properties": {
                       "striped": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -2669,7 +3209,19 @@
                     "required": ["divided"],
                     "properties": {
                       "divided": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -2765,7 +3317,19 @@
             "type": "object",
             "properties": {
               "centered": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -2782,7 +3346,19 @@
                     "required": ["centered"],
                     "properties": {
                       "centered": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -2908,7 +3484,19 @@
             "type": "object",
             "properties": {
               "sheet": {
-                "enum": ["character", "item", "freeform"]
+                "anyOf": [
+                  {
+                    "enum": ["character", "item", "freeform"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["character", "item", "freeform"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -2925,7 +3513,19 @@
                     "required": ["sheet"],
                     "properties": {
                       "sheet": {
-                        "enum": ["character", "item", "freeform"]
+                        "anyOf": [
+                          {
+                            "enum": ["character", "item", "freeform"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["character", "item", "freeform"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }
@@ -3030,10 +3630,34 @@
             "type": "object",
             "properties": {
               "depth": {
-                "enum": ["top", "nested"]
+                "anyOf": [
+                  {
+                    "enum": ["top", "nested"]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["top", "nested"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "solid": {
-                "enum": ["true", "false", true, false]
+                "anyOf": [
+                  {
+                    "enum": ["true", "false", true, false]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "enum": ["true", "false", true, false]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                ]
               },
               "css": {
                 "$ref": "#/definitions/ThemeStyle"
@@ -3050,7 +3674,19 @@
                     "required": ["depth"],
                     "properties": {
                       "depth": {
-                        "enum": ["top", "nested"]
+                        "anyOf": [
+                          {
+                            "enum": ["top", "nested"]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["top", "nested"]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   },
@@ -3058,7 +3694,19 @@
                     "required": ["solid"],
                     "properties": {
                       "solid": {
-                        "enum": ["true", "false", true, false]
+                        "anyOf": [
+                          {
+                            "enum": ["true", "false", true, false]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": ["true", "false", true, false]
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                          }
+                        ]
                       }
                     }
                   }

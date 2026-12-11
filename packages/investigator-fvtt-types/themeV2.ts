@@ -74,14 +74,20 @@ type VariantStyles<S extends RecipeShape> = PartStyles<S> & {
 };
 
 /**
+ * A compound variant's value for a variant: one value, or several, as in
+ * Panda (any of them).
+ */
+type CompoundValue<V extends string> = VariantValue<V> | ReadonlyArray<VariantValue<V>>;
+
+/**
  * A compound variant: at least one of the recipe's variants, and its css,
  * its states, or both.
  */
 type CompoundVariant<S extends RecipeShape> = {
   [Named in keyof S["variants"]]: {
-    [Variant in Named]: VariantValue<S["variants"][Variant]>;
+    [Variant in Named]: CompoundValue<S["variants"][Variant]>;
   } & {
-    [Variant in keyof S["variants"]]?: VariantValue<S["variants"][Variant]>;
+    [Variant in keyof S["variants"]]?: CompoundValue<S["variants"][Variant]>;
   } & (
       | { css: PartStyles<S>; states?: StateStyles<S> }
       | { css?: PartStyles<S>; states: StateStyles<S> }
@@ -100,6 +106,8 @@ type CompoundVariant<S extends RecipeShape> = {
  * - `compoundVariants`: an element with every one of the variants they
  *   name, whether or not the recipe has a compound variant for them: its
  *   look (`css`), and its states (`states`), which go over the variants'.
+ *   A variant can have several values, as in Panda: any of them
+ *   (`kind: ["toolbar", "default"]`).
  * - `states`: this recipe's elements' states (by slot, for a slot recipe):
  *   the state layers (hover, focus, drop), and the element states the
  *   recipe has (pressed, disabled...). `&` is the element in that state. A

@@ -123,11 +123,20 @@ const closed = (
  * A variant's values in a compound variant: a boolean one's can be booleans
  * (either, as in `VariantValue`, even if the variant has only one value).
  */
-const compoundValues = (values: string[]): JSONSchema7 => ({
-  enum: values.some((value) => value === "true" || value === "false")
-    ? [...values, true, false]
-    : values,
-});
+/** A compound variant's value for a variant: one, or several (any of them). */
+const compoundValues = (values: string[]): JSONSchema7 => {
+  const value: JSONSchema7 = {
+    enum: values.some((value) => value === "true" || value === "false")
+      ? [...values, true, false]
+      : values,
+  };
+  return {
+    anyOf: [
+      value,
+      { type: "array", items: value, minItems: 1, uniqueItems: true },
+    ],
+  };
+};
 
 const ref = (name: string): JSONSchema7 => ({ $ref: `#/definitions/${name}` });
 

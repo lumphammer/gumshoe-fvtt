@@ -44,7 +44,11 @@ export const accepted: ThemeCatalogue = {
         },
       },
     },
-    compoundVariants: [{ kind: "pip", states: { pressed: { outlineWidth: 2 } } }],
+    compoundVariants: [
+      { kind: "pip", states: { pressed: { outlineWidth: 2 } } },
+      // several values: any of them
+      { kind: ["toolbar", "default"], css: { borderRadius: "1em" } },
+    ],
   },
   // a slot recipe's element states, and a variant's, by slot
   toggle: { states: { checked: { thumb: { background: "white" } } } },
@@ -90,6 +94,8 @@ export const refused: ThemeCatalogue[] = [
   { tabs: { base: { color: "red" } } },
   // @ts-expect-error -- a compound variant's value has to be one of the variant's
   { badge: { compoundVariants: [{ tone: "scary", css: {} }] } },
+  // @ts-expect-error -- ...and so does each of several
+  { badge: { compoundVariants: [{ tone: ["danger", "scary"], css: {} }] } },
   // @ts-expect-error -- a compound variant needs its css, or its states
   { badge: { compoundVariants: [{ tone: "danger" }] } },
   // @ts-expect-error -- no such state on a compound variant
