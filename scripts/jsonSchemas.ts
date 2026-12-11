@@ -6,7 +6,8 @@
 //   csstype, they'd be megabytes of property unions. The generator reads a
 //   copy of the types with those two rewritten.
 // - The catalogue (`ThemeCatalogue`) is built from the recipes' shapes,
-//   which the generator can't follow through `RecipeOverride`'s generics.
+//   which the generator can't follow through `RecipeOverride`'s generics,
+//   and so are the theme's own states (`ThemeStates`).
 //
 // Written and checked with the catalogue's other generated files
 // (generateCatalogueShapes.ts).
@@ -54,6 +55,13 @@ const rewrites: [string, RegExp, string][] = [
     "themeV2.ts",
     /export type ThemeStyle = \{[^]*?\n\};\n/,
     "export type ThemeStyle = { [key: string]: unknown };\n",
+  ],
+  [
+    // built from the catalogue, like it (a recursive type comes out with a
+    // name that changes each time)
+    "themeV2.ts",
+    /type ThemeStates = \{[^]*?\n\};\n/,
+    "type ThemeStates = { [key: string]: unknown };\n",
   ],
   [
     "index.ts",
@@ -143,8 +151,9 @@ const ref = (name: string): JSONSchema7 => ({ $ref: `#/definitions/${name}` });
 /**
  * One recipe's override, and its parts, as definitions (each part is used
  * many times over): `<Name>Override`, and `<Name>Parts` (a slot recipe's
- * style for each slot), `<Name>States` and `<Name>Variant` (a variant
- * value's style).
+ * style for each slot), `<Name>States`, and `<Name>WithStates` (a style
+ * with its elements' states beside it: a variant value's, or a state's, for
+ * that state and another at once).
  */
 const recipeDefinitions = (
   name: string,
@@ -169,7 +178,7 @@ const recipeDefinitions = (
             variant,
             closed(
               Object.fromEntries(
-                values.map((value) => [value, ref(`${prefix}Variant`)]),
+                values.map((value) => [value, ref(`${prefix}WithStates`)]),
               ),
             ),
           ]),
@@ -219,23 +228,21 @@ const recipeDefinitions = (
       `${prefix}States`,
       closed(
         Object.fromEntries(
-          [...stateLayerNames, ...shape.states].map((state) => [state, parts]),
+          [...stateLayerNames, ...shape.states].map((state) => [
+            state,
+            ref(`${prefix}WithStates`),
+          ]),
         ),
       ),
     ],
-    ...(variants.length > 0
-      ? [
-          [
-            `${prefix}Variant`,
-            // a variant value's style, with its elements' states beside it
-            // (a style is an open object: `allOf` only gives `states` its
-            // shape)
-            hasSlots
-              ? closed({ ...slotStyles, states })
-              : { type: "object", allOf: [style], properties: { states } },
-          ] as [string, JSONSchema7],
-        ]
-      : []),
+    [
+      `${prefix}WithStates`,
+      // a style with its elements' states beside it (a style is an open
+      // object: `allOf` only gives `states` its shape)
+      hasSlots
+        ? closed({ ...slotStyles, states })
+        : { type: "object", allOf: [style], properties: { states } },
+    ],
   ];
 };
 
@@ -263,9 +270,7 @@ const catalogueDefinitions = (
       "ThemeCatalogue",
       closed(
         {
-          states: closed(
-            Object.fromEntries(stateLayerNames.map((layer) => [layer, style])),
-          ),
+          states: ref("ThemeStates"),
           ...Object.fromEntries(
             recipes.map(({ name, definitions }) => [
               name,
@@ -274,6 +279,22 @@ const catalogueDefinitions = (
           ),
         },
         description ? { description } : {},
+      ),
+    ],
+    // the theme's own states, and beside each, others at once
+    [
+      "ThemeStates",
+      closed(
+        Object.fromEntries(
+          stateLayerNames.map((layer) => [
+            layer,
+            {
+              type: "object",
+              allOf: [style],
+              properties: { states: ref("ThemeStates") },
+            },
+          ]),
+        ),
       ),
     ],
     ...recipes.flatMap(({ definitions }) => definitions),
@@ -334,6 +355,7 @@ export function buildJsonSchemas(
       additionalProperties: false,
       skipTypeCheck: true,
     });
+    const { $schema: _, ...themeStyle } = generator.createSchema("ThemeStyle");
     const files = schemas.map(({ file, type, title, description }) => {
       const generated = generator.createSchema(type);
       const { $schema, definitions, properties, ...rest } = generated;
@@ -341,6 +363,9 @@ export function buildJsonSchemas(
       if (definitions && catalogue !== undefined) {
         Object.assign(
           definitions,
+          // what the catalogue's definitions refer to for a style (the
+          // generator folds it into the types that use it)
+          { ThemeStyle: themeStyle },
           Object.fromEntries(
             catalogueDefinitions(
               shapes,

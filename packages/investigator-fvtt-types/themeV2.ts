@@ -59,10 +59,21 @@ type VariantValue<V extends string> = V extends "true" | "false" ? V | boolean :
 
 /**
  * The states' styles, for a recipe's elements (by slot, for a slot recipe):
- * the state layers, and the recipe's own element states.
+ * the state layers, and the recipe's own element states. Beside a state's
+ * style, `states`: an element in that state and another, at once
+ * (`hoverFeedback: { states: { pressed: … } }`), which goes over either on
+ * its own. Either can be inside the other.
  */
 type StateStyles<S extends RecipeShape> = {
-  [State in StateLayer | S["states"]]?: PartStyles<S>;
+  [State in StateLayer | S["states"]]?: PartStyles<S> & { states?: StateStyles<S> };
+};
+
+/**
+ * The theme's own states, everywhere: the state layers, and beside each,
+ * `states`, for anything in that state and another at once.
+ */
+type ThemeStates = {
+  [State in StateLayer]?: ThemeStyle & { states?: ThemeStates };
 };
 
 /**
@@ -113,7 +124,8 @@ type CompoundVariant<S extends RecipeShape> = {
  *   recipe has (pressed, disabled...). `&` is the element in that state. A
  *   state goes over `base`, `variants` and `compoundVariants`, and under the
  *   states after it (focus always shows); a recipe's go over the theme's own
- *   `states`.
+ *   `states`. Beside a state's style, `states`: an element in both at once
+ *   (hovered and pressed), which goes over either state on its own.
  *
  * A recipe without variants has neither `variants` nor `compoundVariants`.
  */
@@ -142,7 +154,7 @@ export type RecipeOverride<S extends RecipeShape> = {
 export type ThemeCatalogue = {
   [Name in keyof CatalogueRecipeShapes]?: RecipeOverride<CatalogueRecipeShapes[Name]>;
 } & {
-  states?: { [State in StateLayer]?: ThemeStyle };
+  states?: ThemeStates;
 };
 
 /**

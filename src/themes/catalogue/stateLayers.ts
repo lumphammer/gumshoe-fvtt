@@ -3,15 +3,76 @@ import type {
   StateLayer,
 } from "@lumphammer/investigator-fvtt-types";
 
+/**
+ * One way for an element to be in a state: its own attributes or
+ * pseudo-classes (`self`), or a visually hidden input's (`input.is`), when
+ * the element stands for it: the label or span after it (`next`), or
+ * what's in that (`inNext`).
+ */
+export interface StateCondition {
+  self?: string;
+  input?: { is: string; at: "next" | "inNext" };
+}
+
 /** Where a state's rules go, and what an element in that state is. */
 export interface StateDefinition {
   /** The cascade layer its defaults are in. */
   defaultLayer: string;
   /** The cascade layer a theme's changes to it go in. */
   themeLayer: string;
+  /** The ways to be in it: any of them. */
+  conditions: StateCondition[];
   /** The selectors for an element (a class, or nothing: anything) in it. */
   selectors: (element: string) => string[];
 }
+
+const where = (selector: string) => (selector ? `:where(${selector})` : "");
+
+/**
+ * The selector for an element (a class, or nothing) in several states at
+ * once, one condition of each; or none, if they can't all hold (a stand-in
+ * after an input and one in what's after it). The first (`primary`) is as
+ * specific as on its own; the others are in `:where()`, adding nothing, so
+ * a combination is as specific as its first state, and wins a tie by coming
+ * after it.
+ */
+export function stateSelector(
+  element: string,
+  [primary, ...others]: readonly StateCondition[],
+): string | undefined {
+  const all = [primary, ...others];
+  const at = all.find(({ input }) => input)?.input?.at;
+  if (all.some(({ input }) => input && input.at !== at)) return undefined;
+  const self =
+    (primary.self ?? "") + others.map(({ self }) => where(self ?? "")).join("");
+  if (at === undefined) return `${element}${self}`;
+  const is = all.filter(({ input }) => input).map(({ input }) => input!.is);
+  if (primary.input) {
+    const input = `input${primary.input.is}${others
+      .filter(({ input }) => input)
+      .map(({ input }) => where(input!.is))
+      .join("")}`;
+    return at === "next"
+      ? `${input} + ${element}${self}:is(label, span)`
+      : `${input} + :is(label, span) > ${element}${self}`;
+  }
+  // only the others stand in for an input: all of that adds nothing
+  const input = `input${is.join("")}`;
+  return at === "next"
+    ? `:where(${input}) + ${element}${self}:where(:is(label, span))`
+    : `:where(${input} + :is(label, span)) > ${element}${self}`;
+}
+
+/** A state's definition, from its layers and conditions. */
+const state = (
+  layers: { defaultLayer: string; themeLayer: string },
+  conditions: StateCondition[],
+): StateDefinition => ({
+  ...layers,
+  conditions,
+  selectors: (element) =>
+    conditions.map((condition) => stateSelector(element, [condition])!),
+});
 
 /**
  * A state layer's layers: its defaults in its `default` sub-layer, and a
@@ -41,26 +102,19 @@ const elementLayers = (layer: string) => ({
  * defaults, with the same selectors (a test checks).
  */
 export const stateLayers: Record<StateLayer, StateDefinition> = {
-  hoverFeedback: {
-    ...feedbackLayers("system.states.hover"),
-    selectors: (element) => [
-      `${element}[data-interactive]:not(:disabled, [aria-disabled="true"], [data-disabled]):hover`,
-    ],
-  },
-  dropTarget: {
-    ...feedbackLayers("system.states.drop"),
-    selectors: (element) => [
-      `${element}:is([data-drop-state="ready"], [data-drop-state="over"])`,
-    ],
-  },
-  focusRing: {
-    ...feedbackLayers("system.states.focus"),
-    selectors: (element) => [
-      `${element}:focus-visible`,
-      // a visually hidden input shows focus on what stands for it, after it
-      `input:focus-visible + ${element}:is(label, span)`,
-    ],
-  },
+  hoverFeedback: state(feedbackLayers("system.states.hover"), [
+    {
+      self: '[data-interactive]:not(:disabled, [aria-disabled="true"], [data-disabled]):hover',
+    },
+  ]),
+  dropTarget: state(feedbackLayers("system.states.drop"), [
+    { self: ':is([data-drop-state="ready"], [data-drop-state="over"])' },
+  ]),
+  focusRing: state(feedbackLayers("system.states.focus"), [
+    { self: ":focus-visible" },
+    // a visually hidden input shows focus on what stands for it, after it
+    { input: { is: ":focus-visible", at: "next" } },
+  ]),
 };
 
 /**
@@ -70,9 +124,9 @@ export const stateLayers: Record<StateLayer, StateDefinition> = {
  * `focusRing`, so a button that merely follows a disabled input isn't
  * disabled.
  */
-const standIns = (pseudo: string, element: string) => [
-  `input${pseudo} + ${element}:is(label, span)`,
-  `input${pseudo} + :is(label, span) > ${element}`,
+const standIns = (is: string): StateCondition[] => [
+  { input: { is, at: "next" } },
+  { input: { is, at: "inNext" } },
 ];
 
 /**
@@ -86,39 +140,39 @@ const standIns = (pseudo: string, element: string) => [
  */
 export const elementStates: Record<ElementState, StateDefinition> = {
   // the current one of several: a tab, the page you're on
-  selected: {
-    ...elementLayers("system.states.selected"),
-    selectors: (element) => [
-      `${element}:is([aria-current="page"], [aria-current="true"], [aria-selected="true"], [data-selected])`,
-    ],
-  },
+  selected: state(elementLayers("system.states.selected"), [
+    {
+      self: ':is([aria-current="page"], [aria-current="true"], [aria-selected="true"], [data-selected])',
+    },
+  ]),
   // on: a switch (Radix's `data-state`), a checkbox
-  checked: {
-    ...elementLayers("system.states.checked"),
-    selectors: (element) => [
-      `${element}:is(:checked, [data-state="checked"])`,
-      ...standIns(":checked", element),
-    ],
-  },
+  checked: state(elementLayers("system.states.checked"), [
+    { self: ':is(:checked, [data-state="checked"])' },
+    ...standIns(":checked"),
+  ]),
   // a toggle button that's down, or a label standing for a checked radio
-  pressed: {
-    ...elementLayers("system.states.pressed"),
-    selectors: (element) => [
-      `${element}:is([aria-pressed="true"], [data-pressed])`,
-    ],
-  },
-  invalid: {
-    ...elementLayers("system.states.invalid"),
-    selectors: (element) => [`${element}[aria-invalid="true"]`],
-  },
-  disabled: {
-    ...elementLayers("system.states.disabled"),
-    selectors: (element) => [
-      `${element}:is(:disabled, [disabled], [aria-disabled="true"], [data-disabled])`,
-      ...standIns(":disabled", element),
-    ],
-  },
+  pressed: state(elementLayers("system.states.pressed"), [
+    { self: ':is([aria-pressed="true"], [data-pressed])' },
+  ]),
+  invalid: state(elementLayers("system.states.invalid"), [
+    { self: '[aria-invalid="true"]' },
+  ]),
+  disabled: state(elementLayers("system.states.disabled"), [
+    {
+      self: ':is(:disabled, [disabled], [aria-disabled="true"], [data-disabled])',
+    },
+    ...standIns(":disabled"),
+  ]),
 };
+
+/**
+ * Every state, in the order of their layers (`states.css`): a later one's
+ * rules go over an earlier one's.
+ */
+export const stateOrder: readonly (ElementState | StateLayer)[] = [
+  ...(Object.keys(elementStates) as ElementState[]),
+  ...(Object.keys(stateLayers) as StateLayer[]),
+];
 
 export const isStateLayer = (name: string): name is StateLayer =>
   Object.hasOwn(stateLayers, name);

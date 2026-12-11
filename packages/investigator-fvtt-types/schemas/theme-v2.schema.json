@@ -485,19 +485,7 @@
       "type": "object",
       "properties": {
         "states": {
-          "type": "object",
-          "properties": {
-            "hoverFeedback": {
-              "$ref": "#/definitions/ThemeStyle"
-            },
-            "dropTarget": {
-              "$ref": "#/definitions/ThemeStyle"
-            },
-            "focusRing": {
-              "$ref": "#/definitions/ThemeStyle"
-            }
-          },
-          "additionalProperties": false
+          "$ref": "#/definitions/ThemeStates"
         },
         "appFrame": {
           "$ref": "#/definitions/AppFrameOverride"
@@ -596,7 +584,53 @@
     "ThemeStyle": {
       "type": "object",
       "additionalProperties": {},
-      "description": "A style in a theme's override: CSS properties in camelCase (a number is pixels, for properties that take a length; an array is fallbacks), custom properties, and nested rules keyed by a selector that contains `&` (`&:hover`, `&[data-selected]`) or an at-rule (`@media ...`), as in CSS nesting.\n\nValues are CSS. A palette entry is its custom property (`PaletteVar`): `color: \"var(--inv-accent)\"`."
+      "description": "A style in a theme's override: CSS properties in camelCase (a number is pixels, for properties that take a length; an array is fallbacks), custom properties, and nested rules keyed by a selector that contains `&` (`&:hover`, `&[data-selected]`) or an at-rule (`@media ...`), as in CSS nesting.\n\nValues are CSS. A palette entry is its custom property (`PaletteVar`): `color: \"var(--inv-accent)\"`.",
+      "definitions": {}
+    },
+    "ThemeStates": {
+      "type": "object",
+      "properties": {
+        "hoverFeedback": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/definitions/ThemeStyle"
+            }
+          ],
+          "properties": {
+            "states": {
+              "$ref": "#/definitions/ThemeStates"
+            }
+          }
+        },
+        "dropTarget": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/definitions/ThemeStyle"
+            }
+          ],
+          "properties": {
+            "states": {
+              "$ref": "#/definitions/ThemeStates"
+            }
+          }
+        },
+        "focusRing": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/definitions/ThemeStyle"
+            }
+          ],
+          "properties": {
+            "states": {
+              "$ref": "#/definitions/ThemeStates"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "AppFrameOverride": {
       "type": "object",
@@ -614,10 +648,10 @@
               "type": "object",
               "properties": {
                 "standard": {
-                  "$ref": "#/definitions/AppFrameVariant"
+                  "$ref": "#/definitions/AppFrameWithStates"
                 },
                 "full-frame": {
-                  "$ref": "#/definitions/AppFrameVariant"
+                  "$ref": "#/definitions/AppFrameWithStates"
                 }
               },
               "additionalProperties": false
@@ -626,13 +660,13 @@
               "type": "object",
               "properties": {
                 "character": {
-                  "$ref": "#/definitions/AppFrameVariant"
+                  "$ref": "#/definitions/AppFrameWithStates"
                 },
                 "item": {
-                  "$ref": "#/definitions/AppFrameVariant"
+                  "$ref": "#/definitions/AppFrameWithStates"
                 },
                 "freeform": {
-                  "$ref": "#/definitions/AppFrameVariant"
+                  "$ref": "#/definitions/AppFrameWithStates"
                 }
               },
               "additionalProperties": false
@@ -773,18 +807,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/AppFrameParts"
+          "$ref": "#/definitions/AppFrameWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/AppFrameParts"
+          "$ref": "#/definitions/AppFrameWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/AppFrameParts"
+          "$ref": "#/definitions/AppFrameWithStates"
         }
       },
       "additionalProperties": false
     },
-    "AppFrameVariant": {
+    "AppFrameWithStates": {
       "type": "object",
       "properties": {
         "root": {
@@ -818,19 +852,19 @@
               "type": "object",
               "properties": {
                 "neutral": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "danger": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "warning": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "success": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "info": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 }
               },
               "additionalProperties": false
@@ -839,10 +873,10 @@
               "type": "object",
               "properties": {
                 "subtle": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "strong": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 }
               },
               "additionalProperties": false
@@ -851,10 +885,10 @@
               "type": "object",
               "properties": {
                 "label": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "tag": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 }
               },
               "additionalProperties": false
@@ -863,10 +897,10 @@
               "type": "object",
               "properties": {
                 "sm": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 },
                 "md": {
-                  "$ref": "#/definitions/BadgeVariant"
+                  "$ref": "#/definitions/BadgeWithStates"
                 }
               },
               "additionalProperties": false
@@ -1062,21 +1096,21 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/BadgeWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/BadgeWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/BadgeWithStates"
         },
         "pressed": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/BadgeWithStates"
         }
       },
       "additionalProperties": false
     },
-    "BadgeVariant": {
+    "BadgeWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -1105,19 +1139,19 @@
               "type": "object",
               "properties": {
                 "default": {
-                  "$ref": "#/definitions/ButtonVariant"
+                  "$ref": "#/definitions/ButtonWithStates"
                 },
                 "cta": {
-                  "$ref": "#/definitions/ButtonVariant"
+                  "$ref": "#/definitions/ButtonWithStates"
                 },
                 "toolbar": {
-                  "$ref": "#/definitions/ButtonVariant"
+                  "$ref": "#/definitions/ButtonWithStates"
                 },
                 "ghost": {
-                  "$ref": "#/definitions/ButtonVariant"
+                  "$ref": "#/definitions/ButtonWithStates"
                 },
                 "pip": {
-                  "$ref": "#/definitions/ButtonVariant"
+                  "$ref": "#/definitions/ButtonWithStates"
                 }
               },
               "additionalProperties": false
@@ -1208,24 +1242,24 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ButtonWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ButtonWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ButtonWithStates"
         },
         "pressed": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ButtonWithStates"
         },
         "disabled": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ButtonWithStates"
         }
       },
       "additionalProperties": false
     },
-    "ButtonVariant": {
+    "ButtonWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -1254,19 +1288,19 @@
               "type": "object",
               "properties": {
                 "neutral": {
-                  "$ref": "#/definitions/CalloutVariant"
+                  "$ref": "#/definitions/CalloutWithStates"
                 },
                 "danger": {
-                  "$ref": "#/definitions/CalloutVariant"
+                  "$ref": "#/definitions/CalloutWithStates"
                 },
                 "warning": {
-                  "$ref": "#/definitions/CalloutVariant"
+                  "$ref": "#/definitions/CalloutWithStates"
                 },
                 "success": {
-                  "$ref": "#/definitions/CalloutVariant"
+                  "$ref": "#/definitions/CalloutWithStates"
                 },
                 "info": {
-                  "$ref": "#/definitions/CalloutVariant"
+                  "$ref": "#/definitions/CalloutWithStates"
                 }
               },
               "additionalProperties": false
@@ -1357,18 +1391,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/CalloutWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/CalloutWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/CalloutWithStates"
         }
       },
       "additionalProperties": false
     },
-    "CalloutVariant": {
+    "CalloutWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -1421,13 +1455,40 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/CardParts"
+          "$ref": "#/definitions/CardWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/CardParts"
+          "$ref": "#/definitions/CardWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/CardParts"
+          "$ref": "#/definitions/CardWithStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CardWithStates": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "supertitle": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "title": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "subtitle": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "description": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "effect": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "states": {
+          "$ref": "#/definitions/CardStates"
         }
       },
       "additionalProperties": false
@@ -1460,19 +1521,34 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/CheckboxParts"
+          "$ref": "#/definitions/CheckboxWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/CheckboxParts"
+          "$ref": "#/definitions/CheckboxWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/CheckboxParts"
+          "$ref": "#/definitions/CheckboxWithStates"
         },
         "checked": {
-          "$ref": "#/definitions/CheckboxParts"
+          "$ref": "#/definitions/CheckboxWithStates"
         },
         "disabled": {
-          "$ref": "#/definitions/CheckboxParts"
+          "$ref": "#/definitions/CheckboxWithStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CheckboxWithStates": {
+      "type": "object",
+      "properties": {
+        "box": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "tick": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "states": {
+          "$ref": "#/definitions/CheckboxStates"
         }
       },
       "additionalProperties": false
@@ -1493,16 +1569,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ColumnRuleWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ColumnRuleWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/ColumnRuleWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "ColumnRuleWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/ColumnRuleStates"
+        }
+      }
     },
     "DisplayTextOverride": {
       "type": "object",
@@ -1520,13 +1609,13 @@
               "type": "object",
               "properties": {
                 "sm": {
-                  "$ref": "#/definitions/DisplayTextVariant"
+                  "$ref": "#/definitions/DisplayTextWithStates"
                 },
                 "md": {
-                  "$ref": "#/definitions/DisplayTextVariant"
+                  "$ref": "#/definitions/DisplayTextWithStates"
                 },
                 "lg": {
-                  "$ref": "#/definitions/DisplayTextVariant"
+                  "$ref": "#/definitions/DisplayTextWithStates"
                 }
               },
               "additionalProperties": false
@@ -1617,18 +1706,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/DisplayTextWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/DisplayTextWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/DisplayTextWithStates"
         }
       },
       "additionalProperties": false
     },
-    "DisplayTextVariant": {
+    "DisplayTextWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -1657,16 +1746,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/DragHandleWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/DragHandleWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/DragHandleWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "DragHandleWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/DragHandleStates"
+        }
+      }
     },
     "EmptyStateOverride": {
       "type": "object",
@@ -1684,16 +1786,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/EmptyStateWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/EmptyStateWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/EmptyStateWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "EmptyStateWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/EmptyStateStates"
+        }
+      }
     },
     "FieldGridOverride": {
       "type": "object",
@@ -1711,10 +1826,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/FieldGridVariant"
+                  "$ref": "#/definitions/FieldGridWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/FieldGridVariant"
+                  "$ref": "#/definitions/FieldGridWithStates"
                 }
               },
               "additionalProperties": false
@@ -1820,18 +1935,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/FieldGridParts"
+          "$ref": "#/definitions/FieldGridWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/FieldGridParts"
+          "$ref": "#/definitions/FieldGridWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/FieldGridParts"
+          "$ref": "#/definitions/FieldGridWithStates"
         }
       },
       "additionalProperties": false
     },
-    "FieldGridVariant": {
+    "FieldGridWithStates": {
       "type": "object",
       "properties": {
         "root": {
@@ -1865,19 +1980,19 @@
               "type": "object",
               "properties": {
                 "overlay": {
-                  "$ref": "#/definitions/FloatingVariant"
+                  "$ref": "#/definitions/FloatingWithStates"
                 },
                 "popover": {
-                  "$ref": "#/definitions/FloatingVariant"
+                  "$ref": "#/definitions/FloatingWithStates"
                 },
                 "drawer": {
-                  "$ref": "#/definitions/FloatingVariant"
+                  "$ref": "#/definitions/FloatingWithStates"
                 },
                 "bar": {
-                  "$ref": "#/definitions/FloatingVariant"
+                  "$ref": "#/definitions/FloatingWithStates"
                 },
                 "chip": {
-                  "$ref": "#/definitions/FloatingVariant"
+                  "$ref": "#/definitions/FloatingWithStates"
                 }
               },
               "additionalProperties": false
@@ -1968,18 +2083,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/FloatingWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/FloatingWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/FloatingWithStates"
         }
       },
       "additionalProperties": false
     },
-    "FloatingVariant": {
+    "FloatingWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -2008,22 +2123,35 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/InputWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/InputWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/InputWithStates"
         },
         "invalid": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/InputWithStates"
         },
         "disabled": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/InputWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "InputWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/InputStates"
+        }
+      }
     },
     "LogoOverride": {
       "type": "object",
@@ -2077,13 +2205,52 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/LogoParts"
+          "$ref": "#/definitions/LogoWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/LogoParts"
+          "$ref": "#/definitions/LogoWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/LogoParts"
+          "$ref": "#/definitions/LogoWithStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "LogoWithStates": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "backdrop": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "text": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "front_wrapper": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "front": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "front_sub": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "front_sub_part": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "rear_wrapper": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "rear": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "rear_sub": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "states": {
+          "$ref": "#/definitions/LogoStates"
         }
       },
       "additionalProperties": false
@@ -2104,10 +2271,10 @@
               "type": "object",
               "properties": {
                 "sm": {
-                  "$ref": "#/definitions/MutedTextVariant"
+                  "$ref": "#/definitions/MutedTextWithStates"
                 },
                 "md": {
-                  "$ref": "#/definitions/MutedTextVariant"
+                  "$ref": "#/definitions/MutedTextWithStates"
                 }
               },
               "additionalProperties": false
@@ -2198,18 +2365,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/MutedTextWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/MutedTextWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/MutedTextWithStates"
         }
       },
       "additionalProperties": false
     },
-    "MutedTextVariant": {
+    "MutedTextWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -2238,19 +2405,19 @@
               "type": "object",
               "properties": {
                 "neutral": {
-                  "$ref": "#/definitions/OutcomeVariant"
+                  "$ref": "#/definitions/OutcomeWithStates"
                 },
                 "danger": {
-                  "$ref": "#/definitions/OutcomeVariant"
+                  "$ref": "#/definitions/OutcomeWithStates"
                 },
                 "warning": {
-                  "$ref": "#/definitions/OutcomeVariant"
+                  "$ref": "#/definitions/OutcomeWithStates"
                 },
                 "success": {
-                  "$ref": "#/definitions/OutcomeVariant"
+                  "$ref": "#/definitions/OutcomeWithStates"
                 },
                 "info": {
-                  "$ref": "#/definitions/OutcomeVariant"
+                  "$ref": "#/definitions/OutcomeWithStates"
                 }
               },
               "additionalProperties": false
@@ -2341,18 +2508,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/OutcomeWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/OutcomeWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/OutcomeWithStates"
         }
       },
       "additionalProperties": false
     },
-    "OutcomeVariant": {
+    "OutcomeWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -2381,16 +2548,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PanelWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PanelWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PanelWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "PanelWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/PanelStates"
+        }
+      }
     },
     "PartyCellOverride": {
       "type": "object",
@@ -2408,10 +2588,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/PartyCellVariant"
+                  "$ref": "#/definitions/PartyCellWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/PartyCellVariant"
+                  "$ref": "#/definitions/PartyCellWithStates"
                 }
               },
               "additionalProperties": false
@@ -2420,10 +2600,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/PartyCellVariant"
+                  "$ref": "#/definitions/PartyCellWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/PartyCellVariant"
+                  "$ref": "#/definitions/PartyCellWithStates"
                 }
               },
               "additionalProperties": false
@@ -2432,10 +2612,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/PartyCellVariant"
+                  "$ref": "#/definitions/PartyCellWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/PartyCellVariant"
+                  "$ref": "#/definitions/PartyCellWithStates"
                 }
               },
               "additionalProperties": false
@@ -2596,18 +2776,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PartyCellWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PartyCellWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PartyCellWithStates"
         }
       },
       "additionalProperties": false
     },
-    "PartyCellVariant": {
+    "PartyCellWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -2636,13 +2816,13 @@
               "type": "object",
               "properties": {
                 "left": {
-                  "$ref": "#/definitions/PoolPipsVariant"
+                  "$ref": "#/definitions/PoolPipsWithStates"
                 },
                 "spent": {
-                  "$ref": "#/definitions/PoolPipsVariant"
+                  "$ref": "#/definitions/PoolPipsWithStates"
                 },
                 "none": {
-                  "$ref": "#/definitions/PoolPipsVariant"
+                  "$ref": "#/definitions/PoolPipsWithStates"
                 }
               },
               "additionalProperties": false
@@ -2745,18 +2925,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/PoolPipsParts"
+          "$ref": "#/definitions/PoolPipsWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/PoolPipsParts"
+          "$ref": "#/definitions/PoolPipsWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/PoolPipsParts"
+          "$ref": "#/definitions/PoolPipsWithStates"
         }
       },
       "additionalProperties": false
     },
-    "PoolPipsVariant": {
+    "PoolPipsWithStates": {
       "type": "object",
       "properties": {
         "root": {
@@ -2787,10 +2967,10 @@
               "type": "object",
               "properties": {
                 "actor": {
-                  "$ref": "#/definitions/PortraitVariant"
+                  "$ref": "#/definitions/PortraitWithStates"
                 },
                 "item": {
-                  "$ref": "#/definitions/PortraitVariant"
+                  "$ref": "#/definitions/PortraitWithStates"
                 }
               },
               "additionalProperties": false
@@ -2881,18 +3061,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PortraitWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PortraitWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/PortraitWithStates"
         }
       },
       "additionalProperties": false
     },
-    "PortraitVariant": {
+    "PortraitWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -2921,16 +3101,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RegionWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RegionWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RegionWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "RegionWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/RegionStates"
+        }
+      }
     },
     "RichTextOverride": {
       "type": "object",
@@ -2948,16 +3141,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RichTextWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RichTextWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RichTextWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "RichTextWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/RichTextStates"
+        }
+      }
     },
     "RowOverride": {
       "type": "object",
@@ -2975,10 +3181,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 }
               },
               "additionalProperties": false
@@ -2987,10 +3193,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 }
               },
               "additionalProperties": false
@@ -2999,10 +3205,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 }
               },
               "additionalProperties": false
@@ -3011,10 +3217,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 }
               },
               "additionalProperties": false
@@ -3023,10 +3229,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/RowVariant"
+                  "$ref": "#/definitions/RowWithStates"
                 }
               },
               "additionalProperties": false
@@ -3257,21 +3463,21 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RowWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RowWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RowWithStates"
         },
         "selected": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/RowWithStates"
         }
       },
       "additionalProperties": false
     },
-    "RowVariant": {
+    "RowWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -3300,10 +3506,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/SectionHeadingVariant"
+                  "$ref": "#/definitions/SectionHeadingWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/SectionHeadingVariant"
+                  "$ref": "#/definitions/SectionHeadingWithStates"
                 }
               },
               "additionalProperties": false
@@ -3394,18 +3600,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SectionHeadingWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SectionHeadingWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SectionHeadingWithStates"
         }
       },
       "additionalProperties": false
     },
-    "SectionHeadingVariant": {
+    "SectionHeadingWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -3434,19 +3640,32 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SelectWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SelectWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SelectWithStates"
         },
         "disabled": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SelectWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "SelectWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/SelectStates"
+        }
+      }
     },
     "SheetRootOverride": {
       "type": "object",
@@ -3464,13 +3683,13 @@
               "type": "object",
               "properties": {
                 "character": {
-                  "$ref": "#/definitions/SheetRootVariant"
+                  "$ref": "#/definitions/SheetRootWithStates"
                 },
                 "item": {
-                  "$ref": "#/definitions/SheetRootVariant"
+                  "$ref": "#/definitions/SheetRootWithStates"
                 },
                 "freeform": {
-                  "$ref": "#/definitions/SheetRootVariant"
+                  "$ref": "#/definitions/SheetRootWithStates"
                 }
               },
               "additionalProperties": false
@@ -3561,18 +3780,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SheetRootWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SheetRootWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SheetRootWithStates"
         }
       },
       "additionalProperties": false
     },
-    "SheetRootVariant": {
+    "SheetRootWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -3601,10 +3820,10 @@
               "type": "object",
               "properties": {
                 "top": {
-                  "$ref": "#/definitions/SurfaceVariant"
+                  "$ref": "#/definitions/SurfaceWithStates"
                 },
                 "nested": {
-                  "$ref": "#/definitions/SurfaceVariant"
+                  "$ref": "#/definitions/SurfaceWithStates"
                 }
               },
               "additionalProperties": false
@@ -3613,10 +3832,10 @@
               "type": "object",
               "properties": {
                 "true": {
-                  "$ref": "#/definitions/SurfaceVariant"
+                  "$ref": "#/definitions/SurfaceWithStates"
                 },
                 "false": {
-                  "$ref": "#/definitions/SurfaceVariant"
+                  "$ref": "#/definitions/SurfaceWithStates"
                 }
               },
               "additionalProperties": false
@@ -3742,18 +3961,18 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SurfaceWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SurfaceWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/SurfaceWithStates"
         }
       },
       "additionalProperties": false
     },
-    "SurfaceVariant": {
+    "SurfaceWithStates": {
       "type": "object",
       "allOf": [
         {
@@ -3782,16 +4001,29 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/TableHeaderWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/TableHeaderWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ThemeStyle"
+          "$ref": "#/definitions/TableHeaderWithStates"
         }
       },
       "additionalProperties": false
+    },
+    "TableHeaderWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/TableHeaderStates"
+        }
+      }
     },
     "TabsOverride": {
       "type": "object",
@@ -3827,19 +4059,40 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/TabsParts"
+          "$ref": "#/definitions/TabsWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/TabsParts"
+          "$ref": "#/definitions/TabsWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/TabsParts"
+          "$ref": "#/definitions/TabsWithStates"
         },
         "selected": {
-          "$ref": "#/definitions/TabsParts"
+          "$ref": "#/definitions/TabsWithStates"
         },
         "disabled": {
-          "$ref": "#/definitions/TabsParts"
+          "$ref": "#/definitions/TabsWithStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TabsWithStates": {
+      "type": "object",
+      "properties": {
+        "list": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "tab": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "spacer": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "content": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "states": {
+          "$ref": "#/definitions/TabsStates"
         }
       },
       "additionalProperties": false
@@ -3872,19 +4125,34 @@
       "type": "object",
       "properties": {
         "hoverFeedback": {
-          "$ref": "#/definitions/ToggleParts"
+          "$ref": "#/definitions/ToggleWithStates"
         },
         "dropTarget": {
-          "$ref": "#/definitions/ToggleParts"
+          "$ref": "#/definitions/ToggleWithStates"
         },
         "focusRing": {
-          "$ref": "#/definitions/ToggleParts"
+          "$ref": "#/definitions/ToggleWithStates"
         },
         "checked": {
-          "$ref": "#/definitions/ToggleParts"
+          "$ref": "#/definitions/ToggleWithStates"
         },
         "disabled": {
-          "$ref": "#/definitions/ToggleParts"
+          "$ref": "#/definitions/ToggleWithStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToggleWithStates": {
+      "type": "object",
+      "properties": {
+        "track": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "thumb": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "states": {
+          "$ref": "#/definitions/ToggleStates"
         }
       },
       "additionalProperties": false

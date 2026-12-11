@@ -219,6 +219,112 @@ describe("catalogueRules", () => {
     expect(rules({ badge: { base: style } })[0].frame).toBe(false);
   });
 
+  const hovered =
+    '[data-interactive]:not(:disabled, [aria-disabled="true"], [data-disabled]):hover';
+  const pressed = ':is([aria-pressed="true"], [data-pressed])';
+
+  test("two states at once go in the later one's layer, as specific as it, either inside the other, after the states on their own", () => {
+    const hoveredAndPressed = `.inv-button${hovered}:where(${pressed})`;
+    expect(
+      rules({
+        button: {
+          states: {
+            pressed: { states: { hoverFeedback: style } },
+            hoverFeedback: { ...style, states: { pressed: style } },
+          },
+          variants: {
+            kind: { pip: { states: { hoverFeedback: style } } },
+          },
+        },
+      }).map(({ layer, selectors }) => [layer, selectors.join()]),
+    ).toEqual([
+      ["system.states.hover.theme", `.inv-button${hovered}`],
+      [
+        "system.states.hover.theme",
+        `.inv-button.inv-button--kind_pip${hovered}`,
+      ],
+      ["system.states.hover.theme", hoveredAndPressed],
+      ["system.states.hover.theme", hoveredAndPressed],
+    ]);
+  });
+
+  test("states at once that stand in for an input are the same input's, either inside the other", () => {
+    const checkedAndDisabled = (catalogue: ThemeCatalogue) =>
+      rules(catalogue)[0].selectors;
+    const one = checkedAndDisabled({
+      checkbox: {
+        states: { checked: { states: { disabled: { tick: style } } } },
+      },
+    });
+    const other = checkedAndDisabled({
+      checkbox: {
+        states: { disabled: { states: { checked: { tick: style } } } },
+      },
+    });
+    expect(new Set(one)).toEqual(new Set(other));
+    // a checked, disabled input, and its label's tick
+    expect(one).toContain(
+      "input:disabled:where(:checked) + :is(label, span) > .inv-checkbox__tick",
+    );
+    // never two inputs, nor the label after one and in another
+    for (const selector of one) {
+      expect(selector.match(/input/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    }
+    expect(one).toHaveLength(7);
+  });
+
+  test("states at once: more than two, by slot, and everywhere, which a recipe's state goes over", () => {
+    const selected =
+      ':is([aria-current="page"], [aria-current="true"], [aria-selected="true"], [data-selected])';
+    const disabled =
+      ':is(:disabled, [disabled], [aria-disabled="true"], [data-disabled])';
+    expect(
+      rules({
+        states: { hoverFeedback: { states: { focusRing: style } } },
+        button: { states: { focusRing: style } },
+        tabs: {
+          states: {
+            selected: {
+              states: {
+                disabled: { states: { hoverFeedback: { tab: style } } },
+              },
+            },
+          },
+        },
+      }).map(({ layer, selectors }) => [layer, selectors[0]]),
+    ).toEqual([
+      // less specific than the button's own
+      ["system.states.focus.theme", `:focus-visible:where(${hovered})`],
+      ["system.states.focus.theme", ".inv-button:focus-visible"],
+      [
+        "system.states.hover.theme",
+        `.inv-tabs__tab${hovered}:where(${disabled}):where(${selected})`,
+      ],
+    ]);
+  });
+
+  test("a combination of states the recipe hasn't, or of a state with itself, is left out, with a warning", () => {
+    const warnings: string[] = [];
+    catalogueRules(
+      {
+        button: {
+          states: {
+            hoverFeedback: {
+              states: { checked: style, hoverFeedback: style },
+            },
+          },
+        },
+        states: { focusRing: { states: { pressed: style } } },
+      } as unknown as ThemeCatalogue,
+      (message) => warnings.push(message),
+    );
+    expect(warnings).toEqual([
+      'states.focusRing.states: a theme\'s own states have no "pressed" state',
+      'button.states.hoverFeedback.states: button has no "checked" state',
+      'button.states.hoverFeedback.states: "hoverFeedback" is already one of its states',
+    ]);
+  });
+
   test("names the catalogue doesn't have are left out, with a warning", () => {
     const warnings: string[] = [];
     const out = catalogueRules(
