@@ -310,6 +310,21 @@ describe("rulesCss", () => {
     );
   });
 
+  test("any of several classes is on the scope's root too", () => {
+    expect(
+      rulesCss(
+        catalogueRules({
+          sheetRoot: {
+            compoundVariants: [{ sheet: ["character", "item"], css: style }],
+          },
+        }),
+        "t",
+      ),
+    ).toContain(
+      ":where(:scope):is(.inv-sheet-root--sheet_character, .inv-sheet-root--sheet_item), :is(.inv-sheet-root--sheet_character, .inv-sheet-root--sheet_item) {",
+    );
+  });
+
   test("the frame's rules are scoped to the frame", () => {
     expect(rulesCss([{ ...rule, frame: true }], "t")).toContain(
       '@scope ([data-inv-frame="t"]) to',

@@ -320,11 +320,12 @@ export function catalogueRules(
 
 /**
  * A plain selector in an `@scope` never matches the scope's root itself, and
- * some classes are on it (`sheetRoot`, the frame's `root`): so a class is
- * written for the root too. `:where()` keeps it as specific as the class.
+ * some classes are on it (`sheetRoot`, the frame's `root`): so a class, or
+ * any of several (a compound variant's `:is()`), is written for the root
+ * too. `:where()` keeps it as specific as the class.
  */
 const inScope = (selector: string) =>
-  selector.startsWith(".")
+  selector.startsWith(".") || selector.startsWith(":is(.")
     ? `:where(:scope)${selector}, ${selector}`
     : selector;
 
