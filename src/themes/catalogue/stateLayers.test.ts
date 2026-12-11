@@ -3,7 +3,7 @@ import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import { expect, test } from "vitest";
 
-import { elementStates, stateLayers } from "./stateLayers";
+import { elementStates, stateLayers, stateOrder } from "./stateLayers";
 
 /** CSS without comments, its whitespace collapsed, and none inside brackets. */
 const normalise = (css: string) =>
@@ -39,14 +39,21 @@ test.each(Object.entries(stateLayers))(
 );
 
 test("the element states come first, in their order, each a layer for its defaults and a theme's changes; then the state layers, each override after its default, and focus last, so it always shows", () => {
-  const layers = [
-    ...Object.values(elementStates).map(({ defaultLayer }) => defaultLayer),
-    ...["hoverFeedback", "dropTarget", "focusRing"].flatMap((state) => {
-      const { defaultLayer, themeLayer } =
-        stateLayers[state as keyof typeof stateLayers];
-      return [defaultLayer, themeLayer];
-    }),
-  ];
+  expect(stateOrder).toEqual([
+    ...Object.keys(elementStates),
+    "hoverFeedback",
+    "dropTarget",
+    "focusRing",
+  ]);
+  const layers = stateOrder.flatMap((state) => {
+    const { defaultLayer, themeLayer } =
+      state in elementStates
+        ? elementStates[state as keyof typeof elementStates]
+        : stateLayers[state as keyof typeof stateLayers];
+    return defaultLayer === themeLayer
+      ? [defaultLayer]
+      : [defaultLayer, themeLayer];
+  });
   expect(statesCss).toContain(`@layer ${layers.join(", ")};`);
   for (const { defaultLayer, themeLayer } of Object.values(elementStates)) {
     expect(themeLayer).toBe(defaultLayer);

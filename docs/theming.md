@@ -142,8 +142,10 @@ like the recipe's own Panda config:
   `"true"`. Beside `css`, or instead of it, `states`, for that element only.
 - `states`: this recipe's elements' states (by slot, for a slot recipe): the
   state layers (`hoverFeedback`, `focusRing`, `dropTarget`) and the element
-  states the recipe has (`pressed`, `disabled`...). `states` beside the
-  recipes changes the state layers everywhere in the theme. See States, below.
+  states the recipe has (`pressed`, `disabled`...). A state's style can have
+  `states` beside it, for an element in both at once (hovered and pressed).
+  `states` beside the recipes changes the state layers everywhere in the
+  theme. See States, below.
 
 A state is never a nested selector in `base` or `variants`
 (`"&[data-pressed]"`): the state's default goes over those, so a theme's look
@@ -524,6 +526,26 @@ that's pressed looks disabled), then the state layers, `hover`, `drop` and
   (`{ hoverFeedback: { boxShadow: "none" } }` turns the glow off and leaves the
   pointer).
 - `&` is the element in that state. The selectors are `stateLayers.ts`'s.
+- **Two states at once**: beside a state's style, `states`, for an element in
+  that state and another (by slot, for a slot recipe), wherever a state can be
+  styled:
+
+  ```ts
+  button: {
+    states: {
+      hoverFeedback: {
+        boxShadow: "none",
+        states: { pressed: { background: "var(--inv-accent)" } },
+      },
+    },
+  },
+  ```
+
+  Either can be inside the other (`pressed: { states: { hoverFeedback: … } }`
+  is the same): the rule goes in the later of the two's layers, so it isn't
+  lost under it. It comes after the states on its own, so it goes over either
+  of them. Its `states` can go on: three at once, and so on. The theme's own
+  `states` can combine only the state layers.
 
 **Element states**: what an element is. Each recipe has the ones it has a look
 for (its `…States`, next to it, collected in `elementStateDefaults.ts`), and a

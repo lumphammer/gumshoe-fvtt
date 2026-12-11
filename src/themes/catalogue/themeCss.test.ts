@@ -219,6 +219,84 @@ describe("catalogueRules", () => {
     expect(rules({ badge: { base: style } })[0].frame).toBe(false);
   });
 
+  test("two states at once go in the later one's layer, either inside the other, after the states on their own", () => {
+    const pressedThenHovered =
+      /^\.inv-button:is\(\[aria-pressed="true"], \[data-pressed]\)\[data-interactive].*:hover$/;
+    const hoveredThenPressed =
+      /^\.inv-button\[data-interactive].*:hover:is\(\[aria-pressed="true"], \[data-pressed]\)$/;
+    expect(
+      rules({
+        button: {
+          states: {
+            pressed: { states: { hoverFeedback: style } },
+            hoverFeedback: { ...style, states: { pressed: style } },
+          },
+          variants: {
+            kind: { pip: { states: { hoverFeedback: style } } },
+          },
+        },
+      }).map(({ layer, selectors }) => [layer, selectors.join()]),
+    ).toEqual([
+      ["system.states.hover.theme", expect.stringMatching(/^\.inv-button\[/)],
+      [
+        "system.states.hover.theme",
+        expect.stringMatching(/^\.inv-button\.inv-button--kind_pip\[/),
+      ],
+      ["system.states.hover.theme", expect.stringMatching(pressedThenHovered)],
+      ["system.states.hover.theme", expect.stringMatching(hoveredThenPressed)],
+    ]);
+  });
+
+  test("states at once: by slot, more than two, and everywhere", () => {
+    expect(
+      rules({
+        states: { hoverFeedback: { states: { focusRing: style } } },
+        tabs: {
+          states: {
+            selected: {
+              states: {
+                disabled: { states: { hoverFeedback: { tab: style } } },
+              },
+            },
+          },
+        },
+      }).map(({ layer, selectors }) => [layer, selectors[0]]),
+    ).toEqual([
+      [
+        "system.states.focus.theme",
+        expect.stringMatching(/^\[data-interactive].*:hover:focus-visible$/),
+      ],
+      [
+        "system.states.hover.theme",
+        expect.stringMatching(
+          /^\.inv-tabs__tab:is\(\[aria-current.*\):is\(:disabled.*\)\[data-interactive].*:hover$/,
+        ),
+      ],
+    ]);
+  });
+
+  test("a combination of states the recipe hasn't, or of a state with itself, is left out, with a warning", () => {
+    const warnings: string[] = [];
+    catalogueRules(
+      {
+        button: {
+          states: {
+            hoverFeedback: {
+              states: { checked: style, hoverFeedback: style },
+            },
+          },
+        },
+        states: { focusRing: { states: { pressed: style } } },
+      } as unknown as ThemeCatalogue,
+      (message) => warnings.push(message),
+    );
+    expect(warnings).toEqual([
+      'states.focusRing.states: a theme\'s own states have no "pressed" state',
+      'button.states.hoverFeedback.states: button has no "checked" state',
+      'button.states.hoverFeedback.states: "hoverFeedback" is already one of its states',
+    ]);
+  });
+
   test("names the catalogue doesn't have are left out, with a warning", () => {
     const warnings: string[] = [];
     const out = catalogueRules(

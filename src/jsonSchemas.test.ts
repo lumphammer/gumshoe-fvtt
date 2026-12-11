@@ -190,6 +190,44 @@ describe("theme-v2.schema.json", () => {
     ).toEqual([]);
   });
 
+  it("accepts states at once, and refuses ones the recipe hasn't", () => {
+    const withStates = (catalogue: object) =>
+      validate("theme-v2.schema.json", { ...theme, catalogue });
+    expect(
+      withStates({
+        states: { hoverFeedback: { states: { focusRing: { color: "red" } } } },
+        button: {
+          states: {
+            hoverFeedback: { color: "red", states: { pressed: {} } },
+          },
+          variants: {
+            kind: {
+              pip: { states: { pressed: { states: { disabled: {} } } } },
+            },
+          },
+        },
+        tabs: {
+          states: { selected: { states: { hoverFeedback: { tab: {} } } } },
+        },
+      }),
+    ).toEqual([]);
+    expect(
+      withStates({
+        button: { states: { hoverFeedback: { states: { checked: {} } } } },
+      }),
+    ).not.toEqual([]);
+    expect(
+      withStates({ states: { hoverFeedback: { states: { pressed: {} } } } }),
+    ).not.toEqual([]);
+    expect(
+      withStates({
+        tabs: {
+          states: { selected: { states: { hoverFeedback: { color: "red" } } } },
+        },
+      }),
+    ).not.toEqual([]);
+  });
+
   it("accepts any CSS in a style", () => {
     expect(
       validate("theme-v2.schema.json", {

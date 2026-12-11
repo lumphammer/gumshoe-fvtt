@@ -10,8 +10,11 @@ export const accepted: ThemeCatalogue = {
       { tone: "danger", weight: "strong", css: { color: "var(--inv-on-danger)" } },
     ],
   },
-  // a slot recipe: styles by slot
+  // a slot recipe: styles by slot (and two states at once, by slot)
   tabs: {
+    states: {
+      selected: { tab: { color: "red" }, states: { hoverFeedback: { tab: { color: "blue" } } } },
+    },
     base: {
       tab: {
         background: "oklch(from var(--inv-surface) calc(l - 0.1) c h)",
@@ -33,14 +36,21 @@ export const accepted: ThemeCatalogue = {
   button: {
     states: {
       hoverFeedback: { boxShadow: "none" },
-      pressed: { background: "var(--inv-accent)" },
+      // two states at once, either inside the other
+      pressed: {
+        background: "var(--inv-accent)",
+        states: { hoverFeedback: { opacity: 0.9 }, disabled: { opacity: 0.5 } },
+      },
       disabled: { opacity: 0.3 },
     },
     variants: {
       kind: {
         pip: {
           textAlign: "center",
-          states: { pressed: { outlineWidth: 1 }, hoverFeedback: { boxShadow: "none" } },
+          states: {
+            pressed: { outlineWidth: 1 },
+            hoverFeedback: { boxShadow: "none", states: { pressed: { outlineWidth: 3 } } },
+          },
         },
       },
     },
@@ -108,6 +118,12 @@ export const refused: ThemeCatalogue[] = [
   { fieldGrid: { compoundVariants: [{ stacked: true, states: { focusRing: { color: "red" } } }] } },
   // @ts-expect-error -- a compound variant names at least one variant
   { badge: { compoundVariants: [{ css: { color: "red" } }] } },
+  // @ts-expect-error -- no such state, combined
+  { button: { states: { hoverFeedback: { states: { checked: {} } } } } },
+  // @ts-expect-error -- a slot recipe's combined states are by slot
+  { tabs: { states: { selected: { states: { hoverFeedback: { color: "red" } } } } } },
+  // @ts-expect-error -- the theme's own states are only the state layers, combined too
+  { states: { hoverFeedback: { states: { pressed: {} } } } },
   // @ts-expect-error -- a recipe without variants has no variant overrides
   { input: { variants: { typo: { wat: { color: "red" } } } } },
   // @ts-expect-error -- nor compound ones

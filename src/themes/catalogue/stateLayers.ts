@@ -120,6 +120,15 @@ export const elementStates: Record<ElementState, StateDefinition> = {
   },
 };
 
+/**
+ * Every state, in the order of their layers (`states.css`): a later one's
+ * rules go over an earlier one's.
+ */
+export const stateOrder: readonly (ElementState | StateLayer)[] = [
+  ...(Object.keys(elementStates) as ElementState[]),
+  ...(Object.keys(stateLayers) as StateLayer[]),
+];
+
 export const isStateLayer = (name: string): name is StateLayer =>
   Object.hasOwn(stateLayers, name);
 

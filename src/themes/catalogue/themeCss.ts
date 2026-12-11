@@ -13,6 +13,7 @@ import {
   isStateLayer,
   type StateDefinition,
   stateLayers,
+  stateOrder,
 } from "./stateLayers";
 import { styleCss } from "./styleCss";
 
@@ -93,44 +94,127 @@ export function catalogueRules(
   };
 
   /**
-   * A state's rule, for an element (a class, or nothing: anything): a state
-   * layer, or one of the recipe's element states (`shape`, for a recipe).
+   * A state's definition: a state layer, or one of the recipe's element
+   * states (`shape`, for a recipe; a theme's own states have only the state
+   * layers). Or a warning.
    */
-  const addState = (
+  const stateDefinition = (
     where: string,
     state: string,
-    element: string,
-    style: unknown,
+    recipe?: { name: string; shape: Shape },
+  ): StateDefinition | undefined => {
+    if (isStateLayer(state)) return stateLayers[state];
+    if (isElementState(state) && recipe?.shape.states.includes(state)) {
+      return elementStates[state];
+    }
+    warn(
+      isElementState(state)
+        ? `${where}: ${recipe ? `${recipe.name} has` : "a theme's own states have"} no "${state}" state`
+        : `${where}: no such state "${state}"`,
+    );
+    return undefined;
+  };
+
+  /** Each style in `styles`, with its slot (none, for a plain recipe). */
+  type Each = (
+    styles: unknown,
+    where: string,
+    to: (style: unknown, where: string, slot?: string) => void,
+  ) => void;
+
+  /** States that a state's rules are already for: an element in all of them. */
+  interface Within {
+    states: readonly string[];
+    /** The latest of their layers (by `stateOrder`), and its theme layer. */
+    order: number;
+    layer: string;
+  }
+
+  /**
+   * States' rules (`states`, by state), for the elements `selectors` are for
+   * (by slot, for a slot recipe). A state's style can have `states` beside
+   * it: an element in that state too, whose rules go in the later of the
+   * two's layers (so either can be inside the other). They're added to
+   * `combined`, to come after the states on their own, so a combination
+   * goes over each of its states.
+   */
+  const addStates = (
+    states: unknown,
+    where: string,
+    selectors: (slot?: string) => string[],
+    each: Each,
+    combined: (() => void)[],
     frame = false,
     recipe?: { name: string; shape: Shape },
+    within?: Within,
   ) => {
-    let definition: StateDefinition | undefined;
-    if (isStateLayer(state)) {
-      definition = stateLayers[state];
-    } else if (isElementState(state) && recipe?.shape.states.includes(state)) {
-      definition = elementStates[state];
-    } else {
-      warn(
-        isElementState(state)
-          ? `${where}: ${recipe ? `${recipe.name} has` : "a theme's own states have"} no "${state}" state`
-          : `${where}: no such state "${state}"`,
-      );
+    if (states === undefined) return;
+    if (!isObject(states)) {
+      warn(`${where}: not a style for each state`);
       return;
     }
-    add(
-      `${where}.${state}`,
-      definition.themeLayer,
-      definition.selectors(element),
-      style,
-      frame,
-    );
+    for (const [state, value] of Object.entries(states)) {
+      const definition = stateDefinition(where, state, recipe);
+      if (!definition) continue;
+      if (within?.states.includes(state)) {
+        warn(`${where}: "${state}" is already one of its states`);
+        continue;
+      }
+      const order = stateOrder.indexOf(state as (typeof stateOrder)[number]);
+      const { order: latest, layer } =
+        within && within.order > order
+          ? within
+          : { order, layer: definition.themeLayer };
+      const inState = (slot?: string) =>
+        selectors(slot).flatMap((selector) => definition.selectors(selector));
+      const { states: inner, ...styles } = isObject(value)
+        ? value
+        : { states: undefined };
+      if (!isObject(value) || Object.keys(styles).length > 0) {
+        each(
+          isObject(value) ? styles : value,
+          `${where}.${state}`,
+          (style, _, slot) =>
+            add(`${where}.${state}`, layer, inState(slot), style, frame),
+        );
+      }
+      if (inner !== undefined) {
+        combined.push(() =>
+          addStates(
+            inner,
+            `${where}.${state}.states`,
+            inState,
+            each,
+            combined,
+            frame,
+            recipe,
+            {
+              states: [...(within?.states ?? []), state],
+              order: latest,
+              layer,
+            },
+          ),
+        );
+      }
+    }
+  };
+
+  /** Combinations, after everything else: and theirs after them, and so on. */
+  const addCombined = (combined: (() => void)[]) => {
+    for (let i = 0; i < combined.length; i++) combined[i]();
   };
 
   // the theme's own states, everywhere: before any recipe's, which go over
   // them (in the same sub-layer, where the later wins a tie)
-  for (const [state, style] of Object.entries(catalogue.states ?? {})) {
-    addState("states", state, "", style);
-  }
+  const themeCombined: (() => void)[] = [];
+  addStates(
+    catalogue.states,
+    "states",
+    () => [""],
+    (styles, where, to) => to(styles, where),
+    themeCombined,
+  );
+  addCombined(themeCombined);
 
   for (const [recipeName, value] of Object.entries(catalogue)) {
     if (recipeName === "states" || value === undefined) continue;
@@ -166,11 +250,7 @@ export function catalogueRules(
         : variantClass(variant, String(options), slot);
 
     /** Each style in `styles`, with its slot (none, for a plain recipe). */
-    const each = (
-      styles: unknown,
-      where: string,
-      to: (style: unknown, where: string, slot?: string) => void,
-    ) => {
+    const each: Each = (styles, where, to) => {
       if (shape.slots.length === 0) {
         to(styles, where);
         return;
@@ -218,25 +298,28 @@ export function catalogueRules(
         add(where, layer(part), [selector(slot)], style, frame);
       });
 
-    /** A part's states, on its element (`selector`), after its own. */
+    /**
+     * A part's states, on its element (`selector`), after its own; and
+     * their combinations after all of them.
+     */
     const statesAfter: (() => void)[] = [];
-    const addStates = (
+    const combined: (() => void)[] = [];
+    const addPartStates = (
       states: unknown,
       where: string,
       selector: (slot?: string) => string,
     ) => {
-      if (states === undefined) return;
-      if (!isObject(states)) {
-        warn(`${where}: not a style for each state`);
-        return;
-      }
-      statesAfter.push(() => {
-        for (const [state, styles] of Object.entries(states)) {
-          each(styles, `${where}.${state}`, (style, _, slot) =>
-            addState(where, state, selector(slot), style, frame, recipe),
-          );
-        }
-      });
+      statesAfter.push(() =>
+        addStates(
+          states,
+          where,
+          (slot) => [selector(slot)],
+          each,
+          combined,
+          frame,
+          recipe,
+        ),
+      );
     };
 
     for (const part of Object.keys(override)) {
@@ -249,7 +332,7 @@ export function catalogueRules(
 
     // the recipe's own states first: a variant's and a compound variant's
     // are more specific, and go over them
-    addStates(override.states, `${recipeName}.states`, element);
+    addPartStates(override.states, `${recipeName}.states`, element);
 
     addPart(override.base, `${recipeName}.base`, "base", element);
 
@@ -270,7 +353,7 @@ export function catalogueRules(
             variantClass(variant, option, slot),
           );
         }
-        addStates(
+        addPartStates(
           states,
           `${where}.states`,
           (slot) => `${element(slot)}${variantClass(variant, option, slot)}`,
@@ -306,7 +389,7 @@ export function catalogueRules(
       addPart(css, where, "compound_variants", withVariants);
       // its states: the recipe's class too, as a variant's are; as specific
       // as a variant's, and after them, so they go over them
-      addStates(
+      addPartStates(
         states,
         `${where}.states`,
         (slot) => `${element(slot)}${withVariants(slot)}`,
@@ -314,6 +397,7 @@ export function catalogueRules(
     });
 
     for (const states of statesAfter) states();
+    addCombined(combined);
   }
   return rules;
 }
