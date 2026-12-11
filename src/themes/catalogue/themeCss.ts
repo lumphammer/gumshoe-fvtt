@@ -11,9 +11,11 @@ import {
   elementStateTells,
   isElementState,
   isStateLayer,
+  type StateCondition,
   type StateDefinition,
   stateLayers,
   stateOrder,
+  stateSelector,
 } from "./stateLayers";
 import { styleCss } from "./styleCss";
 
@@ -128,20 +130,27 @@ export function catalogueRules(
     /** The latest of their layers (by `stateOrder`), and its theme layer. */
     order: number;
     layer: string;
+    /**
+     * The ways to be in all of them: one condition of each, the latest
+     * state's first.
+     */
+    ways: readonly (readonly StateCondition[])[];
   }
 
   /**
-   * States' rules (`states`, by state), for the elements `selectors` are for
-   * (by slot, for a slot recipe). A state's style can have `states` beside
-   * it: an element in that state too, whose rules go in the later of the
-   * two's layers (so either can be inside the other). They're added to
-   * `combined`, to come after the states on their own, so a combination
-   * goes over each of its states.
+   * States' rules (`states`, by state), for an element (`element`, by slot
+   * for a slot recipe). A state's style can have `states` beside it: an
+   * element in that state too, whose rules go in the later of the two's
+   * layers (so either can be inside the other), as specific as the later
+   * one on its own (`stateSelector`). They're added to `combined`, to come
+   * after the states on their own, so a combination goes over each of its
+   * states on the same element, but not over a state on a more specific
+   * one (a variant's, over the recipe's), or a recipe's over the theme's.
    */
   const addStates = (
     states: unknown,
     where: string,
-    selectors: (slot?: string) => string[],
+    element: (slot?: string) => string,
     each: Each,
     combined: (() => void)[],
     frame = false,
@@ -161,12 +170,20 @@ export function catalogueRules(
         continue;
       }
       const order = stateOrder.indexOf(state as (typeof stateOrder)[number]);
-      const { order: latest, layer } =
-        within && within.order > order
-          ? within
-          : { order, layer: definition.themeLayer };
+      const later = !within || order > within.order;
+      const { order: latest, layer } = later
+        ? { order, layer: definition.themeLayer }
+        : within;
+      // one condition of this state's with each way to be in the others
+      const ways = (within?.ways ?? [[]]).flatMap((way) =>
+        definition.conditions.map((condition) =>
+          later ? [condition, ...way] : [...way, condition],
+        ),
+      );
       const inState = (slot?: string) =>
-        selectors(slot).flatMap((selector) => definition.selectors(selector));
+        ways
+          .map((way) => stateSelector(element(slot), way))
+          .filter((selector) => selector !== undefined);
       const { states: inner, ...styles } = isObject(value)
         ? value
         : { states: undefined };
@@ -183,7 +200,7 @@ export function catalogueRules(
           addStates(
             inner,
             `${where}.${state}.states`,
-            inState,
+            element,
             each,
             combined,
             frame,
@@ -192,6 +209,7 @@ export function catalogueRules(
               states: [...(within?.states ?? []), state],
               order: latest,
               layer,
+              ways,
             },
           ),
         );
@@ -210,7 +228,7 @@ export function catalogueRules(
   addStates(
     catalogue.states,
     "states",
-    () => [""],
+    () => "",
     (styles, where, to) => to(styles, where),
     themeCombined,
   );
@@ -310,15 +328,7 @@ export function catalogueRules(
       selector: (slot?: string) => string,
     ) => {
       statesAfter.push(() =>
-        addStates(
-          states,
-          where,
-          (slot) => [selector(slot)],
-          each,
-          combined,
-          frame,
-          recipe,
-        ),
+        addStates(states, where, selector, each, combined, frame, recipe),
       );
     };
 

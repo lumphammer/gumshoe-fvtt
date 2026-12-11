@@ -543,9 +543,14 @@ that's pressed looks disabled), then the state layers, `hover`, `drop` and
 
   Either can be inside the other (`pressed: { states: { hoverFeedback: … } }`
   is the same): the rule goes in the later of the two's layers, so it isn't
-  lost under it. It comes after the states on its own, so it goes over either
-  of them. Its `states` can go on: three at once, and so on. The theme's own
-  `states` can combine only the state layers.
+  lost under it, and it's as specific as the later state on its own (the
+  other's selector is in `:where()`). It comes after the states on their own,
+  so it goes over either of them on the same element; but a state on a more
+  specific one still goes over it, as above (a variant's hover over the
+  recipe's hovered and pressed, a recipe's over the theme's own). States that
+  stand in for a visually hidden input (`checked`, `disabled`, `focusRing`)
+  are the same input's. Its `states` can go on: three at once, and so on. The
+  theme's own `states` can combine only the state layers.
 
 **Element states**: what an element is. Each recipe has the ones it has a look
 for (its `…States`, next to it, collected in `elementStateDefaults.ts`), and a

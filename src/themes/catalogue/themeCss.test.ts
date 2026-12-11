@@ -219,11 +219,12 @@ describe("catalogueRules", () => {
     expect(rules({ badge: { base: style } })[0].frame).toBe(false);
   });
 
-  test("two states at once go in the later one's layer, either inside the other, after the states on their own", () => {
-    const pressedThenHovered =
-      /^\.inv-button:is\(\[aria-pressed="true"], \[data-pressed]\)\[data-interactive].*:hover$/;
-    const hoveredThenPressed =
-      /^\.inv-button\[data-interactive].*:hover:is\(\[aria-pressed="true"], \[data-pressed]\)$/;
+  const hovered =
+    '[data-interactive]:not(:disabled, [aria-disabled="true"], [data-disabled]):hover';
+  const pressed = ':is([aria-pressed="true"], [data-pressed])';
+
+  test("two states at once go in the later one's layer, as specific as it, either inside the other, after the states on their own", () => {
+    const hoveredAndPressed = `.inv-button${hovered}:where(${pressed})`;
     expect(
       rules({
         button: {
@@ -237,20 +238,50 @@ describe("catalogueRules", () => {
         },
       }).map(({ layer, selectors }) => [layer, selectors.join()]),
     ).toEqual([
-      ["system.states.hover.theme", expect.stringMatching(/^\.inv-button\[/)],
+      ["system.states.hover.theme", `.inv-button${hovered}`],
       [
         "system.states.hover.theme",
-        expect.stringMatching(/^\.inv-button\.inv-button--kind_pip\[/),
+        `.inv-button.inv-button--kind_pip${hovered}`,
       ],
-      ["system.states.hover.theme", expect.stringMatching(pressedThenHovered)],
-      ["system.states.hover.theme", expect.stringMatching(hoveredThenPressed)],
+      ["system.states.hover.theme", hoveredAndPressed],
+      ["system.states.hover.theme", hoveredAndPressed],
     ]);
   });
 
-  test("states at once: by slot, more than two, and everywhere", () => {
+  test("states at once that stand in for an input are the same input's, either inside the other", () => {
+    const checkedAndDisabled = (catalogue: ThemeCatalogue) =>
+      rules(catalogue)[0].selectors;
+    const one = checkedAndDisabled({
+      checkbox: {
+        states: { checked: { states: { disabled: { tick: style } } } },
+      },
+    });
+    const other = checkedAndDisabled({
+      checkbox: {
+        states: { disabled: { states: { checked: { tick: style } } } },
+      },
+    });
+    expect(new Set(one)).toEqual(new Set(other));
+    // a checked, disabled input, and its label's tick
+    expect(one).toContain(
+      "input:disabled:where(:checked) + :is(label, span) > .inv-checkbox__tick",
+    );
+    // never two inputs, nor the label after one and in another
+    for (const selector of one) {
+      expect(selector.match(/input/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    }
+    expect(one).toHaveLength(7);
+  });
+
+  test("states at once: more than two, by slot, and everywhere, which a recipe's state goes over", () => {
+    const selected =
+      ':is([aria-current="page"], [aria-current="true"], [aria-selected="true"], [data-selected])';
+    const disabled =
+      ':is(:disabled, [disabled], [aria-disabled="true"], [data-disabled])';
     expect(
       rules({
         states: { hoverFeedback: { states: { focusRing: style } } },
+        button: { states: { focusRing: style } },
         tabs: {
           states: {
             selected: {
@@ -262,15 +293,12 @@ describe("catalogueRules", () => {
         },
       }).map(({ layer, selectors }) => [layer, selectors[0]]),
     ).toEqual([
-      [
-        "system.states.focus.theme",
-        expect.stringMatching(/^\[data-interactive].*:hover:focus-visible$/),
-      ],
+      // less specific than the button's own
+      ["system.states.focus.theme", `:focus-visible:where(${hovered})`],
+      ["system.states.focus.theme", ".inv-button:focus-visible"],
       [
         "system.states.hover.theme",
-        expect.stringMatching(
-          /^\.inv-tabs__tab:is\(\[aria-current.*\):is\(:disabled.*\)\[data-interactive].*:hover$/,
-        ),
+        `.inv-tabs__tab${hovered}:where(${disabled}):where(${selected})`,
       ],
     ]);
   });
