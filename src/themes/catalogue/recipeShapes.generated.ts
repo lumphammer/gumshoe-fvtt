@@ -144,6 +144,7 @@ export const recipeShapes = {
     variants: { kind: ["actor", "item"] },
     states: [],
   },
+  prose: { className: "inv-prose", slots: [], variants: {}, states: [] },
   region: { className: "inv-region", slots: [], variants: {}, states: [] },
   richText: { className: "inv-rich-text", slots: [], variants: {}, states: [] },
   row: {

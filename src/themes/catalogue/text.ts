@@ -42,6 +42,21 @@ export const mutedText = defineRecipe({
 });
 
 /**
+ * **prose**: formatted text someone wrote (notes, descriptions), shown or
+ * being edited: what a theme styles for text people type, apart from the
+ * editor around it (`richText`). Plain by default: it's there for a theme
+ * (headings that keep their case where the display style is in small caps,
+ * say).
+ *
+ * Not for: the editor's frame (richText); text the system writes.
+ */
+export const prose = defineRecipe({
+  className: "inv-prose",
+  description: "Formatted text someone wrote, shown or being edited.",
+  base: {},
+});
+
+/**
  * **outcome**: the result of something, in its tone's ink: a goal met
  * (`success`), a limit passed (`danger`), something missing (`warning`).
  *

@@ -7,7 +7,7 @@ import { useIsEditable } from "../../hooks/useIsEditable";
 import { useDocumentSheetContext } from "../../hooks/useSheetContexts";
 import { NotesDisplay } from "./NotesDisplay";
 import { css, cx } from "../../styled-system/css";
-import { richText } from "../../styled-system/recipes";
+import { prose, richText } from "../../styled-system/recipes";
 import { getTranslated } from "../../functions/getTranslated";
 
 type RichTextEditorProps = {
@@ -74,6 +74,9 @@ const EditableRichTextEditor = ({
       name,
       value: html,
     });
+    // the text in it, in both modes: on its own element inside the frame
+    // (`richText`), so a theme's styles for each can't collide
+    editor.classList.add(prose());
     // set up the save callback
     editor.addEventListener("save", () => {
       // do the actual save
