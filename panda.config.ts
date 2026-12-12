@@ -27,7 +27,12 @@ import { select } from "./src/themes/catalogue/select";
 import { sheetRoot } from "./src/themes/catalogue/sheetRoot";
 import { floating, partyCell, surface } from "./src/themes/catalogue/surfaces";
 import { tabs } from "./src/themes/catalogue/tabs";
-import { displayText, mutedText, outcome } from "./src/themes/catalogue/text";
+import {
+  displayText,
+  mutedText,
+  outcome,
+  prose,
+} from "./src/themes/catalogue/text";
 import { toggle } from "./src/themes/catalogue/toggle";
 import { displayFontSize, textStyleCss } from "./src/themes/fonts";
 import { paletteColorKeys, paletteVar } from "./src/themes/palette";
@@ -106,6 +111,7 @@ export default defineConfig({
       panel,
       partyCell,
       portrait,
+      prose,
       region,
       richText,
       row,

@@ -11,7 +11,7 @@ import { cx } from "../../styled-system/css";
 import { summarizeCategoryMemberships } from "./functions";
 import type { CardsViewMode } from "./types";
 import { clickable } from "../clickable";
-import { card as cardClass } from "../../styled-system/recipes";
+import { card as cardClass, prose } from "../../styled-system/recipes";
 
 interface CardDisplayProps {
   card: CardItem;
@@ -113,13 +113,13 @@ export const CardDisplay = memo(function CardDisplay({
       )}
       {showText && !isNullOrEmptyString(descriptionHTML) && (
         <p
-          className={cx("description", classes.description)}
+          className={cx("description", classes.description, prose())}
           dangerouslySetInnerHTML={{ __html: descriptionHTML }}
         />
       )}
       {showText && !isNullOrEmptyString(effectsHTML) && (
         <p
-          className={cx("effects", classes.effect)}
+          className={cx("effects", classes.effect, prose())}
           dangerouslySetInnerHTML={{ __html: effectsHTML }}
         />
       )}

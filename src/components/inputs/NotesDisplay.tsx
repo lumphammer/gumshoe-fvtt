@@ -7,6 +7,7 @@ import { cleanAndEnrichHtml } from "../../functions/textFunctions";
 import { systemLogger } from "../../functions/utilities";
 import { useIsDocumentOwner } from "../../hooks/useIsDocumentOwner";
 import { css, cx } from "../../styled-system/css";
+import { prose } from "../../styled-system/recipes";
 
 const secretToggleButtonClass = "investigator-secret-hide-reveal-button";
 
@@ -70,6 +71,7 @@ export const NotesDisplay = ({
     <div
       ref={ref}
       className={cx(
+        prose(),
         className,
         css({
           minHeight: "100%",

@@ -427,6 +427,11 @@ any class beats them) style plain `h1`–`h4` (the `display` style), `label`, `a
 text that isn't a heading (column labels, figures), `size: sm | md | lg`.
 `mutedText`: secondary information in `textMuted`, `size: sm | md` (_not for_
 things switched off). `outcome`: the result of something in its tone's ink.
+`prose`: formatted text someone wrote (notes, descriptions, a card's
+description and effects), shown or being edited, inside `richText` or on its
+own where it can't be edited; plain by
+default, for a theme to style text people type (headings that keep their case,
+say: `prose: { base: { "--inv-display-caps": "normal" } }`).
 
 **`sheetRoot`**: the themed root of a window, applied by `CSSReset` to the
 element with `data-inv-theme` and the palette: `body` style, `text` ink, and the
@@ -505,7 +510,7 @@ sheet's grid of abilities; rows alternate `surface` and `surfaceNested`, an
 ability nobody has is tinted halfway to `danger`, and `header` cells stay over
 the rest as it scrolls, so they're on the solid surfaces. `richText`: an editor
 for formatted text, `surface` with a `line` border; its content (ProseMirror's)
-keeps Foundry's styling.
+keeps Foundry's styling (style the text itself with `prose`).
 
 ## States
 
