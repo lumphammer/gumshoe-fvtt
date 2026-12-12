@@ -427,8 +427,9 @@ any class beats them) style plain `h1`–`h4` (the `display` style), `label`, `a
 text that isn't a heading (column labels, figures), `size: sm | md | lg`.
 `mutedText`: secondary information in `textMuted`, `size: sm | md` (_not for_
 things switched off). `outcome`: the result of something in its tone's ink.
-`prose`: formatted text someone wrote (notes, descriptions), shown or being
-edited, inside `richText` or on its own where it can't be edited; plain by
+`prose`: formatted text someone wrote (notes, descriptions, a card's
+description and effects), shown or being edited, inside `richText` or on its
+own where it can't be edited; plain by
 default, for a theme to style text people type (headings that keep their case,
 say: `prose: { base: { "--inv-display-caps": "normal" } }`).
 

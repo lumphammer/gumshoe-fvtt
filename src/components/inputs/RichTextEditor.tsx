@@ -74,6 +74,9 @@ const EditableRichTextEditor = ({
       name,
       value: html,
     });
+    // the text in it, in both modes: on its own element inside the frame
+    // (`richText`), so a theme's styles for each can't collide
+    editor.classList.add(prose());
     // set up the save callback
     editor.addEventListener("save", () => {
       // do the actual save
@@ -124,8 +127,7 @@ const EditableRichTextEditor = ({
       ref={divRef}
       onClick={popOutClickedImage}
       className={cx(
-        // the editor's frame, and the text in it
-        cx(richText(), prose(), className),
+        cx(richText(), className),
         css({
           position: "absolute",
           inset: "0px",
