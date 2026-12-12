@@ -547,6 +547,9 @@
         "portrait": {
           "$ref": "#/definitions/PortraitOverride"
         },
+        "prose": {
+          "$ref": "#/definitions/ProseOverride"
+        },
         "region": {
           "$ref": "#/definitions/RegionOverride"
         },
@@ -3082,6 +3085,46 @@
       "properties": {
         "states": {
           "$ref": "#/definitions/PortraitStates"
+        }
+      }
+    },
+    "ProseOverride": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "$ref": "#/definitions/ThemeStyle"
+        },
+        "states": {
+          "$ref": "#/definitions/ProseStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProseStates": {
+      "type": "object",
+      "properties": {
+        "hoverFeedback": {
+          "$ref": "#/definitions/ProseWithStates"
+        },
+        "dropTarget": {
+          "$ref": "#/definitions/ProseWithStates"
+        },
+        "focusRing": {
+          "$ref": "#/definitions/ProseWithStates"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProseWithStates": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeStyle"
+        }
+      ],
+      "properties": {
+        "states": {
+          "$ref": "#/definitions/ProseStates"
         }
       }
     },

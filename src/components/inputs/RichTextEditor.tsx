@@ -7,7 +7,7 @@ import { useIsEditable } from "../../hooks/useIsEditable";
 import { useDocumentSheetContext } from "../../hooks/useSheetContexts";
 import { NotesDisplay } from "./NotesDisplay";
 import { css, cx } from "../../styled-system/css";
-import { richText } from "../../styled-system/recipes";
+import { prose, richText } from "../../styled-system/recipes";
 import { getTranslated } from "../../functions/getTranslated";
 
 type RichTextEditorProps = {
@@ -124,7 +124,8 @@ const EditableRichTextEditor = ({
       ref={divRef}
       onClick={popOutClickedImage}
       className={cx(
-        cx(richText(), className),
+        // the editor's frame, and the text in it
+        cx(richText(), prose(), className),
         css({
           position: "absolute",
           inset: "0px",

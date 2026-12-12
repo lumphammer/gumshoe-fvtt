@@ -122,6 +122,11 @@ export interface CatalogueRecipeShapes {
     states: never;
     variants: { kind: "actor" | "item" };
   };
+  prose: {
+    slots: never;
+    states: never;
+    variants: Record<never, never>;
+  };
   region: {
     slots: never;
     states: never;
