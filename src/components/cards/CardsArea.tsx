@@ -1,5 +1,5 @@
 import { createDirection, Router } from "@lumphammer/minirouter";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import { getTranslated } from "../../functions/getTranslated";
@@ -48,40 +48,33 @@ export const CardsArea = memo(function CardsArea() {
   }));
   const methods = useSystemMethods(actor);
 
-  // local settings state for rapid updates
-  const [cardsAreaSettings, setCardsAreaSettings] = useState<CardsAreaSettings>(
-    () => ({ ...savedSettings }),
-  );
+  // settings changed here but not saved yet, shown instead of the actor's
+  // until every save in flight has finished, so an earlier change's save
+  // arriving can't undo a later one
+  const [pending, setPending] = useState<{
+    settings: CardsAreaSettings;
+    inFlight: number;
+  } | null>(null);
+  const cardsAreaSettings = pending?.settings ?? savedSettings;
 
-  // keep local state in sync with the actor
-  useEffect(() => {
-    setCardsAreaSettings({
-      category: savedSettings.category,
-      sortOrder: savedSettings.sortOrder,
-      viewMode: savedSettings.viewMode,
-      columnWidth: savedSettings.columnWidth,
-    });
-  }, [
-    savedSettings.category,
-    savedSettings.sortOrder,
-    savedSettings.viewMode,
-    savedSettings.columnWidth,
-  ]);
-
-  // update local state and the actor
   const updateCardsAreaSettings = useCallback(
     (update: Partial<CardsAreaSettings>) => {
-      setCardsAreaSettings((current: CardsAreaSettings) => {
-        const newSettings = {
-          ...current,
-          ...update,
-        };
-        // update the actor in the background
-        void methods.setCardsAreaSettings(newSettings);
-        return newSettings;
+      const newSettings = { ...cardsAreaSettings, ...update };
+      setPending((p) => ({
+        settings: newSettings,
+        inFlight: (p?.inFlight ?? 0) + 1,
+      }));
+      // the update has been applied here by the time it settles; if it
+      // failed, the actor's settings are the ones to show
+      void methods.setCardsAreaSettings(newSettings).finally(() => {
+        setPending((p) =>
+          p === null || p.inFlight <= 1
+            ? null
+            : { ...p, inFlight: p.inFlight - 1 },
+        );
       });
     },
-    [methods],
+    [cardsAreaSettings, methods],
   );
 
   const handleClickCreateCard = useCallback(() => {
