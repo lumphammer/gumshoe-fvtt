@@ -17,7 +17,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useState } from "react";
 
 import { isClassicCombat } from "../../module/combat/classicCombat";
 import { CombatantRow } from "./CombatantRow/CombatantRow";
@@ -50,14 +50,19 @@ export const CombatantList = memo(function CombatantList() {
     useSensor(KeyboardSensor, keyboardSensorOptions),
   );
 
-  // ids is local state so the tracker can respond immediately to drag-n-drop
-  // changes, rather than waiting for the combat to update and the turn
-  // order to be re-calculated
-  const [ids, setIds] = useState<string[]>([]);
-
-  useEffect(() => {
-    setIds([...turnIds]);
-  }, [turnIds]);
+  // the order from drags not saved yet, shown instead of the combat's until
+  // every one in flight has finished. Showing the combat's as soon as it
+  // changed would jump back whenever an earlier drag's save arrived while a
+  // later one was still on its way
+  const [pending, setPending] = useState<{
+    combatId: string | null;
+    ids: string[];
+    inFlight: number;
+  } | null>(null);
+  const ids =
+    pending !== null && pending.combatId === combat.id ? pending.ids : turnIds;
+  // (dnd-kit wants a mutable array)
+  const sortableIds = [...ids];
 
   // from the tracker's state, not the live combat (the same object when the
   // turn changes)
@@ -78,16 +83,31 @@ export const CombatantList = memo(function CombatantList() {
       // look for `over` after taking `active` out, and put it back in the
       // wrong place)
       if (over === null || active.id === over.id) return;
-      void combat?.system.moveCombatant(
-        active.id.toString(),
-        over.id.toString(),
-        y < 0 ? "up" : "down",
-      );
       const newIds = ids.filter((id) => id !== active.id);
       const modifier = y < 0 ? 0 : 1;
       const insertionIndex = newIds.indexOf(over.id.toString()) + modifier;
       newIds.splice(insertionIndex, 0, active.id.toString());
-      setIds(newIds);
+      setPending((p) => ({
+        combatId: combat.id,
+        ids: newIds,
+        inFlight: (p?.combatId === combat.id ? p.inFlight : 0) + 1,
+      }));
+      // the update has been applied here (so the combat's order is this
+      // drag's, or a later one's) by the time it settles; if it failed, the
+      // combat's order is the one to show
+      void combat.system
+        .moveCombatant(
+          active.id.toString(),
+          over.id.toString(),
+          y < 0 ? "up" : "down",
+        )
+        .finally(() => {
+          setPending((p) =>
+            p === null || p.combatId !== combat.id || p.inFlight <= 1
+              ? null
+              : { ...p, inFlight: p.inFlight - 1 },
+          );
+        });
     },
     [combat, ids],
   );
@@ -101,7 +121,10 @@ export const CombatantList = memo(function CombatantList() {
       measuring={measuringConfig}
     >
       <CombatRoundContext.Provider value={combatState?.round ?? 0}>
-        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <SortableContext
+          items={sortableIds}
+          strategy={verticalListSortingStrategy}
+        >
           {/* we need to wrap the actual tracker ol in another element so that
           foundry's autosizing works */}
           <div
