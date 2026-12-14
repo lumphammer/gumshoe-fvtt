@@ -102,10 +102,14 @@ export const CombatantList = memo(function CombatantList() {
           y < 0 ? "up" : "down",
         )
         .finally(() => {
+          // (another combat's drags, if the tracker has switched, are theirs
+          // to clear)
           setPending((p) =>
-            p === null || p.combatId !== combat.id || p.inFlight <= 1
-              ? null
-              : { ...p, inFlight: p.inFlight - 1 },
+            p === null || p.combatId !== combat.id
+              ? p
+              : p.inFlight <= 1
+                ? null
+                : { ...p, inFlight: p.inFlight - 1 },
           );
         });
     },
