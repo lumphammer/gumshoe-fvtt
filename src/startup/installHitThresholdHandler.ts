@@ -20,15 +20,18 @@ type StashOptions = {
 
 const runExclusive = createKeyedQueue();
 
-/** The rating of the ability which raises Hit Threshold, if `item` is a PC's */
-function getHitThresholdRating(item: Item.Implementation): number | null {
+/**
+ * The rating `item` counts towards its owner's Hit Threshold: 0 unless it's a
+ * PC's ability with the name that raises it
+ */
+function getHitThresholdRating(item: Item.Implementation): number {
   const abilityName = settings.hitThresholdAbility.get();
   return abilityName !== "" &&
     item.name === abilityName &&
     isPCActor(item.actor) &&
     isGeneralAbilityItem(item)
     ? item.system.rating
-    : null;
+    : 0;
 }
 
 function handleRatingChange(
@@ -61,48 +64,48 @@ function handleRatingChange(
 /**
  * With an ability set to raise Hit Threshold (Athletics, in most games), keep
  * a PC's in step when its rating crosses 8, whether it's edited, or the
- * ability is added or removed. Otherwise a Hit Threshold changed by hand is
+ * ability is added, removed or renamed. Otherwise a Hit Threshold changed by hand is
  * left alone. Before a change to the rating we stash the old one in the update
  * options; afterwards, the client which made the change (so it owns the actor)
  * updates the actor. NPCs' Hit Thresholds come from their stat blocks.
  */
 export function installHitThresholdHandler(): void {
   Hooks.on("preUpdateItem", (item, changes, options) => {
-    const rating = getHitThresholdRating(item);
+    const { name, system } = changes as {
+      name?: unknown;
+      system?: { rating?: unknown };
+    };
     if (
-      rating === null ||
       item.uuid === null ||
-      (changes as { system?: { rating?: unknown } }).system?.rating ===
-        undefined
+      !isPCActor(item.actor) ||
+      (name === undefined && system?.rating === undefined)
     ) {
       return;
     }
     const stashOptions = options as StashOptions;
     stashOptions[ratingsBeforeKey] ??= {};
-    stashOptions[ratingsBeforeKey][item.uuid] = rating;
+    stashOptions[ratingsBeforeKey][item.uuid] = getHitThresholdRating(item);
   });
 
   Hooks.on("updateItem", (item, _changes, options, userId) => {
     assertGame(game);
     if (game.userId !== userId || item.uuid === null) return;
     const before = (options as StashOptions)[ratingsBeforeKey]?.[item.uuid];
-    if (before === undefined || !isGeneralAbilityItem(item)) return;
-    handleRatingChange(item, before, item.system.rating);
+    if (before === undefined) return;
+    handleRatingChange(item, before, getHitThresholdRating(item));
   });
 
   // (an actor created with its abilities, e.g. imported or duplicated, already
   // has its Hit Threshold: these only run for items added or removed later)
   Hooks.on("createItem", (item, _options, userId) => {
     assertGame(game);
-    const rating = getHitThresholdRating(item);
-    if (game.userId !== userId || rating === null) return;
-    handleRatingChange(item, 0, rating);
+    if (game.userId !== userId) return;
+    handleRatingChange(item, 0, getHitThresholdRating(item));
   });
 
   Hooks.on("deleteItem", (item, _options, userId) => {
     assertGame(game);
-    const rating = getHitThresholdRating(item);
-    if (game.userId !== userId || rating === null) return;
-    handleRatingChange(item, rating, 0);
+    if (game.userId !== userId) return;
+    handleRatingChange(item, getHitThresholdRating(item), 0);
   });
 }

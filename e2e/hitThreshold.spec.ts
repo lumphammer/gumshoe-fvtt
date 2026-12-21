@@ -80,6 +80,29 @@ test("adding or removing a high Athletics changes a PC's Hit Threshold", async (
   await expect.poll(() => getHitThreshold(page, actorId)).toBe(3);
 });
 
+test("renaming a high ability to or from Athletics changes a PC's Hit Threshold", async ({
+  page,
+}) => {
+  await setSettings(page, { pcStats, hitThresholdAbility: "Athletics" });
+  const actorId = await createActor(page, { name: "Renamer", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", { rating: 9, pool: 9 });
+  await expect.poll(() => getHitThreshold(page, actorId)).toBe(4);
+  const update = (name: string, changes: object) =>
+    page.evaluate(
+      async ({ actorId, name, changes }) => {
+        await game.actors.get(actorId)!.items.getName(name)!.update(changes);
+      },
+      { actorId, name, changes },
+    );
+  await update("Athletics", { name: "Running" });
+  await expect.poll(() => getHitThreshold(page, actorId)).toBe(3);
+  await update("Running", { name: "Athletics" });
+  await expect.poll(() => getHitThreshold(page, actorId)).toBe(4);
+  // both at once
+  await update("Athletics", { name: "Running", system: { rating: 10 } });
+  await expect.poll(() => getHitThreshold(page, actorId)).toBe(3);
+});
+
 test("Hit Threshold is left alone for NPCs, and with no ability set", async ({
   page,
 }) => {
