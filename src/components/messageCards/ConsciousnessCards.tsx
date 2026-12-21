@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
-import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import type { PCActor } from "../../module/actors/pc";
 import { getHealthIn } from "../../module/actors/pcDerived";
 import { makeConsciousnessTest } from "../../module/consciousness/consciousnessTest";
@@ -83,10 +83,12 @@ export const ConsciousnessCallCard = ({
   actor,
   imageUrl,
 }: ConsciousnessCallCardProps) => {
-  const { isPending, health, isOwner } = useActorSnapshot(
+  const { isPending, health, isOwner } = useActorAndSettings(
     actor,
-    (snapshot) => ({
-      isPending: snapshot?.system.consciousnessTestId === call.testId,
+    (snapshot, s) => ({
+      isPending:
+        s.useConsciousnessTests &&
+        snapshot?.system.consciousnessTestId === call.testId,
       health: snapshot ? getHealthIn(snapshot) : null,
       isOwner: snapshot !== null && canUser(actor, "OWNER"),
     }),

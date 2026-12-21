@@ -135,6 +135,69 @@ test("a test follows Health until it's made, and healing calls it off", async ({
   await expect(callCards(page)).toContainText("Made, or no longer needed");
 });
 
+test("healing to -1, or turning the rule off, calls a test off", async ({
+  page,
+}) => {
+  const actorId = await createHealthyActor(page, "Spared");
+  const over = "Made, or no longer needed";
+  await setHealth(page, actorId, -3);
+  await expect(callCards(page)).toContainText("(Difficulty 3)");
+  await setHealth(page, actorId, -1);
+  await expect(callCards(page)).toContainText(over);
+
+  await setHealth(page, actorId, 5);
+  await setHealth(page, actorId, -3);
+  await expect(callCards(page)).toHaveCount(2);
+  const second = callCards(page).last();
+  await expect(second.getByRole("button")).toHaveCount(1);
+  await setSettings(page, { useConsciousnessTests: false });
+  await expect(second).toContainText(over);
+  // a change to Health while it's off drops the test for good
+  await setHealth(page, actorId, -4);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (actorId) =>
+          (
+            game.actors.get(actorId)!.system as unknown as {
+              consciousnessTestId: string | null;
+            }
+          ).consciousnessTestId,
+        actorId,
+      ),
+    )
+    .toBeNull();
+});
+
+test("damage dealt while the dice are rolling isn't undone by the strain", async ({
+  page,
+}) => {
+  const actorId = await createHealthyActor(page, "Interrupted");
+  await setHealth(page, actorId, -3);
+  const call = callCards(page);
+  await call.getByRole("combobox").selectOption("2");
+  await forceDice(page, 6);
+  // more damage lands before the roll's done
+  await page.evaluate((actorId) => {
+    const prototype = Roll.prototype as unknown as {
+      evaluate: (...args: unknown[]) => Promise<unknown>;
+    };
+    const evaluate = prototype.evaluate;
+    prototype.evaluate = async function (...args) {
+      prototype.evaluate = evaluate;
+      const result = await evaluate.apply(this, args);
+      const health = game.actors.get(actorId)!.items.getName("Health")!;
+      await health.update({ system: { pool: -5 } });
+      return result;
+    };
+  }, actorId);
+  await call.getByRole("button", { name: "Make the test" }).click();
+  await expect(testCards(page)).toContainText("(Difficulty 5)");
+  await expect
+    .poll(async () => (await getState(page, actorId)).health)
+    .toBe(-7);
+});
+
 test("NPCs, the dead, and worlds without the rule don't test", async ({
   page,
 }) => {

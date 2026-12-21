@@ -18,8 +18,10 @@ export function installConsciousnessHandler(): void {
   watchHealth({
     key: "investigatorConsciousnessHealthBefore",
     isWatched: (actor, options) =>
-      settings.useConsciousnessTests.get() &&
       isPCActor(actor) &&
+      // (with the rule off, a test still to be made is dropped)
+      (settings.useConsciousnessTests.get() ||
+        actor.system.consciousnessTestId !== null) &&
       !(options as Record<string, unknown>)[strainOption],
     onChange: (actor, before) => {
       const after = getHealth(actor);

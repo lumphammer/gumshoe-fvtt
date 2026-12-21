@@ -6,6 +6,7 @@ import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { getTranslated } from "../../functions/getTranslated";
 import type { PCActor } from "../actors/pc";
 import { findHealthAbility, getHealth, setHealth } from "../attacks/health";
+import { settings } from "../../settings/settings";
 import {
   canTestConsciousness,
   type ConsciousnessCall,
@@ -30,7 +31,8 @@ const runExclusive = createKeyedQueue();
  * After a change to a PC's Health, call for a consciousness test if it needs
  * one, with a chat card for whoever plays them. The actor remembers which test
  * they owe, so a card only works while its test is still to be made: a newer
- * one replaces it, and getting back to 0 (or dying) means there's none.
+ * one replaces it, and recovering or dying (or turning the rule off) means
+ * there's none.
  */
 export function updateConsciousnessTest(
   actor: PCActor,
@@ -38,10 +40,11 @@ export function updateConsciousnessTest(
   after: number,
 ): Promise<void> {
   return runExclusive(actor.uuid ?? "", async () => {
-    if (!needsConsciousnessTest(before, after)) {
+    const isOn = settings.useConsciousnessTests.get();
+    if (!isOn || !needsConsciousnessTest(before, after)) {
       if (
         actor.system.consciousnessTestId !== null &&
-        !canTestConsciousness(after)
+        (!isOn || !canTestConsciousness(after))
       ) {
         await actor.update({ system: { consciousnessTestId: null } });
       }
@@ -66,6 +69,27 @@ export function updateConsciousnessTest(
 }
 
 /**
+ * A PC's Health, if they can make this test, straining this much; otherwise
+ * null. The card only offers what's allowed, but it may be out of date.
+ */
+function getTestableHealth(
+  actor: PCActor,
+  testId: string,
+  strain: number,
+): number | null {
+  const health = getHealth(actor);
+  return settings.useConsciousnessTests.get() &&
+    health !== null &&
+    actor.system.consciousnessTestId === testId &&
+    canTestConsciousness(health) &&
+    Number.isInteger(strain) &&
+    strain >= 0 &&
+    strain <= getMaxStrain(health)
+    ? health
+    : null;
+}
+
+/**
  * Make the consciousness test a PC owes, giving up `strain` Health for a
  * bonus. Failing leaves them Unconscious.
  */
@@ -75,22 +99,23 @@ export function makeConsciousnessTest(
   strain: number,
 ): Promise<void> {
   return runExclusive(actor.uuid ?? "", async () => {
-    const health = getHealth(actor);
-    // the card only offers what's allowed, but it may be out of date
-    if (
-      health === null ||
-      actor.system.consciousnessTestId !== testId ||
-      !canTestConsciousness(health) ||
-      !Number.isInteger(strain) ||
-      strain < 0 ||
-      strain > getMaxStrain(health)
-    ) {
+    const warn = () => {
       ui.notifications?.warn(getTranslated("CantMakeConsciousnessTest"));
+    };
+    if (getTestableHealth(actor, testId, strain) === null) {
+      warn();
       return;
     }
     const ability = findHealthAbility(actor);
     const roll = new Roll("1d6 + @strain", { strain });
     await roll.evaluate();
+    // rolling can take a while (Foundry can ask for real dice), so their
+    // Health may have changed, or the test gone
+    const health = getTestableHealth(actor, testId, strain);
+    if (health === null) {
+      warn();
+      return;
+    }
     const result = resolveConsciousnessTest({
       health,
       strain,
@@ -103,7 +128,10 @@ export function makeConsciousnessTest(
     // first, so it can't be made twice
     await actor.update({ system: { consciousnessTestId: null } });
     if (strain > 0) {
-      await setHealth(actor, result.healthAfter, { [strainOption]: true });
+      // from what it is now, so as not to undo damage dealt in the meantime
+      await setHealth(actor, (getHealth(actor) ?? health) - strain, {
+        [strainOption]: true,
+      });
     }
     if (!result.succeeded && !actor.statuses.has(unconsciousStatusId)) {
       await actor.toggleStatusEffect(unconsciousStatusId, { active: true });

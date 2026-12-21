@@ -12,23 +12,21 @@ export function getConsciousnessDifficulty(health: number): number {
   return Math.max(0, -health);
 }
 
-/** Below 0 Health, but alive */
+/**
+ * Whether someone on this much Health can have a consciousness test to make:
+ * below 0, but alive. On -1 there's no need: a die can't miss Difficulty 1.
+ */
 export function canTestConsciousness(health: number): boolean {
-  return health < 0 && health > deadHealth;
+  return getConsciousnessDifficulty(health) > 1 && health > deadHealth;
 }
 
 /**
  * Whether losing Health calls for a consciousness test: when it first drops
  * below 0, and again when it first leaves someone Seriously Wounded. Doing
- * both at once only takes one test. Being on -1 doesn't need one: a die can't
- * miss Difficulty 1.
+ * both at once only takes one test.
  */
 export function needsConsciousnessTest(before: number, after: number): boolean {
-  if (
-    after >= before ||
-    !canTestConsciousness(after) ||
-    getConsciousnessDifficulty(after) <= 1
-  ) {
+  if (after >= before || !canTestConsciousness(after)) {
     return false;
   }
   return (

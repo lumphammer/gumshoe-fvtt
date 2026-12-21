@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canTestConsciousness,
   getMaxStrain,
   needsConsciousnessTest,
   parseConsciousnessCall,
@@ -32,6 +33,18 @@ describe("needsConsciousnessTest", () => {
     [-3, -3, "no change"],
   ])("%i to %i doesn't: %s", (before, after) => {
     expect(needsConsciousnessTest(before, after)).toBe(false);
+  });
+});
+
+describe("canTestConsciousness", () => {
+  it.each([
+    [0, false],
+    [-1, false],
+    [-2, true],
+    [-11, true],
+    [-12, false],
+  ])("on %i Health is %s", (health, expected) => {
+    expect(canTestConsciousness(health)).toBe(expected);
   });
 });
 
