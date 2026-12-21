@@ -234,6 +234,60 @@ export function hasHurtPenaltiesIn(
   return s.useHurtPenalties && isHurtIn(actor, s);
 }
 
+/** A PC or an NPC: enough to tell what condition they're in */
+type CharacterView = Pick<PCView, "effects" | "items"> & {
+  readonly type: Actor.SubType;
+};
+
+/** Only PCs have Stability states */
+const getOwnStabilityStateIn = (actor: CharacterView, s: SettingsView) =>
+  actor.type === c.pc ? getStabilityStateIn(actor, s) : null;
+
+/**
+ * How a character's condition changes the Difficulty of tests with one of
+ * their General abilities, to warn them before they roll. (The test itself
+ * works it out again, in `AbilityModel`.) Being Hurt doesn't affect Health.
+ */
+export function getTestConditionsIn(
+  actor: CharacterView,
+  abilityId: string | null,
+  s: SettingsView = liveSettings,
+): DifficultyModifier[] {
+  return getGeneralTestDifficultyModifiers(
+    getOwnStabilityStateIn(actor, s),
+    isExhaustedIn(actor, s),
+    hasHurtPenaltiesIn(actor, s) &&
+      findHealthAbilityIn(actor.items)?._id !== abilityId,
+  );
+}
+
+/** The conditions which stop a character spending Investigative points */
+export function getSpendConditionsIn(
+  actor: CharacterView,
+  s: SettingsView = liveSettings,
+): DifficultyModifier[] {
+  return getGeneralTestDifficultyModifiers(
+    getOwnStabilityStateIn(actor, s),
+    false,
+    hasHurtPenaltiesIn(actor, s),
+  );
+}
+
+/**
+ * How a character's condition changes the Hit Thresholds of whoever they
+ * attack. Being Hurt always does, whether or not it affects tests.
+ */
+export function getAttackConditionsIn(
+  actor: CharacterView,
+  s: SettingsView = liveSettings,
+): DifficultyModifier[] {
+  return getGeneralTestDifficultyModifiers(
+    null,
+    isExhaustedIn(actor, s),
+    isHurtIn(actor, s),
+  );
+}
+
 /**
  * What changes the Difficulty of the Stability test after a team crisis
  * (Fall of DELTA GREEN, p. 046): +1 while Shaken or worse (p. 113), and, as

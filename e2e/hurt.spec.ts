@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 
+import { knife } from "./fight.ts";
 import {
   createActor,
+  createOwnedItem,
   expect,
   lastChatMessage,
   openSheet,
@@ -9,6 +11,7 @@ import {
   test,
   updateAbility,
 } from "./foundry.ts";
+import { fodgTraumaTypes, stabilityRulesOn } from "./stabilitySettings.ts";
 
 async function isHurt(page: Page, actorId: string) {
   return page.evaluate(
@@ -79,6 +82,60 @@ test("a Hurt character's General tests are at +1 Difficulty, but not Health's", 
     actorId,
   );
   await expect(await testAbility(page, actorId, "Athletics")).toHaveCount(0);
+});
+
+test("the dialogue warns about the character's condition before a roll", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    ...stabilityRulesOn,
+    useStabilityStates: true,
+    traumaTypes: fodgTraumaTypes([]),
+  });
+  const actorId = await createActor(page, { name: "Wreck", type: "pc" });
+  await updateAbility(page, actorId, "Stability", { rating: 6, pool: 6 });
+  await updateAbility(page, actorId, "Athletics", { rating: 6, pool: 6 });
+  await updateAbility(page, actorId, "Reassurance", { rating: 2, pool: 2 });
+  await updateAbility(page, actorId, "Health", { rating: 8, pool: 8 });
+
+  const athletics = await openAbilitySheet(page, actorId, "Athletics");
+  const warning = athletics.getByTestId("conditions-warning");
+  await expect(
+    athletics.getByRole("button", { name: "Test", exact: true }),
+  ).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
+  // it follows their condition while it's open
+  await updateAbility(page, actorId, "Health", { pool: -3 });
+  await expect(warning).toHaveText("Difficulty +1 (Hurt)");
+  await updateAbility(page, actorId, "Stability", { pool: -1 });
+  await expect(warning).toHaveText("Difficulty +2 (Shaken, Hurt)");
+
+  const reassurance = await openAbilitySheet(page, actorId, "Reassurance");
+  await expect(reassurance.getByTestId("conditions-warning")).toHaveText(
+    "No Investigative spends without the GM’s say-so (Shaken, Hurt)",
+  );
+
+  // a test against trauma shows its Difficulty, so say what's in it
+  const stability = await openAbilitySheet(page, actorId, "Stability");
+  await stability.getByLabel("Trauma").selectOption("violence");
+  await expect(stability.getByTestId("trauma-difficulty")).toHaveText(
+    "(Difficulty 6)",
+  );
+  await expect(stability.getByTestId("conditions-warning")).toHaveText(
+    "Difficulty includes +2 (Shaken, Hurt)",
+  );
+
+  // Shaken doesn't affect attacks
+  const knifeId = await createOwnedItem(page, actorId, {
+    name: "Knife",
+    type: "weapon",
+    system: knife,
+  });
+  const weapon = await openSheet(page, `Actor.${actorId}.Item.${knifeId}`);
+  await expect(weapon.getByTestId("conditions-warning")).toHaveText(
+    "Hit Threshold +1 (Hurt)",
+  );
 });
 
 test("without wound statuses, being Hurt goes by Health", async ({ page }) => {

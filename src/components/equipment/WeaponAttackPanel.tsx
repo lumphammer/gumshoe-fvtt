@@ -2,12 +2,16 @@ import { memo, type ReactNode, useCallback, useState } from "react";
 
 import * as c from "../../constants";
 import { getTranslated, getTranslatedOr } from "../../functions/getTranslated";
-import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import {
+  useActorAndSettings,
+  useActorSnapshot,
+} from "../../hooks/useActorSnapshot";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import { useUserTargets } from "../../hooks/useUserTargets";
 import { isPCActor } from "../../module/actors/pc";
+import { getAttackConditionsIn } from "../../module/actors/pcDerived";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
 import type { WeaponItem } from "../../module/items/weapon";
@@ -35,6 +39,7 @@ import {
   getZeroRatedRules,
   hasZeroRatedPenalties,
 } from "../../module/zeroRated/rules";
+import { ConditionsWarning } from "../abilities/ConditionsWarning";
 import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Panel } from "../Panel";
 import { WeaponAmmoField } from "./WeaponAmmoField";
@@ -193,6 +198,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     };
   });
   const ability = fromActor.ability;
+  const conditions = useActorAndSettings(weaponActor, (actor, settings) =>
+    actor === null ? [] : getAttackConditionsIn(actor, settings),
+  );
   const allRanges = [
     {
       name: "point blank",
@@ -563,6 +571,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
             </Callout>
           </GridFieldStacked>
         ))}
+        <ConditionsWarning modifiers={conditions} use="attack" />
         {hasZeroRatedPenalties(zeroRated) && (
           <GridFieldStacked>
             <ZeroRatedWarning rules={zeroRated} use="attack" />

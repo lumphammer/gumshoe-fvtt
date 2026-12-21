@@ -30,6 +30,9 @@ import {
   getTeamCrisisDifficultyModifiersIn,
   getTraumaTestDifficultyIn,
   isAdaptedToIn,
+  getAttackConditionsIn,
+  getSpendConditionsIn,
+  getTestConditionsIn,
   hasHurtPenaltiesIn,
   isExhaustedIn,
 } from "./pcDerived";
@@ -356,6 +359,57 @@ describe("hasHurtPenaltiesIn", () => {
       violence.difficulty + 1,
     );
     expect(getStabilityTestDifficultyIn(agent, 4, on)).toBe(4);
+  });
+});
+
+describe("conditions, to warn about before a roll", () => {
+  const on = {
+    ...settings,
+    useExhaustion: true,
+    useHurtPenalties: true,
+    useWoundStatusEffects: true,
+  };
+  const wreck = {
+    ...pc([
+      item("generalAbility", "Stability", { pool: -1 }),
+      item("generalAbility", "Health", { pool: -1 }),
+    ]),
+    type: "pc" as const,
+    effects: [exhaustedEffect, { statuses: ["hurt"] }],
+  };
+  const kinds = (modifiers: { kind: string }[]) =>
+    modifiers.map(({ kind }) => kind);
+
+  it("on tests: all of them, but not Hurt on Health", () => {
+    expect(kinds(getTestConditionsIn(wreck, "Athletics", on))).toEqual([
+      "stabilityState",
+      "exhausted",
+      "hurt",
+    ]);
+    expect(kinds(getTestConditionsIn(wreck, "Health", on))).toEqual([
+      "stabilityState",
+      "exhausted",
+    ]);
+  });
+  it("on Investigative spends: not Exhausted", () => {
+    expect(kinds(getSpendConditionsIn(wreck, on))).toEqual([
+      "stabilityState",
+      "hurt",
+    ]);
+  });
+  it("on attacks: not Shaken, and Hurt whether or not it affects tests", () => {
+    const off = { ...on, useHurtPenalties: false };
+    expect(kinds(getAttackConditionsIn(wreck, off))).toEqual([
+      "exhausted",
+      "hurt",
+    ]);
+  });
+  it("NPCs aren't Shaken", () => {
+    const npc = { ...wreck, type: "npc" as const };
+    expect(kinds(getTestConditionsIn(npc, "Athletics", on))).toEqual([
+      "exhausted",
+      "hurt",
+    ]);
   });
 });
 
