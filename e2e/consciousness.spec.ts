@@ -83,10 +83,10 @@ test("a PC dropping below 0 Health tests for it, straining for a bonus", async (
   await expect
     .poll(() => getState(page, actorId))
     .toEqual({ health: -9, unconscious: false, seriouslyWounded: true });
-  await expect(call).toContainText("Made, or no longer needed");
-  await expect(call.getByRole("button")).toHaveCount(0);
+  // the card asking for it has gone, and there isn't another
+  await expect(callCards(page)).toHaveCount(0);
   await page.waitForTimeout(250);
-  await expect(callCards(page)).toHaveCount(1);
+  await expect(callCards(page)).toHaveCount(0);
 });
 
 test("failing leaves them Unconscious, and Seriously Wounded takes another test", async ({
@@ -97,10 +97,9 @@ test("failing leaves them Unconscious, and Seriously Wounded takes another test"
   // the first is never made: the new one replaces it
   await expect(callCards(page)).toHaveCount(1);
   await setHealth(page, actorId, -7);
-  await expect(callCards(page)).toHaveCount(2);
-  await expect(callCards(page).first()).toContainText(
-    "Made, or no longer needed",
-  );
+  await expect(callCards(page)).toContainText("(Difficulty 7)");
+  await expect(callCards(page)).toHaveCount(1);
+  await expect(callCards(page).getByRole("button")).toBeVisible();
 
   await forceDice(page, 6);
   await callCards(page)
@@ -127,31 +126,27 @@ test("a test follows Health until it's made, and healing calls it off", async ({
   await setHealth(page, actorId, -4);
   await expect(callCards(page)).toContainText("(Difficulty 4)");
   await setHealth(page, actorId, 1);
-  await expect(callCards(page)).toContainText("Made, or no longer needed");
+  await expect(callCards(page)).toHaveCount(0);
   // for good, even back below 0
   await setHealth(page, actorId, -1);
   await page.waitForTimeout(250);
-  await expect(callCards(page)).toHaveCount(1);
-  await expect(callCards(page)).toContainText("Made, or no longer needed");
+  await expect(callCards(page)).toHaveCount(0);
 });
 
 test("healing to -1, or turning the rule off, calls a test off", async ({
   page,
 }) => {
   const actorId = await createHealthyActor(page, "Spared");
-  const over = "Made, or no longer needed";
   await setHealth(page, actorId, -3);
   await expect(callCards(page)).toContainText("(Difficulty 3)");
   await setHealth(page, actorId, -1);
-  await expect(callCards(page)).toContainText(over);
+  await expect(callCards(page)).toHaveCount(0);
 
   await setHealth(page, actorId, 5);
   await setHealth(page, actorId, -3);
-  await expect(callCards(page)).toHaveCount(2);
-  const second = callCards(page).last();
-  await expect(second.getByRole("button")).toHaveCount(1);
+  await expect(callCards(page).getByRole("button")).toHaveCount(1);
   await setSettings(page, { useConsciousnessTests: false });
-  await expect(second).toContainText(over);
+  await expect(callCards(page)).toHaveCount(0);
   // a change to Health while it's off drops the test for good
   await setHealth(page, actorId, -4);
   await expect
@@ -247,7 +242,10 @@ test("a player makes the test the GM's damage called for, and others can't", asy
   await expect(testCards(page).getByTestId("consciousness-outcome")).toHaveText(
     "Falls unconscious",
   );
-  await expect(callCards(page)).toContainText("Made, or no longer needed");
+  // the GM's client takes the card away, for everyone
+  for (const chat of [page, player, other]) {
+    await expect(callCards(chat)).toHaveCount(0);
+  }
   await expect
     .poll(() => getState(page, actorId))
     .toMatchObject({ health: -3, unconscious: true });

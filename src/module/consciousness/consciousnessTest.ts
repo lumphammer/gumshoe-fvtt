@@ -4,7 +4,8 @@ import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { getTranslated } from "../../functions/getTranslated";
-import type { PCActor } from "../actors/pc";
+import { assertGame } from "../../functions/isGame";
+import { type PCActor, isPCActor } from "../actors/pc";
 import { findHealthAbility, getHealth, setHealth } from "../attacks/health";
 import { settings } from "../../settings/settings";
 import {
@@ -13,6 +14,7 @@ import {
   type ConsciousnessTestRecord,
   getMaxStrain,
   needsConsciousnessTest,
+  parseConsciousnessCall,
   resolveConsciousnessTest,
 } from "./rules";
 
@@ -66,6 +68,50 @@ export function updateConsciousnessTest(
       }),
     });
   });
+}
+
+/** The test a chat message calls for, or null if it isn't one of our calls */
+function getCall(message: ChatMessage): ConsciousnessCall | null {
+  // most messages aren't, so don't parse them all
+  if (!message.content.includes(constants.htmlDataModeConsciousnessCall)) {
+    return null;
+  }
+  const template = document.createElement("template");
+  template.innerHTML = message.content;
+  const el = template.content.querySelector(
+    `[${constants.htmlDataMode}="${constants.htmlDataModeConsciousnessCall}"]`,
+  );
+  return parseConsciousnessCall(
+    el?.getAttribute(constants.htmlDataConsciousness) ?? null,
+  );
+}
+
+/** Whether a call's test is still to be made */
+function isCallPending(call: ConsciousnessCall): boolean {
+  const actor = fromUuidSync(call.actorUuid);
+  return (
+    settings.useConsciousnessTests.get() &&
+    isPCActor(actor) &&
+    actor.system.consciousnessTestId === call.testId
+  );
+}
+
+/**
+ * Take calls for tests which have been made, or aren't needed any more, out of
+ * the chat. The active GM's client does it for everyone (a player can't delete
+ * a card the GM's damage posted); with no GM around, whoever posted them.
+ */
+export async function deleteFinishedCalls(): Promise<void> {
+  assertGame(game);
+  const { user, users } = game;
+  const canDelete = (message: ChatMessage) =>
+    users.activeGM ? user.isActiveGM : message.author?.id === user.id;
+  const ids = game.messages.contents.flatMap((message) => {
+    if (message.id === null || !canDelete(message)) return [];
+    const call = getCall(message);
+    return call === null || isCallPending(call) ? [] : [message.id];
+  });
+  if (ids.length > 0) await ChatMessage.deleteDocuments(ids);
 }
 
 /**

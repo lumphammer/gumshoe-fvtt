@@ -33,7 +33,8 @@ reaching Seriously Wounded, posts a chat card for a consciousness test
 (`src/module/consciousness/`). The Difficulty is how far below 0 Health is when
 they roll, without Hurt's +1 (as in the books' examples). Straining for a bonus
 stops at −11, and never calls for another test. Failing gives them Foundry's
-Unconscious status, which is taken away by hand.
+Unconscious status, which is taken away by hand. The card asking for the test
+is deleted once it's made or no longer needed.
 
 ### Lethality (p. 093 + rules summary + Impact rules)
 
