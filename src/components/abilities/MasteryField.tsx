@@ -22,10 +22,15 @@ export const MasteryField = ({
 }: MasteryFieldProps) => (
   <GridField label="Mastery">
     <div
-      className={css({ display: "flex", gap: "0.5em", alignItems: "center" })}
+      className={css({
+        display: "flex",
+        gap: "0.5em",
+        alignItems: "center",
+      })}
     >
       <Toggle checked={checked} onChange={onChange} disabled={disabled} />
-      <span className={css({ fontSize: "0.85em" })}>
+      {/* level with the field's label */}
+      <span className={css({ paddingTop: "0.2em" })}>
         <Translate values={{ N: String(extraDieCost) }}>CostsN</Translate>
       </span>
     </div>
