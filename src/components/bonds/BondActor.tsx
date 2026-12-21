@@ -79,12 +79,8 @@ export const BondActor = ({ bond, actorUuid }: BondActorProps) => {
     setIsDragOver(false);
     const data = parseFoundryDragData(e.dataTransfer.getData("text/plain"));
     const uuid =
-      data !== null &&
-      typeof data === "object" &&
-      !Array.isArray(data) &&
-      data["type"] === "Actor" &&
-      typeof data["uuid"] === "string"
-        ? data["uuid"]
+      data?.type === "Actor" && typeof data.uuid === "string"
+        ? data.uuid
         : null;
     const actor = uuid === null ? null : await fromUuid(uuid);
     if (!canLinkTo(bond, actor)) {

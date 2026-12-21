@@ -665,7 +665,9 @@ test("combat tracker", async ({ page }) => {
     await combat.startCombat();
     const ops = globalThis.renderBench.ops;
     ops["initiative"] = (i) =>
-      combatants[i % combatants.length].update({ initiative: 20 - (i % 10) });
+      combatants[i % combatants.length].update({
+        system: { initiative: 20 - (i % 10) },
+      });
     ops["next turn"] = () => combat.nextTurn();
     ui.sidebar.changeTab("combat", "primary");
   });

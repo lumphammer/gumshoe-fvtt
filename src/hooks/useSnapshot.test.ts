@@ -48,7 +48,7 @@ describe("useSnapshotSelector", () => {
     const { result, rerender } = renderHook(
       ({ key }: { key: "a" | "b" }) =>
         useSnapshotSelector(store, (s) => s[key]),
-      { initialProps: { key: "a" as "a" | "b" } },
+      { initialProps: { key: "a" } },
     );
     expect(result.current).toEqual({ x: 1 });
     rerender({ key: "b" });

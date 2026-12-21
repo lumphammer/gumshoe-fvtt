@@ -614,7 +614,7 @@ export class PCModel extends ActiveCharacterModel<
     ) {
       return null;
     }
-    return { ...last, stateBefore: last.stateBefore as StabilityState };
+    return { ...last };
   }
 
   /**

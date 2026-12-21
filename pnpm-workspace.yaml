@@ -1,17 +1,17 @@
 packages:
   - "packages/*"
 catalog:
-  vite: 8.4.2
+  vite: 8.4.4
   vitest: ^3.2.4
   react: ^19.3.1
-  "@types/react": ^19.3.3
+  "@types/react": ^19.3.4
   fvtt-types: 14.366.0-beta.20261027064042
   tsx: ^4.23.16
   "@vitejs/plugin-react": 6.3.1
   # plugin-react 6.1 wants ^0.152.0, which for 0.x means 0.152 only
   oxc-transform-react: 0.158.0
   less: 4.4.1
-  typescript: 7.0.2
+  typescript: 7.1.2
   react-dom: ^19.3.1
   happy-dom: ^21.0.4
 overrides:
