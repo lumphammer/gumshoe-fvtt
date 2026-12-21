@@ -40,12 +40,46 @@ const useModifierName = (modifier: DifficultyModifier): string =>
 const ModifierLabel = ({ modifier }: { modifier: DifficultyModifier }) => {
   const name = useModifierName(modifier);
   return (
-    <span data-testid="difficulty-modifier">
-      {" "}
+    <span
+      data-testid="difficulty-modifier"
+      className={css({ whiteSpace: "nowrap" })}
+    >
       {name} {signed(modifier.amount)}
     </span>
   );
 };
+
+/**
+ * What changed a test's Difficulty, and what it came to: on a line of its own,
+ * which wraps, as there can be any number of them
+ */
+const DifficultySum = ({
+  modifiers,
+  total,
+}: {
+  modifiers: readonly DifficultyModifier[];
+  /** null without a Difficulty */
+  total: number | null;
+}) =>
+  modifiers.length > 0 && (
+    <div
+      data-testid="difficulty-sum"
+      className={css({
+        display: "flex",
+        flexWrap: "wrap",
+        columnGap: "0.75em",
+      })}
+    >
+      {modifiers.map((modifier, i) => (
+        <ModifierLabel key={i} modifier={modifier} />
+      ))}
+      {total !== null && (
+        <span className={css({ whiteSpace: "nowrap" })}>
+          = <b>{total}</b>
+        </span>
+      )}
+    </div>
+  );
 
 /**
  * What changes the Difficulty, as a reminder: on a request, and on cards from
@@ -281,32 +315,17 @@ export const TestResolution = ({
               </option>
             ))}
           </select>
-          {modifiers.map((modifier, i) => (
-            <ModifierLabel key={i} modifier={modifier} />
-          ))}
-          {finalDifficulty !== null && modifiers.length > 0 && (
-            <>
-              {" = "}
-              <b>{finalDifficulty}</b>
-            </>
-          )}
         </div>
       ) : (
         showNumber &&
         difficulty.base !== null && (
           <div data-testid="test-difficulty">
             <Translate>Difficulty</Translate> {difficulty.base}
-            {modifiers.map((modifier, i) => (
-              <ModifierLabel key={i} modifier={modifier} />
-            ))}
-            {modifiers.length > 0 && (
-              <>
-                {" = "}
-                <b>{finalDifficulty}</b>
-              </>
-            )}
           </div>
         )
+      )}
+      {(isGM || (showNumber && difficulty.base !== null)) && (
+        <DifficultySum modifiers={modifiers} total={finalDifficulty} />
       )}
       {outcome === null ? (
         <div data-testid="test-no-difficulty">
