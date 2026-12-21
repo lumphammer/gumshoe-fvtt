@@ -8,6 +8,7 @@ import {
   StringField,
 } from "../../fvtt-exports";
 import type { MwRefreshGroup } from "../../types";
+import type { HealingConfig } from "../healing/rules";
 import type { AbilityZeroRatedSetting } from "../zeroRated/rules";
 import { migrateHideIfZeroRated } from "../zeroRated/rules";
 import { AbilityModel } from "./AbilityModel";
@@ -98,6 +99,41 @@ export const generalAbilitySchema = {
     min: 0,
     initial: 0,
   }),
+  /**
+   * the pool its points can restore, usually someone else's: First Aid and
+   * Health, say (see `healing/rules.ts`)
+   */
+  healing: new SchemaField(
+    {
+      /** the ability's name, or "" for none */
+      pool: new StringField({ nullable: false, required: true, initial: "" }),
+      /** points restored for each one spent */
+      perPoint: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        min: 0,
+        initial: 2,
+      }),
+      /** the same, on yourself: 0 if you can't */
+      perPointSelf: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        min: 0,
+        initial: 1,
+      }),
+      /** points to stabilise someone, or restore lucidity: 0 if it can't */
+      steadyCost: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        min: 0,
+        initial: 2,
+      }),
+    },
+    { nullable: false, required: true },
+  ),
 };
 
 export class GeneralAbilityModel extends AbilityModel<
@@ -198,6 +234,11 @@ export class GeneralAbilityModel extends AbilityModel<
 
   setExhaustsAtZero = async (exhaustsAtZero: boolean): Promise<void> => {
     await this.parent.update({ system: { exhaustsAtZero } });
+  };
+
+  /** Change some of what its points can restore */
+  setHealing = async (healing: Partial<HealingConfig>): Promise<void> => {
+    await this.parent.update({ system: { healing } });
   };
 
   /** Change some of what happens when it's used at a rating of 0 */

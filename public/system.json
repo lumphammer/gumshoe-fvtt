@@ -328,7 +328,8 @@
     },
     "ChatMessage": {
       "attack": {},
-      "abilityTest": {}
+      "abilityTest": {},
+      "healing": {}
     }
   }
 }

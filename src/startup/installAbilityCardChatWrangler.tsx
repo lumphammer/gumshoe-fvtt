@@ -15,6 +15,7 @@ import {
 } from "../components/messageCards/ConsciousnessCards";
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
+import { HealingCard } from "../components/messageCards/HealingCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
 import { TeamCrisisCard } from "../components/messageCards/TeamCrisisCard";
@@ -34,6 +35,7 @@ import {
   parseConsciousnessCall,
   parseConsciousnessTestRecord,
 } from "../module/consciousness/rules";
+import { InvestigatorActor } from "../module/actors/InvestigatorActor";
 import { isPCActor } from "../module/actors/pc";
 import { parseContactRecord } from "../module/contacts/rules";
 import { isAbilityItem } from "../module/items/exports";
@@ -45,6 +47,7 @@ import {
   fromStoredDifficultyModifiers,
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
+import { isHealingMessage } from "../module/healing/HealingMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -113,6 +116,24 @@ export const installAbilityCardChatWrangler = () => {
             name={weaponName}
             imageUrl={weaponImg}
           />,
+        );
+        return;
+      }
+      if (isHealingMessage(chatMessage)) {
+        const { abilityUuid, patientUuid } = chatMessage.system;
+        const ability = fromUuidSync(abilityUuid);
+        const patient = fromUuidSync(patientUuid);
+        renderCardNow(
+          el,
+          <StrictMode>
+            <HealingCard
+              msg={chatMessage}
+              healing={chatMessage.system}
+              ability={isAbilityItem(ability) ? ability : undefined}
+              patient={patient instanceof InvestigatorActor ? patient : null}
+              isGM={game.user.isGM}
+            />
+          </StrictMode>,
         );
         return;
       }

@@ -78,7 +78,12 @@ export const getTokenActorsCounter = once(() =>
 );
 
 /** A token this user has targeted */
-export type UserTargetView = { uuid: string; name: string };
+export type UserTargetView = {
+  uuid: string;
+  name: string;
+  /** an unlinked token's actor is its own */
+  actorUuid: string | null;
+};
 
 /**
  * The tokens this user has targeted, in the order they targeted them (as
@@ -91,6 +96,7 @@ export const getUserTargetsStore = once(() =>
       Array.from((game as foundry.Game).user?.targets ?? []).map((token) => ({
         uuid: token.document.uuid ?? "",
         name: token.document.name ?? "",
+        actorUuid: token.document.actor?.uuid ?? null,
       })),
     [
       onHook("targetToken"),

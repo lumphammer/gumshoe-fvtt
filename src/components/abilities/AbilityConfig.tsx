@@ -61,7 +61,7 @@ export const AbilityConfig = memo(function AbilityConfig({
     ).map(({ name }) => name),
   }));
 
-  // what could power this ability: the actor's other general abilities
+  // what could power this ability, or be restored by it: the actor's other general abilities
   const actorAbilityNames = useActorSnapshot(item.actor, (actor) =>
     actor ? getGeneralAbilityNamesIn(actor.items) : undefined,
   );
@@ -307,6 +307,46 @@ export const AbilityConfig = memo(function AbilityConfig({
           />
         </GridField>
       )}
+      {isGeneralAbilitySnapshot(ability) && (
+        <GridField label="Restores another pool">
+          <OtherableDropDown
+            value={ability.system.healing.pool}
+            onChange={(pool) => void generalMethods.setHealing({ pool })}
+            pickerValues={poweringNames}
+            validValues={actorAbilityNames && poweringNames}
+          />
+        </GridField>
+      )}
+      {isGeneralAbilitySnapshot(ability) &&
+        ability.system.healing.pool !== "" && (
+          <>
+            <GridField label="Points restored per point">
+              <AsyncNumberInput
+                min={0}
+                value={ability.system.healing.perPoint}
+                onChange={(perPoint) => generalMethods.setHealing({ perPoint })}
+              />
+            </GridField>
+            <GridField label="Points restored per point on yourself">
+              <AsyncNumberInput
+                min={0}
+                value={ability.system.healing.perPointSelf}
+                onChange={(perPointSelf) =>
+                  generalMethods.setHealing({ perPointSelf })
+                }
+              />
+            </GridField>
+            <GridField label="Cost to stabilise or restore lucidity">
+              <AsyncNumberInput
+                min={0}
+                value={ability.system.healing.steadyCost}
+                onChange={(steadyCost) =>
+                  generalMethods.setHealing({ steadyCost })
+                }
+              />
+            </GridField>
+          </>
+        )}
       {settings.useExhaustion && isGeneralAbilitySnapshot(ability) && (
         <GridField label="Exhausts its owner at 0?">
           <Toggle
