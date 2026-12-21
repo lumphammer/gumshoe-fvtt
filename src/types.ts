@@ -3,6 +3,7 @@ import type { EquipmentFieldMetadata } from "@lumphammer/investigator-fvtt-types
 import type * as constants from "./constants";
 import type { AbilityTestEdit } from "./module/abilityTests/abilityTestEdits";
 import type { AttackEdit } from "./module/attacks/attackEdits";
+import type { HealingRequest } from "./module/healing/rules";
 // SOCKET STUFF ----------------------------------------------------------------
 
 /**
@@ -34,6 +35,13 @@ export type EditAbilityTestArgs = {
   edit: AbilityTestEdit;
 };
 
+/**
+ * args passed to the `requestHealing` hook: everyone but the active GM sends
+ * this to get the GM's client to heal someone, or undo it (see
+ * `module/healing`).
+ */
+export type RequestHealingArgs = { request: HealingRequest };
+
 export type SystemSocketAction =
   | {
       type: "requestNextTurn";
@@ -47,7 +55,10 @@ export type SystemSocketAction =
     } & EditAttackArgs)
   | ({
       type: "editAbilityTest";
-    } & EditAbilityTestArgs);
+    } & EditAbilityTestArgs)
+  | ({
+      type: "requestHealing";
+    } & RequestHealingArgs);
 
 // FOUNDRY STUFF ---------------------------------------------------------------
 

@@ -34,6 +34,36 @@ export const healingKinds = ["heal", "steady"] as const;
 
 export type HealingKind = (typeof healingKinds)[number];
 
+/** What the active GM's client is asked to do */
+export type HealingRequest =
+  | {
+      kind: HealingKind;
+      abilityUuid: string;
+      patientUuid: string;
+      spend: number;
+      /** only the healer and the GMs see the card */
+      isPrivate: boolean;
+    }
+  | { kind: "undo"; messageId: string };
+
+const isId = (x: unknown): x is string => typeof x === "string" && x !== "";
+
+export function isHealingRequest(x: unknown): x is HealingRequest {
+  if (x === null || typeof x !== "object" || Array.isArray(x)) return false;
+  const record = x as Record<string, unknown>;
+  if (record["kind"] === "undo") {
+    return Object.keys(record).length === 2 && isId(record["messageId"]);
+  }
+  return (
+    healingKinds.some((kind) => kind === record["kind"]) &&
+    Object.keys(record).length === 5 &&
+    isId(record["abilityUuid"]) &&
+    isId(record["patientUuid"]) &&
+    typeof record["spend"] === "number" &&
+    typeof record["isPrivate"] === "boolean"
+  );
+}
+
 /** Why it can't be done */
 export const healingProblems = [
   // they don't have the pool, or have gone

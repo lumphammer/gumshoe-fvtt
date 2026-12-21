@@ -24,19 +24,19 @@ type HealingCardProps = {
   ability: AbilityItem | undefined;
   /** null if they're gone */
   patient: Actor.Implementation | null;
-  isGM: boolean;
+  canUndo: boolean;
 };
 
 /**
  * Someone spending points to heal (or stabilise, or calm) someone: see
- * `module/healing`. The GM can undo it.
+ * `module/healing`
  */
 export const HealingCard = ({
   msg,
   healing,
   ability,
   patient,
-  isGM,
+  canUndo,
 }: HealingCardProps) => {
   const { header, openSheet } = useAbilityCardHeader(ability);
   // plain text if it's gone (Foundry gives every <a> a pointer)
@@ -65,15 +65,13 @@ export const HealingCard = ({
     undoHealing(msg)
       .catch((error: unknown) => {
         systemLogger.error("Failed to undo healing", error);
-        ui.notifications?.error(getTranslated("HealingFailed", values));
+        ui.notifications?.error(getTranslated("HealingFailed"));
       })
       .finally(() => setBusy(false));
   };
 
   let outcome: ReactNode = null;
-  if (status === "pending") {
-    outcome = <Translate values={values}>HealingPending</Translate>;
-  } else if (problem !== null) {
+  if (problem !== null) {
     outcome = describeHealingProblem(problem, {
       ...values,
       AbilityName: healing.abilityName,
@@ -155,7 +153,7 @@ export const HealingCard = ({
           {outcome}
         </div>
         {status === "undone" && <Translate>Undone</Translate>}
-        {status === "done" && isGM && (
+        {canUndo && (
           <button
             type="button"
             disabled={busy}

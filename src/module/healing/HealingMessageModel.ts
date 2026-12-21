@@ -8,24 +8,18 @@ import {
 import { healingKinds, healingProblems } from "./rules";
 
 /**
- * - pending: waiting for the GM's client to do it. Nothing's been spent.
  * - done
  * - refused: it turned out it couldn't be done, and nothing was spent
  * - undone: by the GM, and everything went back
  */
-export const healingStatuses = [
-  "pending",
-  "done",
-  "refused",
-  "undone",
-] as const;
+export const healingStatuses = ["done", "refused", "undone"] as const;
 
 export const healingMessageSchema = {
   status: new StringField({
     nullable: false,
     required: true,
     choices: healingStatuses,
-    initial: "pending",
+    initial: "done",
   }),
   kind: new StringField({
     nullable: false,
@@ -49,7 +43,9 @@ export const healingMessageSchema = {
     required: true,
     initial: false,
   }),
-  /** points asked for, then what it took */
+  /** the item which is the pool, to undo it */
+  poolUuid: new StringField({ nullable: false, required: true, initial: "" }),
+  /** points it took */
   spend: new NumberField({
     nullable: false,
     required: true,
@@ -74,7 +70,11 @@ export const healingMessageSchema = {
   }),
 };
 
-/** Chat message subtype for healing someone (see `rules.ts`) */
+/**
+ * Chat message subtype for healing someone (see `rules.ts`). The GM's client
+ * posts it, so unless there was no GM around, its author is a GM, and nobody
+ * else can have changed what it says.
+ */
 export class HealingMessageModel extends TypeDataModel<
   typeof healingMessageSchema,
   ChatMessage.Implementation

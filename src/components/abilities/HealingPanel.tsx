@@ -82,9 +82,7 @@ export const HealingPanel = ({
       })
       .catch((error: unknown) => {
         systemLogger.error("Failed to heal someone", error);
-        ui.notifications?.error(
-          getTranslated("HealingFailed", { PatientName: patient.name }),
-        );
+        ui.notifications?.error(getTranslated("HealingFailed"));
       })
       .finally(() => setBusy(false));
   };

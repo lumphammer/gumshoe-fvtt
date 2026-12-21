@@ -1,19 +1,34 @@
+import * as constants from "../constants";
 import { getTranslated } from "../functions/getTranslated";
+import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
 import { performHealing } from "../module/healing/healing";
-import { isHealingMessage } from "../module/healing/HealingMessageModel";
+import type { RequestHealingArgs } from "../types";
 
-/** Do what healing cards ask, on the GM's client (see `module/healing`) */
+/**
+ * On the active GM's client: heal people (or undo it) for everyone else (see
+ * `module/healing`).
+ */
 export function installHealingHandler(): void {
-  Hooks.on("createChatMessage", (message: ChatMessage) => {
-    if (!isHealingMessage(message)) return;
-    performHealing(message).catch((error: unknown) => {
-      systemLogger.error("Failed to heal someone", error);
-      ui.notifications?.error(
-        getTranslated("HealingFailed", {
-          PatientName: message.system.patientName,
-        }),
-      );
-    });
+  Hooks.once("ready", () => {
+    Hooks.on(
+      constants.requestHealing,
+      ({ request }: RequestHealingArgs, requestingUserId: string) => {
+        assertGame(game);
+        const user = game.users.get(requestingUserId);
+        // the GM's own don't come this way
+        if (
+          !game.user.isActiveGM ||
+          requestingUserId === game.userId ||
+          !user
+        ) {
+          return;
+        }
+        performHealing(request, user).catch((error: unknown) => {
+          systemLogger.error("Failed to heal someone", error);
+          ui.notifications?.error(getTranslated("HealingFailed"));
+        });
+      },
+    );
   });
 }

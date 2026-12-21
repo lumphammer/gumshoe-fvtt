@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { HealingConfig, Patient } from "./rules";
-import { canHeal, getPatientOptions, resolveHealing } from "./rules";
+import {
+  canHeal,
+  getPatientOptions,
+  isHealingRequest,
+  resolveHealing,
+} from "./rules";
 
 const firstAid: HealingConfig = {
   pool: "Health",
@@ -107,6 +112,38 @@ describe("resolveHealing", () => {
       spend: 2,
       restored: 0,
     });
+  });
+});
+
+describe("isHealingRequest", () => {
+  const request = {
+    kind: "heal",
+    abilityUuid: "Actor.a.Item.i",
+    patientUuid: "Actor.b",
+    spend: 2,
+    isPrivate: false,
+  };
+
+  it.each([request, { ...request, kind: "steady" }])("accepts %j", (x) => {
+    expect(isHealingRequest(x)).toBe(true);
+  });
+
+  it("accepts an undo", () => {
+    expect(isHealingRequest({ kind: "undo", messageId: "m" })).toBe(true);
+  });
+
+  it.each([
+    null,
+    [],
+    { kind: "undo" },
+    { kind: "undo", messageId: "" },
+    { kind: "undo", messageId: "m", spend: 99 },
+    { ...request, kind: "kill" },
+    { ...request, spend: "2" },
+    { ...request, patientUuid: "" },
+    { ...request, restored: 99 },
+  ])("rejects %j", (x) => {
+    expect(isHealingRequest(x)).toBe(false);
   });
 });
 

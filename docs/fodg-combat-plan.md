@@ -56,9 +56,10 @@ Cthulhu 2e), or Psychotherapy and Stability. The rates are on the ability, so a
 character can have better ones. Whoever's Seriously Wounded can be stabilised,
 but not healed.
 
-The healer posts a `healing` chat message, and the active GM's client checks it,
-moves the points and fills in the card, as players can't change each other's
-characters. Nothing's spent until then. The GM can undo it.
+Players can't change each other's characters, so the active GM's client is asked
+over the socket. It checks the request, then moves the points and posts the
+`healing` card in one batch, so it all happens or none of it does. The GM can
+undo a card that a GM's client posted: a player could have written any other.
 
 Left to the GM: only going back to where they were before the scene, any test
 that's needed first, and any lower limit.

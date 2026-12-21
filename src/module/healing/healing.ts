@@ -1,13 +1,13 @@
 // Foundry glue for healing someone by spending points (see `rules.ts`).
-// Players can't usually change each other's characters, so the healer posts a
-// card saying what they want to do, and the active GM's client does it: checks
-// it, moves the points, and fills in the card. With no GM around, the healer's
-// own client does, if they can change the patient.
+// Players can't usually change each other's characters, so the active GM's
+// client does it: checks it, moves the points, and posts a card. With no GM
+// around, the healer's own client does, if they can change the patient.
 
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
+import { requestHealing } from "../../functions/utilities";
 import { settings } from "../../settings/settings";
 import { getBelowZeroRuleIn, getDiesBelowZero } from "../attacks/belowZero";
 import { findHealthAbility } from "../attacks/health";
@@ -16,7 +16,13 @@ import { findGeneralAbility } from "../items/findGeneralAbility";
 import type { GeneralAbilityItem } from "../items/generalAbility";
 import { isGeneralAbilityItem } from "../items/generalAbility";
 import type { HealingMessage } from "./HealingMessageModel";
-import type { HealingKind, HealingProblem, HealingResult } from "./rules";
+import { isHealingMessage } from "./HealingMessageModel";
+import type {
+  HealingKind,
+  HealingProblem,
+  HealingRequest,
+  HealingResult,
+} from "./rules";
 import { canHeal, resolveHealing } from "./rules";
 
 const problemText: Record<HealingProblem, string> = {
@@ -89,10 +95,169 @@ function getActor(uuid: string): Actor | null {
   return actor instanceof Actor ? actor : null;
 }
 
+const getName = (actor: Actor | null): string =>
+  (actor?.isToken ? actor.token?.name : null) ?? actor?.name ?? "";
+
+/** An update to an ability's pool, for a batch */
+const poolUpdate = (ability: GeneralAbilityItem, pool: number) => ({
+  action: "update" as const,
+  documentName: "Item" as const,
+  updates: [{ _id: ability.id, system: { pool } }],
+  parent: ability.parent,
+});
+
 /**
- * Heal someone (or stabilise them, or snap them back to lucidity) with an
- * ability set up for it. Resolves to whether it was asked for: the card says
- * how it went.
+ * Make several changes in one request: they're all made, or none are, so
+ * points can't be lost or doubled part-way
+ */
+async function changeTogether(operations: object[]): Promise<void> {
+  await foundry.documents.modifyBatch(
+    operations as Parameters<typeof foundry.documents.modifyBatch>[0],
+  );
+}
+
+type HealRequest = Exclude<HealingRequest, { kind: "undo" }>;
+
+/** Do what a user asked, or say in chat why it can't be done */
+async function healNow(request: HealRequest, user: User): Promise<void> {
+  assertGame(game);
+  const { kind, abilityUuid, patientUuid, spend: asked, isPrivate } = request;
+  const ability = fromUuidSync(abilityUuid);
+  // it's the user's say-so that it's theirs
+  if (
+    !isGeneralAbilityItem(ability) ||
+    ability.actor === null ||
+    !ability.testUserPermission(user, "OWNER") ||
+    !canHeal(ability.name, ability.system.healing)
+  ) {
+    return;
+  }
+  const patient = getActor(patientUuid);
+  const poolName = ability.system.healing.pool;
+  const pool = findPool(patient, poolName);
+  const result = resolveNow(ability, patient, kind, asked);
+  const before = pool?.system.pool ?? 0;
+  const message = new ChatMessage.implementation({
+    type: "healing",
+    speaker: ChatMessage.getSpeaker({ actor: ability.actor as Actor.Stored }),
+    // a bare marker for the card to render into
+    content: buildAbilityCardContent({}),
+    // a refusal is only the healer's business (and the GM's)
+    whisper:
+      isPrivate || result.problem !== null
+        ? game.users
+            .filter((other) => other.isGM || other.id === user.id)
+            .map((other) => other.id)
+        : [],
+    system: {
+      status: result.problem === null ? "done" : "refused",
+      problem: result.problem,
+      kind,
+      abilityUuid: ability.uuid,
+      abilityName: ability.name ?? "",
+      abilityImg: ability.img ?? "",
+      patientUuid,
+      patientName: getName(patient),
+      poolName,
+      poolUuid: pool?.uuid ?? "",
+      isHealth: pool !== undefined && isHealthOf(patient, pool),
+      spend: result.problem === null ? result.spend : 0,
+      restored:
+        result.problem === null && kind === "heal"
+          ? { before, after: before + result.restored }
+          : null,
+    },
+  });
+  // nothing's awaited between reading the pools and this
+  await changeTogether([
+    ...(result.problem === null
+      ? [
+          poolUpdate(ability, ability.system.pool - result.spend),
+          ...(pool !== undefined && result.restored > 0
+            ? [poolUpdate(pool, before + result.restored)]
+            : []),
+        ]
+      : []),
+    {
+      action: "create",
+      documentName: "ChatMessage",
+      data: [message.toObject()],
+    },
+  ]);
+}
+
+/**
+ * Whether a card's healing can be undone: only if a GM's client did it.
+ * Anyone could have written (or changed) a player's card.
+ */
+export function canUndoHealing(message: HealingMessage): boolean {
+  return message.system.status === "done" && (message.author?.isGM ?? false);
+}
+
+/** Put the points back where they came from */
+async function undoNow(message: HealingMessage): Promise<void> {
+  if (!canUndoHealing(message)) return;
+  const { abilityUuid, poolUuid, spend, restored, patientName } =
+    message.system;
+  const ability = fromUuidSync(abilityUuid);
+  const pool = restored === null ? null : fromUuidSync(poolUuid);
+  if (
+    !isGeneralAbilityItem(ability) ||
+    (pool !== null && !isGeneralAbilityItem(pool)) ||
+    (restored !== null && pool === null)
+  ) {
+    ui.notifications?.warn(
+      getTranslated("HealingCantUndo", { PatientName: patientName }),
+    );
+    return;
+  }
+  await changeTogether([
+    poolUpdate(ability, ability.system.pool + spend),
+    ...(pool !== null && restored !== null
+      ? [poolUpdate(pool, pool.system.pool + restored.before - restored.after)]
+      : []),
+    {
+      action: "update",
+      documentName: "ChatMessage",
+      updates: [{ _id: message.id, system: { status: "undone" } }],
+    },
+  ]);
+}
+
+/** one at a time, so each sees what the one before did to the pools */
+const runExclusive = createKeyedQueue();
+
+/**
+ * Do what a user asked, on this client. Only call this on the active GM's
+ * client (or, with no GM around, for this user).
+ */
+export function performHealing(
+  request: HealingRequest,
+  user: User,
+): Promise<void> {
+  return runExclusive("healing", async () => {
+    if (request.kind !== "undo") return healNow(request, user);
+    const message = game.messages?.get(request.messageId);
+    if (user.isGM && message && isHealingMessage(message)) {
+      await undoNow(message);
+    }
+  });
+}
+
+/** Do something on the active GM's client, or here if there isn't one */
+async function askForHealing(request: HealingRequest): Promise<void> {
+  assertGame(game);
+  if (game.users.activeGM && !game.user.isActiveGM) {
+    requestHealing({ request });
+  } else {
+    await performHealing(request, game.user);
+  }
+}
+
+/**
+ * Heal someone (or stabilise them, or restore their lucidity) with an ability
+ * set up for it. Resolves to whether it was asked for: a card says how it
+ * went.
  */
 export async function healPatient(
   ability: GeneralAbilityItem,
@@ -104,16 +269,22 @@ export async function healPatient(
 ): Promise<boolean> {
   assertGame(game);
   const config = ability.system.healing;
-  if (ability.actor === null || !canHeal(ability.name, config)) return false;
+  const { uuid: abilityUuid } = ability;
+  if (
+    ability.actor === null ||
+    abilityUuid === null ||
+    !canHeal(ability.name, config)
+  ) {
+    return false;
+  }
   const patient = getActor(patientUuid);
-  const patientName =
-    (patient?.isToken ? patient.token?.name : null) ?? patient?.name ?? "";
+  // it's checked again when it's done, but this saves asking
   const { problem } = resolveNow(ability, patient, kind, spend);
   if (problem !== null) {
     ui.notifications?.warn(
       describeHealingProblem(problem, {
         AbilityName: ability.name ?? "",
-        PatientName: patientName,
+        PatientName: getName(patient),
         PoolName: config.pool,
       }),
     );
@@ -121,115 +292,25 @@ export async function healPatient(
   }
   if (!game.users.activeGM && !patient?.isOwner) {
     ui.notifications?.warn(
-      getTranslated("NoGMToHeal", { PatientName: patientName }),
+      getTranslated("NoGMToHeal", { PatientName: getName(patient) }),
     );
     return false;
   }
-  const pool = findPool(patient, config.pool);
   const mode = game.settings.get("core", "messageMode") as ChatMessage.Mode;
-  const message = new ChatMessage.implementation({
-    type: "healing",
-    speaker: ChatMessage.getSpeaker({ actor: ability.actor as Actor.Stored }),
-    // a bare marker for the card to render into
-    content: buildAbilityCardContent({}),
-    system: {
-      status: "pending",
-      kind,
-      abilityUuid: ability.uuid,
-      abilityName: ability.name ?? "",
-      abilityImg: ability.img ?? "",
-      patientUuid,
-      patientName,
-      poolName: config.pool,
-      isHealth: pool !== undefined && isHealthOf(patient, pool),
-      spend: kind === "steady" ? config.steadyCost : spend,
-    },
+  await askForHealing({
+    kind,
+    abilityUuid,
+    patientUuid,
+    spend,
+    isPrivate: mode !== "public" && mode !== "ic",
   });
-  // the GM has to see it, to do it
-  message.applyMode(mode === "blind" || mode === "self" ? "gm" : mode);
-  await ChatMessage.implementation.create(message.toObject());
   return true;
 }
 
-/** one at a time, so each sees what the one before did to the pools */
-const runExclusive = createKeyedQueue();
-
-/**
- * The ability a card used, if whoever posted the card could have used it: the
- * card's their say-so
- */
-function getHealingAbility(message: HealingMessage): GeneralAbilityItem | null {
-  const ability = fromUuidSync(message.system.abilityUuid);
-  const author = message.author;
-  return isGeneralAbilityItem(ability) &&
-    author &&
-    ability.testUserPermission(author, "OWNER")
-    ? ability
-    : null;
-}
-
-async function addToPool(ability: GeneralAbilityItem, points: number) {
-  await ability.update({ system: { pool: ability.system.pool + points } });
-}
-
-async function performHealingNow(message: HealingMessage): Promise<void> {
-  if (message.system.status !== "pending") return;
-  const { kind, patientUuid, spend: asked } = message.system;
-  const ability = getHealingAbility(message);
-  const patient = getActor(patientUuid);
-  const result: HealingResult =
-    ability !== null && canHeal(ability.name, ability.system.healing)
-      ? resolveNow(ability, patient, kind, asked)
-      : { problem: "cantSpend" };
-  if (result.problem !== null || ability === null) {
-    await message.update({
-      system: { status: "refused", problem: result.problem ?? "cantSpend" },
-    });
+/** Undo a card's healing. Only the GM can. */
+export async function undoHealing(message: HealingMessage): Promise<void> {
+  if (!game.user?.isGM || message.id === null || !canUndoHealing(message)) {
     return;
   }
-  const { spend, restored } = result;
-  const pool = findPool(patient, ability.system.healing.pool);
-  const before = pool?.system.pool ?? 0;
-  await addToPool(ability, -spend);
-  try {
-    if (pool !== undefined && restored > 0) await addToPool(pool, restored);
-  } catch (error) {
-    await addToPool(ability, spend);
-    throw error;
-  }
-  await message.update({
-    system: {
-      status: "done",
-      spend,
-      restored: kind === "heal" ? { before, after: before + restored } : null,
-    },
-  });
-}
-
-/** Do what a new card asks, if it's this client's job */
-export async function performHealing(message: HealingMessage): Promise<void> {
-  assertGame(game);
-  const isOurs = game.users.activeGM
-    ? game.user.isActiveGM
-    : message.author?.id === game.user.id;
-  if (!isOurs) return;
-  await runExclusive("healing", () => performHealingNow(message));
-}
-
-/** Put the points back where they came from. Only the GM can. */
-export async function undoHealing(message: HealingMessage): Promise<void> {
-  assertGame(game);
-  if (!game.user.isGM) return;
-  await runExclusive("healing", async () => {
-    if (message.system.status !== "done") return;
-    const { spend, restored, patientUuid, poolName } = message.system;
-    // mark it first, so the points can't go back twice
-    await message.update({ system: { status: "undone" } });
-    const pool = findPool(getActor(patientUuid), poolName);
-    if (pool !== undefined && restored !== null) {
-      await addToPool(pool, restored.before - restored.after);
-    }
-    const ability = getHealingAbility(message);
-    if (ability !== null) await addToPool(ability, spend);
-  });
+  await askForHealing({ kind: "undo", messageId: message.id });
 }

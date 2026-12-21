@@ -33,6 +33,8 @@ it.each([
     edit: { kind: "removeTarget", targetId: "t" },
     damage: 99,
   },
+  { type: "requestHealing" },
+  { type: "requestHealing", request: { kind: "undo" } },
 ])("rejects an invalid system socket action: %j", (action) => {
   expect(isSystemSocketAction(action)).toBe(false);
 });
@@ -45,6 +47,7 @@ it.each([
     messageId: "m",
     edit: { kind: "applyDamage", targetId: "t", undo: true },
   },
+  { type: "requestHealing", request: { kind: "undo", messageId: "m" } },
 ])("accepts the system socket action: %j", (action) => {
   expect(isSystemSocketAction(action)).toBe(true);
 });
@@ -55,6 +58,7 @@ it("dispatches only the requested command with the authenticated user ID", () =>
     requestTurnPass: vi.fn(),
     editAttack: vi.fn(),
     editAbilityTest: vi.fn(),
+    requestHealing: vi.fn(),
   };
 
   dispatchSystemSocketAction(
@@ -76,6 +80,7 @@ it("dispatches an attack edit without extra properties", () => {
     requestTurnPass: vi.fn(),
     editAttack: vi.fn(),
     editAbilityTest: vi.fn(),
+    requestHealing: vi.fn(),
   };
   const edit = {
     kind: "applyDamage" as const,

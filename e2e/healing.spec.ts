@@ -64,10 +64,19 @@ test("First Aid restores 2 Health a point to others, and 1 to yourself", async (
   // nobody's picked to start with
   await pickSpend(sheet, "2");
   await expect(sheet.getByRole("button", { name: /^Restore/ })).toBeDisabled();
-  await patientPicker(sheet).selectOption("Micah");
+  await patientPicker(sheet).selectOption(`Actor.${micahId}`);
   await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
   const outcome = lastChatMessage(page).getByTestId("healing-outcome");
   await expect(outcome).toHaveText("Micah gets back 4 Health (-3 → 1)");
+  // the wound statuses follow it
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (micahId) => game.actors.get(micahId)!.statuses.has("hurt"),
+        micahId,
+      ),
+    )
+    .toBe(false);
   expect(await healthOf(page, micahId)).toBe(1);
   expect(await firstAid()).toBe(4);
 
@@ -78,7 +87,7 @@ test("First Aid restores 2 Health a point to others, and 1 to yourself", async (
   expect(await healthOf(page, micahId)).toBe(-3);
 
   // on yourself, and only as much as it takes: 3 points short
-  await patientPicker(sheet).selectOption("Nurse");
+  await patientPicker(sheet).selectOption(`Actor.${nurseId}`);
   await pickSpend(sheet, "4");
   await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
   await expect(outcome).toHaveText("Nurse gets back 3 Health (5 → 8)");
@@ -90,7 +99,7 @@ test("someone Seriously Wounded can only be stabilised", async ({ page }) => {
   const nurseId = await createCharacter(page, "Medic");
   const victimId = await createCharacter(page, "Victim", -8);
   const sheet = await openAbilitySheet(page, nurseId, "First Aid");
-  await patientPicker(sheet).selectOption("Victim");
+  await patientPicker(sheet).selectOption(`Actor.${victimId}`);
   await pickSpend(sheet, "2");
   await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
   await expect(
@@ -119,7 +128,7 @@ test("Psychoanalysis restores other people's Stability, or lucidity", async ({
   expect(options).toContain("Raver");
   expect(options).not.toContain("Alienist");
 
-  await patientPicker(sheet).selectOption("Raver");
+  await patientPicker(sheet).selectOption(`Actor.${patientId}`);
   const outcome = lastChatMessage(page).getByTestId("healing-outcome");
   await sheet.getByRole("button", { name: "Restore lucidity (2)" }).click();
   await expect(outcome).toHaveText("Raver is lucid for now");
@@ -139,7 +148,7 @@ test("a player can heal someone else's character, through the GM", async ({
   const { actorId, player } = await setUpPlayerTest(page, joinAs, "Samaritan");
   await updateAbility(page, actorId, "First Aid", { rating: 6, pool: 6 });
   const sheet = await openAbilitySheet(player, actorId, "First Aid");
-  await patientPicker(sheet).selectOption("Stranger");
+  await patientPicker(sheet).selectOption(`Actor.${patientId}`);
   await pickSpend(sheet, "2");
   await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
   // but how much Health they have is theirs to know, and the GM's
@@ -155,7 +164,16 @@ test("a player can heal someone else's character, through the GM", async ({
   expect(await getPoolOf(page, `Actor.${actorId}`, "First Aid")).toBe(4);
 });
 
-test("the GM's client refuses points the healer doesn't have, or doesn't own", async ({
+/** Ask the GM's client for something by hand, as a tampering player might */
+const emitRequest = (player: Page, request: object) =>
+  player.evaluate((request) => {
+    game.socket.emit("system.investigator", {
+      type: "requestHealing",
+      request,
+    });
+  }, request);
+
+test("the GM's client only heals with points the healer has, and owns", async ({
   page,
   joinAs,
 }) => {
@@ -163,43 +181,139 @@ test("the GM's client refuses points the healer doesn't have, or doesn't own", a
   const otherId = await createCharacter(page, "Bystander");
   const { actorId, player } = await setUpPlayerTest(page, joinAs, "Quack");
   await updateAbility(page, actorId, "First Aid", { rating: 6, pool: 1 });
-  for (const [healerId, spend] of [
-    [actorId, 3],
-    [otherId, 2],
-  ] as const) {
-    await player.evaluate(
-      async ({ healerId, patientId, spend }) => {
-        const ability = game.actors.get(healerId)!.items.getName("First Aid")!;
-        await ChatMessage.create({
-          type: "healing",
-          content: '<div class="investigator-ability-test"></div>',
-          system: {
-            abilityUuid: ability.uuid,
-            patientUuid: `Actor.${patientId}`,
-            patientName: "Mark",
-            poolName: "Health",
-            abilityName: "First Aid",
-            spend,
-          },
-        } as never);
-      },
-      { healerId, patientId, spend },
+  const abilityUuid = (actorId: string) =>
+    page.evaluate(
+      (actorId) => game.actors.get(actorId)!.items.getName("First Aid")!.uuid,
+      actorId,
     );
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (
-              game.messages.contents.at(-1)!.system as unknown as {
-                status: string;
-              }
-            ).status,
-        ),
-      )
-      .toBe("refused");
-  }
+  const request = {
+    kind: "heal",
+    patientUuid: `Actor.${patientId}`,
+    isPrivate: false,
+  };
+  // someone else's First Aid: ignored
+  await emitRequest(player, {
+    ...request,
+    abilityUuid: await abilityUuid(otherId),
+    spend: 2,
+  });
+  // more than they have: they're told so
+  await emitRequest(player, {
+    ...request,
+    abilityUuid: await abilityUuid(actorId),
+    spend: 3,
+  });
+  await expect(
+    lastChatMessage(player).getByTestId("healing-outcome"),
+  ).toHaveText("There aren't enough First Aid points left for that.");
+  expect(await page.evaluate(() => game.messages.size)).toBe(1);
   expect(await healthOf(page, patientId)).toBe(-3);
   expect(await getPoolOf(page, `Actor.${otherId}`, "First Aid")).toBe(6);
+  expect(await getPoolOf(page, `Actor.${actorId}`, "First Aid")).toBe(1);
+});
+
+test("a card a player wrote can't be undone, nor can they undo a GM's", async ({
+  page,
+  joinAs,
+}) => {
+  const patientId = await createCharacter(page, "Dupe", 8);
+  const { actorId, player } = await setUpPlayerTest(page, joinAs, "Grifter");
+  await updateAbility(page, actorId, "First Aid", { rating: 6, pool: 6 });
+  await player.evaluate(
+    async ({ actorId, patientId }) => {
+      const patient = game.actors.get(patientId)!;
+      await ChatMessage.create({
+        type: "healing",
+        content: '<div class="investigator-ability-test"></div>',
+        system: {
+          status: "done",
+          abilityUuid: game.actors.get(actorId)!.items.getName("First Aid")!
+            .uuid,
+          abilityName: "First Aid",
+          abilityImg: "",
+          patientUuid: patient.uuid,
+          patientName: "Dupe",
+          poolName: "Health",
+          poolUuid: patient.items.getName("Health")!.uuid,
+          spend: 50,
+          restored: { before: -20, after: 8 },
+        },
+      } as never);
+    },
+    { actorId, patientId },
+  );
+  const card = lastChatMessage(page);
+  await expect(card.getByTestId("healing-outcome")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Undo" })).toHaveCount(0);
+
+  // a real one
+  await updateAbility(page, patientId, "Health", { pool: 1 });
+  const sheet = await openAbilitySheet(player, actorId, "First Aid");
+  await patientPicker(sheet).selectOption(`Actor.${patientId}`);
+  await pickSpend(sheet, "2");
+  await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
+  await expect(card.getByRole("button", { name: "Undo" })).toBeVisible();
+  const messageId = await page.evaluate(
+    () => game.messages.contents.at(-1)!.id,
+  );
+  await emitRequest(player, { kind: "undo", messageId });
+  // the GM's client does things in order, so this comes after it
+  await pickSpend(sheet, "1");
+  await sheet.getByRole("button", { name: "Restore 2 Health" }).click();
+  await expect.poll(() => healthOf(page, patientId)).toBe(7);
+});
+
+test("two at once don't restore more than there's room for, and undoing is all or nothing", async ({
+  page,
+  joinAs,
+}) => {
+  const patientId = await createCharacter(page, "Doomed", 5);
+  const { actorId: nurseId, player } = await setUpPlayerTest(
+    page,
+    joinAs,
+    "Nurse",
+  );
+  await updateAbility(page, nurseId, "First Aid", { rating: 6, pool: 6 });
+  const firstAid = () => getPoolOf(page, `Actor.${nurseId}`, "First Aid");
+  const request = {
+    kind: "heal",
+    abilityUuid: await page.evaluate(
+      (nurseId) => game.actors.get(nurseId)!.items.getName("First Aid")!.uuid,
+      nurseId,
+    ),
+    patientUuid: `Actor.${patientId}`,
+    spend: 2,
+    isPrivate: false,
+  };
+  await Promise.all([
+    emitRequest(player, request),
+    emitRequest(player, request),
+  ]);
+  // the second finds there's nothing to do
+  await expect.poll(() => page.evaluate(() => game.messages.size)).toBe(2);
+  expect(
+    await page.evaluate(() =>
+      game.messages.contents.map(
+        (message) => (message.system as unknown as { status: string }).status,
+      ),
+    ),
+  ).toEqual(["done", "refused"]);
+  expect(await healthOf(page, patientId)).toBe(8);
+  expect(await firstAid()).toBe(4);
+
+  // the healer's ability has gone, so it can't be undone at all
+  const undo = page
+    .locator("#chat .chat-message")
+    .getByRole("button", { name: "Undo" });
+  await page.evaluate(async (nurseId) => {
+    await game.actors.get(nurseId)!.items.getName("First Aid")!.delete();
+  }, nurseId);
+  await undo.click();
+  await expect(
+    page.locator("#notifications", { hasText: "Can't undo healing Doomed" }),
+  ).toBeVisible();
+  expect(await healthOf(page, patientId)).toBe(8);
+  await expect(undo).toBeVisible();
 });
 
 test("any General ability can be set up to restore another", async ({

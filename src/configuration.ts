@@ -46,6 +46,7 @@ import { WeaponModel } from "./module/items/weapon";
 import { JournalEntryHTMLEditorSheetClass } from "./module/JournalEditorSheetClass";
 import type {
   EditAbilityTestArgs,
+  RequestHealingArgs,
   EditAttackArgs,
   RequestTurnPassArgs,
 } from "./types";
@@ -93,6 +94,10 @@ declare module "fvtt-types/configuration" {
       ) => void;
       [constants.editAbilityTest]: (
         args: EditAbilityTestArgs,
+        requestingUserId: string,
+      ) => void;
+      [constants.requestHealing]: (
+        args: RequestHealingArgs,
         requestingUserId: string,
       ) => void;
 

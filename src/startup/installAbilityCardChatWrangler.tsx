@@ -47,6 +47,7 @@ import {
   fromStoredDifficultyModifiers,
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
+import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
@@ -131,7 +132,7 @@ export const installAbilityCardChatWrangler = () => {
               healing={chatMessage.system}
               ability={isAbilityItem(ability) ? ability : undefined}
               patient={patient instanceof InvestigatorActor ? patient : null}
-              isGM={game.user.isGM}
+              canUndo={game.user.isGM && canUndoHealing(chatMessage)}
             />
           </StrictMode>,
         );
