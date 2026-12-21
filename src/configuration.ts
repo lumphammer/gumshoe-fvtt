@@ -14,6 +14,7 @@ import { InvestigatorActor } from "./module/actors/InvestigatorActor";
 import { AttackMessageModel } from "./module/attacks/AttackMessageModel";
 import { AbilityTestMessageModel } from "./module/abilityTests/AbilityTestMessageModel";
 import { HealingMessageModel } from "./module/healing/HealingMessageModel";
+import { RefreshMessageModel } from "./module/refreshes/RefreshMessageModel";
 import { NPCModel } from "./module/actors/npc";
 import { NPCSheetClass } from "./module/actors/NPCSheetClass";
 import { PartyModel } from "./module/actors/party";
@@ -135,6 +136,7 @@ declare module "fvtt-types/configuration" {
       attack: typeof AttackMessageModel;
       abilityTest: typeof AbilityTestMessageModel;
       healing: typeof HealingMessageModel;
+      refresh: typeof RefreshMessageModel;
     };
     Combat: {
       classic: typeof ClassicCombatModel;
@@ -239,6 +241,7 @@ Hooks.once("init", function () {
   CONFIG.ChatMessage.dataModels.attack = AttackMessageModel;
   CONFIG.ChatMessage.dataModels.abilityTest = AbilityTestMessageModel;
   CONFIG.ChatMessage.dataModels.healing = HealingMessageModel;
+  CONFIG.ChatMessage.dataModels.refresh = RefreshMessageModel;
 
   CONFIG.Combat.dataModels.classic = ClassicCombatModel;
   CONFIG.Combat.dataModels.turnPassing = TurnPassingCombatModel;

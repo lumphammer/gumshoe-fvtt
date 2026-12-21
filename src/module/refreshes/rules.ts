@@ -1,0 +1,87 @@
+// Getting points back a few at a time, or a few abilities at a time in a safe
+// haven (Trail of Cthulhu 2e, PG p. 115; Night's Black Agents, p. 92; Fall of
+// DELTA GREEN, p. 126; Ashen Stars calls it a time-out). Pure functions: keep
+// Foundry out of this file.
+
+import * as c from "../../constants";
+import type { SettingsView } from "../../settings/settingsView";
+import type { PCView } from "../actors/pcDerived";
+import {
+  getRefreshPenaltyIn,
+  getRefreshTargetIn,
+  isExhaustedIn,
+} from "../actors/pcDerived";
+import { getRefreshedPool } from "../bonds/adaptation";
+
+/**
+ * - haven: a few abilities, in a safe haven
+ * - points: a few points of one ability, e.g. for following a Drive
+ */
+export const refreshKinds = ["haven", "points"] as const;
+
+export type RefreshKind = (typeof refreshKinds)[number];
+
+/** An ability's pool, and what it goes up to */
+export type RefreshOption = {
+  id: string;
+  name: string;
+  before: number;
+  after: number;
+};
+
+/**
+ * What each of a PC's General abilities would go up to in a safe haven: only
+ * those which would gain something, by name. Being Exhausted, and adaptations,
+ * make a difference as they do to other refreshes. An ability which even a
+ * full refresh leaves alone is left out, as well as those the settings say.
+ */
+export function getHavenOptionsIn(
+  pc: PCView,
+  s: SettingsView,
+): RefreshOption[] {
+  if (s.havenRefreshCount <= 0) return [];
+  const halved = isExhaustedIn(pc, s);
+  const refreshPenalty = getRefreshPenaltyIn(pc, s);
+  return pc.items
+    .flatMap((item) => {
+      if (
+        item.type !== c.generalAbility ||
+        s.havenExcludedAbilities.includes(item.name)
+      ) {
+        return [];
+      }
+      const { pool = 0, isPushPool, excludeFromGeneralRefresh } = item.system;
+      if (isPushPool || excludeFromGeneralRefresh) return [];
+      const after = getRefreshedPool({
+        pool,
+        rating: getRefreshTargetIn(pc, item, s),
+        refreshPenalty,
+        halved,
+      });
+      return after > pool
+        ? [{ id: item._id ?? "", name: item.name, before: pool, after }]
+        : [];
+    })
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A pool with some points back: never past what it refreshes to */
+export function getPoolWithPoints(
+  pool: number,
+  points: number,
+  target: number,
+): number {
+  return Math.max(pool, Math.min(target, pool + Math.max(0, points)));
+}
+
+/**
+ * A pool once a refresh is taken back. Some of the points may have been spent
+ * since: it doesn't go below the ability's minimum for that, or go up.
+ */
+export function getPoolWithoutRefresh(
+  pool: number,
+  { before, after }: Pick<RefreshOption, "before" | "after">,
+  min: number,
+): number {
+  return Math.min(pool, Math.max(min, pool - (after - before)));
+}

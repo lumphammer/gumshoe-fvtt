@@ -216,10 +216,18 @@ export const PCSheetStats = memo(function PCSheetStats() {
 });
 
 /** The refresh buttons, for the strip at the top of the abilities tab */
-export const PCSheetRefreshButtons = memo(function PCSheetRefreshButtons() {
+export const PCSheetRefreshButtons = memo(function PCSheetRefreshButtons({
+  onSafeHaven,
+}: {
+  /** open (or close) the panel for refreshing a few */
+  onSafeHaven: () => void;
+}) {
   const { actor } = useActorSheetContext();
   assertPCActor(actor);
-  const useMwStyleAbilities = useSettings((s) => s.useMwStyleAbilities);
+  const { useMwStyleAbilities, hasHavens } = useSettings((s) => ({
+    useMwStyleAbilities: s.useMwStyleAbilities,
+    hasHavens: s.havenRefreshCount > 0,
+  }));
   const methods = useSystemMethods(actor);
 
   return (
@@ -251,6 +259,11 @@ export const PCSheetRefreshButtons = memo(function PCSheetRefreshButtons() {
       {useMwStyleAbilities || (
         <Button onClick={methods.confirm24hRefresh}>
           <Translate>24h Refresh</Translate>
+        </Button>
+      )}
+      {hasHavens && (
+        <Button onClick={onSafeHaven}>
+          <Translate>Safe Haven</Translate>
         </Button>
       )}
     </div>

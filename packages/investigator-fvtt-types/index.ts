@@ -522,6 +522,17 @@ export interface PresetV1 {
    */
   useMastery?: boolean;
   /**
+   * How many General abilities a PC can refresh in a safe haven (Trail of
+   * Cthulhu 2e, PG p. 115; Night's Black Agents, p. 92). Defaults to 0, for
+   * none: the action isn't offered.
+   */
+  havenRefreshCount?: number;
+  /**
+   * The names of the General abilities which can't be refreshed in a safe
+   * haven. Any that a full refresh leaves alone can't be either.
+   */
+  havenExcludedAbilities?: string[];
+  /**
    * Do PCs test to stay conscious (Trail of Cthulhu 2e, PG p. 90) when their
    * Health first drops below 0, and when it first leaves them Seriously
    * Wounded? The Difficulty is how far below 0 it is, and they can lower it

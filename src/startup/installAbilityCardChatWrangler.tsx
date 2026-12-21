@@ -16,6 +16,7 @@ import {
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
+import { RefreshCard } from "../components/messageCards/RefreshCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
 import { TeamCrisisCard } from "../components/messageCards/TeamCrisisCard";
@@ -49,6 +50,11 @@ import {
 } from "../module/abilityTests/outcome";
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
+import {
+  canUndoRefresh,
+  getRefreshedActor,
+} from "../module/refreshes/refreshes";
+import { isRefreshMessage } from "../module/refreshes/RefreshMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -133,6 +139,20 @@ export const installAbilityCardChatWrangler = () => {
               ability={isAbilityItem(ability) ? ability : undefined}
               patient={patient instanceof InvestigatorActor ? patient : null}
               canUndo={game.user.isGM && canUndoHealing(chatMessage)}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
+      if (isRefreshMessage(chatMessage)) {
+        renderCardNow(
+          el,
+          <StrictMode>
+            <RefreshCard
+              msg={chatMessage}
+              refresh={chatMessage.system}
+              actor={getRefreshedActor(chatMessage)}
+              canUndo={canUndoRefresh(chatMessage)}
             />
           </StrictMode>,
         );

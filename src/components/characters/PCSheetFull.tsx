@@ -27,6 +27,7 @@ import {
   PCSheetRefreshButtons,
   PCSheetStats,
 } from "./PCSheetPanels";
+import { SafeHavenPanel } from "./SafeHavenPanel";
 import { SettingArea } from "./SettingsArea";
 import { useSettingsTabButton } from "../useSettingsButton";
 import { CombatStats } from "./Weapons/CombatStats";
@@ -42,6 +43,7 @@ export const PCSheetFull = memo(function PCSheetFull() {
   const { actor } = useActorSheetContext();
   // kept here, not in the tab, so it lasts while you look at other tabs
   const [editMode, setEditMode] = useState(false);
+  const [showHaven, setShowHaven] = useState(false);
   const [selectedTab, setSelectedTab] = useState("abilities");
   useSettingsTabButton(selectedTab, setSelectedTab, "settings");
 
@@ -56,6 +58,7 @@ export const PCSheetFull = memo(function PCSheetFull() {
     hasAdaptableTraumaTypes: getAdaptableTraumaTypesFrom(s).length > 0,
     useNetworkContacts: s.useNetworkContacts,
     useCards: s.useCards,
+    hasHavens: s.havenRefreshCount > 0,
   }));
 
   return (
@@ -108,8 +111,16 @@ export const PCSheetFull = memo(function PCSheetFull() {
               content: (
                 <>
                   <EditModeToggle editMode={editMode} setEditMode={setEditMode}>
-                    <PCSheetRefreshButtons />
+                    <PCSheetRefreshButtons
+                      onSafeHaven={() => setShowHaven((shown) => !shown)}
+                    />
                   </EditModeToggle>
+                  {showHaven && s.hasHavens && (
+                    <SafeHavenPanel
+                      actor={actor}
+                      onDone={() => setShowHaven(false)}
+                    />
+                  )}
                   {editMode ? (
                     <AbilitiesAreaEdit />
                   ) : s.useMwStyleAbilities ? (

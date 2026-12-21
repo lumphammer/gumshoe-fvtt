@@ -3,6 +3,7 @@
 
 import * as constants from "../../constants";
 import { runtimeConfig } from "../../runtime";
+import { isRefreshMessage } from "../refreshes/RefreshMessageModel";
 import { createHookCounter, createHookStore, onHook, once } from "./hookStores";
 
 /** What's shown of an Item compendium */
@@ -74,6 +75,31 @@ export const getTokenActorsCounter = once(() =>
       "updateToken",
       (_token, changes) => "actorId" in changes || "actorLink" in changes,
     ),
+  ]),
+);
+
+/**
+ * When each actor (by uuid) last refreshed abilities in a safe haven, as a
+ * timestamp, going by the chat log: not counting any that were taken back
+ */
+export const getHavenTimesStore = once(() =>
+  createHookStore((): Record<string, number> => {
+    const times: Record<string, number> = {};
+    for (const message of (game as foundry.Game).messages ?? []) {
+      if (!isRefreshMessage(message)) continue;
+      const { kind, status, actorUuid } = message.system;
+      if (kind === "haven" && status === "done") {
+        times[actorUuid] = Math.max(
+          times[actorUuid] ?? 0,
+          message.timestamp ?? 0,
+        );
+      }
+    }
+    return times;
+  }, [
+    onHook("createChatMessage", isRefreshMessage),
+    onHook("updateChatMessage", isRefreshMessage),
+    onHook("deleteChatMessage", isRefreshMessage),
   ]),
 );
 

@@ -10,4 +10,5 @@ export const pcAbilityPacks = createDirection("pcAbilityPacks");
 export const npcAbilityPacks = createDirection("npcAbilityPacks");
 export const abilityOptions = createDirection("abilityOptions");
 export const zeroRatedAbilities = createDirection("zeroRatedAbilities");
+export const safeHavens = createDirection("safeHavens");
 export const networkContacts = createDirection("networkContacts");

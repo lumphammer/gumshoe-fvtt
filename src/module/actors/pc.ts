@@ -35,6 +35,7 @@ import {
   getStabilityTestDifficultyIn,
   getTeamCrisisDifficultyModifiersIn,
   getRatingCapIn,
+  getRefreshTargetIn,
   getRatingCapsIn,
   getSanityCapIn,
   getStabilityAbilityIn,
@@ -71,7 +72,9 @@ import { isInvestigativeAbilityItem } from "../items/investigativeAbility";
 import { assertMwItem, isMwItem } from "../items/mwItem";
 import type { NetworkContactItem } from "../items/networkContact";
 import { isNetworkContactItem } from "../items/networkContact";
-import { getNetworkRefreshPool } from "../contacts/rules";
+import { liveSettings } from "../../settings/settingsView";
+import type { RefreshOption } from "../refreshes/rules";
+import { getHavenOptionsIn } from "../refreshes/rules";
 import type { PersonalDetailItem } from "../items/personalDetail";
 import {
   getAdaptableTraumaTypes,
@@ -838,24 +841,14 @@ export class PCModel extends ActiveCharacterModel<
     );
   }
 
-  /**
-   * What an ability refreshes to: its rating, except that Network leaves out
-   * what contacts still hold, so its pool and theirs add up to its rating
-   */
+  /** What an ability refreshes to (see `getRefreshTargetIn`) */
   getRefreshTarget(ability: AbilityItem): number {
-    const rating = ability.system.rating;
-    if (
-      !settings.useNetworkContacts.get() ||
-      ability.id !== this.getNetworkAbility()?.id
-    ) {
-      return rating;
-    }
-    return getNetworkRefreshPool({
-      rating,
-      contactPools: this.getNetworkContacts().map(
-        (contact) => contact.system.pool,
-      ),
-    });
+    return getRefreshTargetIn(this.view(), ability);
+  }
+
+  /** What each ability would go up to in a safe haven */
+  getHavenOptions(): RefreshOption[] {
+    return getHavenOptionsIn(this.view(), liveSettings);
   }
 
   createNetworkContact = async (): Promise<void> => {

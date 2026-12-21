@@ -114,6 +114,17 @@
       "type": "boolean",
       "description": "Use Mastery (Trail of Cthulhu 2e's optional Pulp rule, PG p. 85)? A PC with a rating of 8 or more in a General ability, except Stability, can spend 1 point on an extra die for a test or an attack, and take the higher of the two. Defaults to off."
     },
+    "havenRefreshCount": {
+      "type": "number",
+      "description": "How many General abilities a PC can refresh in a safe haven (Trail of Cthulhu 2e, PG p. 115; Night's Black Agents, p. 92). Defaults to 0, for none: the action isn't offered."
+    },
+    "havenExcludedAbilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the General abilities which can't be refreshed in a safe haven. Any that a full refresh leaves alone can't be either."
+    },
     "useConsciousnessTests": {
       "type": "boolean",
       "description": "Do PCs test to stay conscious (Trail of Cthulhu 2e, PG p. 90) when their Health first drops below 0, and when it first leaves them Seriously Wounded? The Difficulty is how far below 0 it is, and they can lower it further for a bonus. Defaults to off."

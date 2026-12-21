@@ -15,6 +15,7 @@ import { css, cx } from "../../styled-system/css";
 import { clickable } from "../clickable";
 import { nativeStatus } from "../native/nativeStatus";
 import { Translate } from "../Translate";
+import { CardFrame } from "./CardFrame";
 import { useAbilityCardHeader } from "./useAbilityCardHeader";
 
 type HealingCardProps = {
@@ -103,68 +104,45 @@ export const HealingCard = ({
   }
 
   return (
-    <div
-      className={cx(
-        "dice-roll",
-        css({
-          display: "grid",
-          gridTemplateColumns: "max-content 1fr",
-          gridTemplateAreas: '"image headline" "image body"',
-          alignItems: "center",
-        }),
-      )}
-      data-testid="healing-card"
+    <CardFrame
+      testId="healing-card"
+      imageUrl={header?.img ?? healing.abilityImg}
+      headline={
+        <>
+          <AbilityName {...clickable(openSheet)}>
+            {healing.abilityName}
+          </AbilityName>
+          {" → "}
+          {patientName}
+        </>
+      }
     >
-      <div
-        className={css({
-          height: "4em",
-          width: "4em",
-          gridArea: "image",
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-          backgroundPosition: "center",
-          transform: "scale(0.9) rotate(-5deg)",
-          boxShadow: "[0 0 0.5em black]",
-          marginRight: "1em",
-          alignSelf: "start",
-        })}
-        style={{ backgroundImage: `url(${header?.img ?? healing.abilityImg})` }}
-      />
-      <b className={css({ gridArea: "headline" })}>
-        <AbilityName {...clickable(openSheet)}>
-          {healing.abilityName}
-        </AbilityName>
-        {" → "}
-        {patientName}
-      </b>
-      <div className={css({ gridArea: "body" })}>
-        {status !== "refused" && (
-          <div data-testid="healing-spend">
-            <Translate>Spent</Translate> {spend}
-          </div>
-        )}
-        <div
-          data-testid="healing-outcome"
-          className={cx(
-            status === "done" && nativeStatus({ tone: "success" }),
-            status === "undone" && css({ textDecoration: "line-through" }),
-          )}
-        >
-          {outcome}
+      {status !== "refused" && (
+        <div data-testid="healing-spend">
+          <Translate>Spent</Translate> {spend}
         </div>
-        {status === "undone" && <Translate>Undone</Translate>}
-        {canUndo && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onUndo}
-            className={css({ marginTop: "0.3em" })}
-          >
-            <i className="fas fa-undo" /> <Translate>Undo</Translate>
-          </button>
+      )}
+      <div
+        data-testid="healing-outcome"
+        className={cx(
+          status === "done" && nativeStatus({ tone: "success" }),
+          status === "undone" && css({ textDecoration: "line-through" }),
         )}
+      >
+        {outcome}
       </div>
-    </div>
+      {status === "undone" && <Translate>Undone</Translate>}
+      {canUndo && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onUndo}
+          className={css({ marginTop: "0.3em" })}
+        >
+          <i className="fas fa-undo" /> <Translate>Undo</Translate>
+        </button>
+      )}
+    </CardFrame>
   );
 };
 

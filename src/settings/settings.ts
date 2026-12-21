@@ -185,6 +185,19 @@ export const settings = {
     name: "Does being Hurt affect tests and spends?",
     default: defaultSettings.useHurtPenalties,
   }),
+  havenRefreshCount: createSetting<number>()(
+    Number,
+    z.number().int().nonnegative(),
+  )({
+    key: "havenRefreshCount",
+    name: "How many General abilities can be refreshed in a safe haven?",
+    default: defaultSettings.havenRefreshCount,
+  }),
+  havenExcludedAbilities: createSettingArrayOfString({
+    key: "havenExcludedAbilities",
+    name: "Abilities which can't be refreshed in a safe haven",
+    default: defaultSettings.havenExcludedAbilities,
+  }),
   useMastery: createSettingBoolean({
     key: "useMastery",
     name: "Can PCs buy an extra die with a rating of 8+ (Mastery)?",

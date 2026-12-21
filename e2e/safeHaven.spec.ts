@@ -1,0 +1,180 @@
+import type { Locator, Page } from "@playwright/test";
+
+import { openAbilitySheet, setUpPlayerTest } from "./abilityTests.ts";
+import {
+  createActor,
+  expect,
+  lastChatMessage,
+  openSheet,
+  setSettings,
+  test,
+  updateAbility,
+} from "./foundry.ts";
+
+// refreshing a few abilities in a safe haven, and regaining a few points
+// (src/module/refreshes)
+
+const poolOf = (page: Page, actorId: string, name: string) =>
+  page.evaluate(
+    ({ actorId, name }) =>
+      (
+        game.actors.get(actorId)!.items.getName(name)!.system as unknown as {
+          pool: number;
+        }
+      ).pool,
+    { actorId, name },
+  );
+
+const spent = { rating: 8, pool: 2 };
+
+async function createTiredPC(page: Page, name: string) {
+  const actorId = await createActor(page, { name, type: "pc" });
+  for (const ability of ["Athletics", "Firearms", "Scuffling", "Health"]) {
+    await updateAbility(page, actorId, ability, spent);
+  }
+  return actorId;
+}
+
+const tick = (panel: Locator, name: string) =>
+  panel.getByLabel(name, { exact: true }).locator("..").click();
+
+test("a PC can refresh a few abilities in a safe haven, and lose them again", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    havenRefreshCount: 2,
+    havenExcludedAbilities: ["Health"],
+  });
+  const actorId = await createTiredPC(page, "Hider");
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  const open = sheet.getByRole("button", { name: "Safe Haven" });
+  const panel = sheet.getByTestId("safe-haven-panel");
+  await open.click();
+  await expect(panel.getByLabel("Athletics")).toHaveCount(1);
+  await expect(panel.getByLabel("Health")).toHaveCount(0);
+  await expect(panel.getByText("Last used")).toHaveCount(0);
+  await expect(
+    panel.getByRole("button", { name: "Refresh 0 of 2" }),
+  ).toBeDisabled();
+
+  await tick(panel, "Athletics");
+  await tick(panel, "Firearms");
+  // no more than 2
+  await tick(panel, "Scuffling");
+  await expect(panel.getByLabel("Scuffling")).not.toBeChecked();
+  await panel.getByRole("button", { name: "Refresh 2 of 2" }).click();
+  await expect(panel).toHaveCount(0);
+
+  const pools = lastChatMessage(page).getByTestId("refreshed-pools");
+  await expect(pools).toContainText("Athletics +6 (2 → 8)");
+  await expect(pools).toContainText("Firearms +6 (2 → 8)");
+  expect(await poolOf(page, actorId, "Athletics")).toBe(8);
+  expect(await poolOf(page, actorId, "Firearms")).toBe(8);
+  expect(await poolOf(page, actorId, "Scuffling")).toBe(2);
+
+  await open.click();
+  await expect(panel.getByText("Last used")).toBeVisible();
+
+  // it wasn't safe, and they've spent most of one already
+  await updateAbility(page, actorId, "Firearms", { pool: 3 });
+  const undo = lastChatMessage(page).getByRole("button", { name: "Undo" });
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  expect(await poolOf(page, actorId, "Athletics")).toBe(2);
+  expect(await poolOf(page, actorId, "Firearms")).toBe(0);
+  // so it doesn't count
+  await expect(panel.getByText("Last used")).toHaveCount(0);
+});
+
+test("there's no safe haven button when it's off", async ({ page }) => {
+  await setSettings(page, { havenRefreshCount: 0 });
+  const actorId = await createTiredPC(page, "Exposed");
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  await expect(
+    sheet.getByRole("button", { name: "Full Refresh" }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Safe Haven" })).toHaveCount(
+    0,
+  );
+});
+
+test("someone can regain a few points, up to their rating", async ({
+  page,
+  joinAs,
+}) => {
+  const { actorId, player, sheet } = await setUpPlayerTest(
+    page,
+    joinAs,
+    "Driven",
+  );
+  await updateAbility(page, actorId, "Athletics", { rating: 4, pool: 1 });
+  await sheet.getByRole("button", { name: "Some…" }).click();
+  const regain = sheet.getByTestId("regain-points");
+  await regain.getByText("2", { exact: true }).click();
+  await regain.getByRole("textbox").fill("Followed my Drive");
+  await regain.getByRole("button", { name: "Regain" }).click();
+  await expect(regain).toHaveCount(0);
+  const card = lastChatMessage(player);
+  await expect(card).toContainText("Followed my Drive");
+  await expect(card.getByTestId("refreshed-pools")).toHaveText(
+    "Athletics +2 (1 → 3)",
+  );
+  expect(await poolOf(page, actorId, "Athletics")).toBe(3);
+
+  // only as many as are missing
+  await sheet.getByRole("button", { name: "Some…" }).click();
+  await expect(
+    regain.getByRole("radio", { name: "2", exact: true }),
+  ).toBeDisabled();
+  await regain.getByRole("button", { name: "Regain" }).click();
+  await expect.poll(() => poolOf(page, actorId, "Athletics")).toBe(4);
+  await expect(sheet.getByRole("button", { name: "Some…" })).toBeDisabled();
+
+  // the player can take it back themselves
+  await card.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => poolOf(page, actorId, "Athletics")).toBe(3);
+});
+
+test("a card about someone else's character can't be undone", async ({
+  page,
+  joinAs,
+}) => {
+  const victimId = await createTiredPC(page, "Mark");
+  const { player } = await setUpPlayerTest(page, joinAs, "Forger");
+  await player.evaluate(async (victimId) => {
+    const actor = game.actors.get(victimId)!;
+    await ChatMessage.create({
+      type: "refresh",
+      content: '<div class="investigator-ability-test"></div>',
+      system: {
+        kind: "points",
+        actorUuid: actor.uuid,
+        actorName: "Mark",
+        img: "",
+        abilities: [
+          {
+            id: actor.items.getName("Athletics")!.id,
+            name: "Athletics",
+            before: 0,
+            after: 99,
+          },
+        ],
+      },
+    } as never);
+  }, victimId);
+  const card = lastChatMessage(page);
+  await expect(card.getByTestId("refreshed-pools")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Undo" })).toHaveCount(0);
+});
+
+test("regaining points on an ability with few of them", async ({ page }) => {
+  const actorId = await createTiredPC(page, "Shy");
+  await updateAbility(page, actorId, "Firearms", { rating: 12, pool: 2 });
+  const sheet = await openAbilitySheet(page, actorId, "Firearms");
+  await sheet.getByRole("button", { name: "Some…" }).click();
+  const regain = sheet.getByTestId("regain-points");
+  await regain.getByRole("combobox").selectOption("9");
+  await regain.getByRole("button", { name: "Regain" }).click();
+  await expect.poll(() => poolOf(page, actorId, "Firearms")).toBe(11);
+  await expect(lastChatMessage(page)).toContainText("Points regained");
+});

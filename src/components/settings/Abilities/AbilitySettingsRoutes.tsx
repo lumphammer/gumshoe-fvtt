@@ -19,8 +19,10 @@ import {
   networkContacts,
   npcAbilityPacks,
   pcAbilityPacks,
+  safeHavens,
   zeroRatedAbilities,
 } from "./directions";
+import { SafeHavenSettings } from "./SafeHavenSettings";
 import { ZeroRatedSettings } from "./ZeroRatedSettings";
 
 /**
@@ -86,6 +88,9 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={zeroRatedAbilities} margin="0em">
         <ZeroRatedSettings />
+      </SlideInNestedPanelRoute>
+      <SlideInNestedPanelRoute direction={safeHavens} margin="0em">
+        <SafeHavenSettings setters={setters} />
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={networkContacts} margin="0em">
         <NetworkContactsSettings setters={setters} />
