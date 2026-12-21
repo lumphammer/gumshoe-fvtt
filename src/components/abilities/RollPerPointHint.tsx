@@ -11,12 +11,16 @@ type RollPerPointHintProps = {
  */
 export const RollPerPointHint = ({ rollPerPoint }: RollPerPointHintProps) =>
   rollPerPoint === 1 ? null : (
-    <div
+    <span
       data-testid="roll-per-point"
-      className={css({ fontSize: "0.85em", fontWeight: "normal" })}
+      className={css({
+        display: "block",
+        fontSize: "0.85em",
+        fontWeight: "normal",
+      })}
     >
       <Translate values={{ N: String(rollPerPoint) }}>PlusNPerPoint</Translate>
-    </div>
+    </span>
   );
 
 RollPerPointHint.displayName = "RollPerPointHint";

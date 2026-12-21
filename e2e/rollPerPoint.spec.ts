@@ -49,6 +49,25 @@ test("each point adds 2 to a test, but only costs 1", async ({ page }) => {
   await expect(card.getByTestId("test-spend")).toHaveCount(0);
 });
 
+test("points from another pool still add 1 each", async ({ page }) => {
+  const actorId = await createActor(page, { name: "Medium", type: "pc" });
+  await updateAbility(page, actorId, "Scuffling", { rating: 8, pool: 8 });
+  await updateAbility(page, actorId, "Athletics", {
+    rating: 8,
+    pool: 8,
+    rollPerPoint: 2,
+    poweredBy: "Scuffling",
+  });
+  const sheet = await openAbilitySheet(page, actorId, "Athletics");
+  await forceDice(page, 1);
+  await sheet.getByRole("radiogroup").nth(0).getByText("2").click();
+  await sheet.getByRole("radiogroup").nth(1).getByText("1").click();
+  await sheet.getByRole("button", { name: "Test", exact: true }).click();
+  // 1, 2 points at +2 each, and 1 from Scuffling
+  await expect(lastChatMessage(page).locator(".dice-total")).toHaveText("6");
+  expect(await getPool(page, actorId)).toBe(6);
+});
+
 test("the GM sees it when asked for a Difficulty, and withdrawing gives back what was spent", async ({
   page,
   joinAs,
