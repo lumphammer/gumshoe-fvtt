@@ -1,6 +1,13 @@
 import type { JSONValue } from "fvtt-types/utils";
 
-export function parseFoundryDragData(text: string): JSONValue | null {
+type FoundryDragData = {
+  type: string;
+  /** not checked: legacy payloads don't have one */
+  uuid?: JSONValue;
+  [key: string]: JSONValue;
+};
+
+export function parseFoundryDragData(text: string): FoundryDragData | null {
   try {
     const data: unknown = JSON.parse(text);
     if (
@@ -13,7 +20,7 @@ export function parseFoundryDragData(text: string): JSONValue | null {
     ) {
       return null;
     }
-    return data as JSONValue;
+    return data as FoundryDragData;
   } catch {
     return null;
   }
