@@ -4,7 +4,7 @@ import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { canUser } from "../../module/permissions";
-import { undoRefresh } from "../../module/refreshes/refreshes";
+import { canUndoRefresh, undoRefresh } from "../../module/refreshes/refreshes";
 import type { RefreshMessage } from "../../module/refreshes/RefreshMessageModel";
 import { css, cx } from "../../styled-system/css";
 import { nativeStatus } from "../native/nativeStatus";
@@ -17,24 +17,19 @@ type RefreshCardProps = {
   refresh: RefreshMessage["system"];
   /** null if they're gone */
   actor: Actor.Implementation | null;
-  canUndo: boolean;
 };
 
 /**
  * Someone getting some points back, a few at a time or in a safe haven: see
  * `module/refreshes`
  */
-export const RefreshCard = ({
-  msg,
-  refresh,
-  actor,
-  canUndo,
-}: RefreshCardProps) => {
+export const RefreshCard = ({ msg, refresh, actor }: RefreshCardProps) => {
   // how many points they have is theirs (and the GM's) to know
-  const canSeePools = useActorSnapshot(
-    actor,
-    (snapshot) => snapshot !== null && canUser(actor, "OBSERVER"),
-  );
+  const { canSeePools, canUndo } = useActorSnapshot(actor, (snapshot) => ({
+    canSeePools: snapshot !== null && canUser(actor, "OBSERVER"),
+    // (who owns them can change, so it's worked out here)
+    canUndo: snapshot !== null && canUndoRefresh(msg),
+  }));
   const [busy, setBusy] = useState(false);
   const { status, kind, actorName, img, reason, abilities } = refresh;
 

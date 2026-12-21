@@ -3,7 +3,9 @@ import type { Locator, Page } from "@playwright/test";
 import { openAbilitySheet, setUpPlayerTest } from "./abilityTests.ts";
 import {
   createActor,
+  createSceneWithTokens,
   expect,
+  giveOwnership,
   lastChatMessage,
   openSheet,
   setSettings,
@@ -135,36 +137,86 @@ test("someone can regain a few points, up to their rating", async ({
   await expect.poll(() => poolOf(page, actorId, "Athletics")).toBe(3);
 });
 
-test("a card about someone else's character can't be undone", async ({
-  page,
-  joinAs,
-}) => {
-  const victimId = await createTiredPC(page, "Mark");
-  const { player } = await setUpPlayerTest(page, joinAs, "Forger");
-  await player.evaluate(async (victimId) => {
-    const actor = game.actors.get(victimId)!;
-    await ChatMessage.create({
-      type: "refresh",
-      content: '<div class="investigator-ability-test"></div>',
-      system: {
-        kind: "points",
-        actorUuid: actor.uuid,
-        actorName: "Mark",
-        img: "",
-        abilities: [
-          {
-            id: actor.items.getName("Athletics")!.id,
-            name: "Athletics",
-            before: 0,
-            after: 99,
-          },
-        ],
-      },
-    } as never);
-  }, victimId);
-  const card = lastChatMessage(page);
-  await expect(card.getByTestId("refreshed-pools")).toBeVisible();
-  await expect(card.getByRole("button", { name: "Undo" })).toHaveCount(0);
+test.describe("with the canvas", () => {
+  // (Foundry also needs one for a logged-in player's ownership to change)
+  test.use({ canvas: true });
+
+  test("a card about someone else's character doesn't count, and can't be undone", async ({
+    page,
+    joinAs,
+  }) => {
+    const victimId = await createTiredPC(page, "Mark");
+    const { player } = await setUpPlayerTest(page, joinAs, "Forger");
+    await setSettings(page, { havenRefreshCount: 3 });
+    await player.evaluate(async (victimId) => {
+      const actor = game.actors.get(victimId)!;
+      await ChatMessage.create({
+        type: "refresh",
+        content: '<div class="investigator-ability-test"></div>',
+        system: {
+          kind: "haven",
+          actorUuid: actor.uuid,
+          actorName: "Mark",
+          img: "",
+          abilities: [
+            {
+              id: actor.items.getName("Athletics")!.id,
+              name: "Athletics",
+              before: 0,
+              after: 99,
+            },
+          ],
+        },
+      } as never);
+    }, victimId);
+    const card = lastChatMessage(page);
+    await expect(card.getByTestId("refreshed-pools")).toBeVisible();
+    const undo = card.getByRole("button", { name: "Undo" });
+    await expect(undo).toHaveCount(0);
+    const sheet = await openSheet(page, `Actor.${victimId}`);
+    await sheet.getByRole("button", { name: "Safe Haven" }).click();
+    const panel = sheet.getByTestId("safe-haven-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Last used")).toHaveCount(0);
+
+    // it follows who owns them
+    const playerId = await player.evaluate(() => game.user.id);
+    await giveOwnership(page, victimId, playerId);
+    await expect(undo).toBeVisible();
+    await expect(panel.getByText("Last used")).toBeVisible();
+    await giveOwnership(page, victimId, playerId, "NONE");
+    await expect(undo).toHaveCount(0);
+    await expect(panel.getByText("Last used")).toHaveCount(0);
+  });
+
+  test("undoing doesn't touch the base actor of a token that's since been linked", async ({
+    page,
+  }) => {
+    const actorId = await createActor(page, { name: "Guard", type: "npc" });
+    await updateAbility(page, actorId, "Health", { rating: 6, pool: 1 });
+    const [tokenId] = await createSceneWithTokens(page, [actorId]);
+    const uuid = await page.evaluate(
+      (tokenId) =>
+        canvas!.scene!.tokens.get(tokenId)!.actor!.items.getName("Health")!
+          .uuid,
+      tokenId,
+    );
+    const sheet = await openSheet(page, uuid);
+    await sheet.getByRole("button", { name: "Some…" }).click();
+    await sheet.getByRole("button", { name: "Regain" }).click();
+    const undo = lastChatMessage(page).getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible();
+    expect(await poolOf(page, actorId, "Health")).toBe(1);
+
+    await updateAbility(page, actorId, "Health", { pool: 5 });
+    await page.evaluate(async (tokenId) => {
+      await canvas!.scene!.tokens.get(tokenId)!.update({ actorLink: true });
+    }, tokenId);
+    // the card may not have noticed
+    if (await undo.isVisible()) await undo.click();
+    await page.waitForTimeout(250);
+    expect(await poolOf(page, actorId, "Health")).toBe(5);
+  });
 });
 
 test("regaining points on an ability with few of them", async ({ page }) => {

@@ -54,3 +54,29 @@ export function isRefreshMessage(
 ): message is RefreshMessage {
   return message.type === "refresh";
 }
+
+/**
+ * The actor a card's about, if they're still around. An unlinked token's uuid
+ * leads to the base actor once the token's linked, and that isn't them.
+ */
+export function getRefreshedActor(
+  message: RefreshMessage,
+): Actor.Implementation | null {
+  const { actorUuid } = message.system;
+  const actor = fromUuidSync(actorUuid);
+  return actor instanceof Actor && actor.uuid === actorUuid
+    ? (actor as unknown as Actor.Implementation)
+    : null;
+}
+
+/**
+ * Whether whoever posted a card owns the character it's about: a player could
+ * write one about anyone
+ */
+export function isRefreshGenuine(message: RefreshMessage): boolean {
+  return (
+    message.author !== null &&
+    (getRefreshedActor(message)?.testUserPermission(message.author, "OWNER") ??
+      false)
+  );
+}

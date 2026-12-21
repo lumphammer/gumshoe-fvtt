@@ -5,12 +5,12 @@ import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent
 import { changeTogether, poolUpdate } from "../../functions/changeTogether";
 import { assertGame } from "../../functions/isGame";
 import { settings } from "../../settings/settings";
-import { InvestigatorActor } from "../actors/InvestigatorActor";
 import type { PCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
 import { isAbilityItem } from "../items/exports";
 import { canUser } from "../permissions";
 import type { RefreshMessage } from "./RefreshMessageModel";
+import { getRefreshedActor, isRefreshGenuine } from "./RefreshMessageModel";
 import type { RefreshKind, RefreshOption } from "./rules";
 import { getPoolWithoutRefresh, getPoolWithPoints } from "./rules";
 
@@ -103,29 +103,14 @@ export async function regainPoints(
   );
 }
 
-/** The actor a card's about, if they're still around */
-export function getRefreshedActor(
-  message: RefreshMessage,
-): Actor.Implementation | null {
-  const actor = fromUuidSync(message.system.actorUuid);
-  return actor instanceof InvestigatorActor ? actor : null;
-}
-
-/**
- * Whether this user can take a refresh back. Whoever posted the card has to
- * own the character too, or a player could write one about someone else's,
- * for the GM to undo.
- */
+/** Whether this user can take a refresh back */
 export function canUndoRefresh(message: RefreshMessage): boolean {
   assertGame(game);
-  const actor = getRefreshedActor(message);
   return (
     message.system.status === "done" &&
-    actor !== null &&
-    canUser(actor, "OWNER") &&
+    canUser(getRefreshedActor(message), "OWNER") &&
     message.canUserModify(game.user, "update") &&
-    message.author !== null &&
-    actor.testUserPermission(message.author, "OWNER")
+    isRefreshGenuine(message)
   );
 }
 

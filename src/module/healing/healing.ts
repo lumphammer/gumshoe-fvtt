@@ -174,13 +174,22 @@ export function canUndoHealing(message: HealingMessage): boolean {
   return message.system.status === "done" && (message.author?.isGM ?? false);
 }
 
+/**
+ * An item by its uuid. An unlinked token's item leads to the base actor's
+ * once the token's linked, and that isn't the same one.
+ */
+function getSameItem(uuid: string) {
+  const item = fromUuidSync(uuid);
+  return item?.uuid === uuid ? item : null;
+}
+
 /** Put the points back where they came from */
 async function undoNow(message: HealingMessage): Promise<void> {
   if (!canUndoHealing(message)) return;
   const { abilityUuid, poolUuid, spend, restored, patientName } =
     message.system;
-  const ability = fromUuidSync(abilityUuid);
-  const pool = restored === null ? null : fromUuidSync(poolUuid);
+  const ability = getSameItem(abilityUuid);
+  const pool = restored === null ? null : getSameItem(poolUuid);
   if (
     !isGeneralAbilityItem(ability) ||
     (pool !== null && !isGeneralAbilityItem(pool)) ||

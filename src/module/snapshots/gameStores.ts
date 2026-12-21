@@ -3,7 +3,10 @@
 
 import * as constants from "../../constants";
 import { runtimeConfig } from "../../runtime";
-import { isRefreshMessage } from "../refreshes/RefreshMessageModel";
+import {
+  isRefreshGenuine,
+  isRefreshMessage,
+} from "../refreshes/RefreshMessageModel";
 import { createHookCounter, createHookStore, onHook, once } from "./hookStores";
 
 /** What's shown of an Item compendium */
@@ -88,7 +91,7 @@ export const getHavenTimesStore = once(() =>
     for (const message of (game as foundry.Game).messages ?? []) {
       if (!isRefreshMessage(message)) continue;
       const { kind, status, actorUuid } = message.system;
-      if (kind === "haven" && status === "done") {
+      if (kind === "haven" && status === "done" && isRefreshGenuine(message)) {
         times[actorUuid] = Math.max(
           times[actorUuid] ?? 0,
           message.timestamp ?? 0,
@@ -100,6 +103,8 @@ export const getHavenTimesStore = once(() =>
     onHook("createChatMessage", isRefreshMessage),
     onHook("updateChatMessage", isRefreshMessage),
     onHook("deleteChatMessage", isRefreshMessage),
+    // whoever wrote them may have come to own the character, or stopped
+    onHook("updateActor", (_actor, changes) => "ownership" in changes),
   ]),
 );
 

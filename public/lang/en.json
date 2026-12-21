@@ -184,7 +184,7 @@
   "investigator.Undone": "Undone",
   "investigator.NoGMToHeal": "A GM needs to be logged in to change {PatientName}'s points, as you don't own them.",
   "investigator.HealingFailed": "Something went wrong with the healing. See the console for details.",
-  "investigator.HealingCantUndo": "Can't undo healing {PatientName}: one of the abilities has gone.",
+  "investigator.HealingCantUndo": "Can't undo healing {PatientName}: one of the abilities has gone, or their token's been linked.",
   "investigator.HealingRestored": "{PatientName} gets back {N} {PoolName}",
   "investigator.HealingStabilised": "{PatientName} is stable, but needs a hospital to recover",
   "investigator.HealingLucid": "{PatientName} is lucid for now",

@@ -51,10 +51,9 @@ import {
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
 import {
-  canUndoRefresh,
   getRefreshedActor,
-} from "../module/refreshes/refreshes";
-import { isRefreshMessage } from "../module/refreshes/RefreshMessageModel";
+  isRefreshMessage,
+} from "../module/refreshes/RefreshMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -152,7 +151,6 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               refresh={chatMessage.system}
               actor={getRefreshedActor(chatMessage)}
-              canUndo={canUndoRefresh(chatMessage)}
             />
           </StrictMode>,
         );
