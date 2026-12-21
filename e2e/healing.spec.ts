@@ -101,13 +101,32 @@ test("someone Seriously Wounded can only be stabilised", async ({ page }) => {
   const sheet = await openAbilitySheet(page, nurseId, "First Aid");
   await patientPicker(sheet).selectOption(`Actor.${victimId}`);
   await pickSpend(sheet, "2");
-  await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
-  await expect(
-    page.locator("#notifications", { hasText: "Victim is Seriously Wounded" }),
-  ).toBeVisible();
-  expect(await getPoolOf(page, `Actor.${nurseId}`, "First Aid")).toBe(6);
+  const restore = sheet.getByRole("button", { name: "Restore 4 Health" });
+  const stabilise = sheet.getByRole("button", { name: "Stabilise (2)" });
+  const advice = sheet.getByTestId("healing-advice");
+  await expect(advice).toContainText("Victim is Seriously Wounded");
+  await expect(stabilise).toBeVisible();
+  await expect(restore).toHaveCount(0);
 
-  await sheet.getByRole("button", { name: "Stabilise (2)" }).click();
+  // it follows their Health
+  await updateAbility(page, victimId, "Health", { pool: -3 });
+  await expect(restore).toBeEnabled();
+  await expect(stabilise).toHaveCount(0);
+  await expect(advice).toHaveCount(0);
+  await updateAbility(page, victimId, "Health", { pool: 5 });
+  await expect(advice).toHaveText("Victim has only lost 3 Health.");
+  await pickSpend(sheet, "4");
+  await expect(advice).toHaveText(
+    "Victim has only lost 3 Health, so this will only cost 2.",
+  );
+  await updateAbility(page, victimId, "Health", { pool: 8 });
+  await expect(advice).toHaveText("Victim's Health is already full.");
+  await expect(
+    sheet.getByRole("button", { name: "Restore 8 Health" }),
+  ).toBeDisabled();
+  await updateAbility(page, victimId, "Health", { pool: -8 });
+
+  await stabilise.click();
   await expect(lastChatMessage(page).getByTestId("healing-outcome")).toHaveText(
     "Victim is stable, but needs a hospital to recover",
   );
@@ -144,13 +163,18 @@ test("a player can heal someone else's character, through the GM", async ({
   page,
   joinAs,
 }) => {
-  const patientId = await createCharacter(page, "Stranger", -3);
+  const patientId = await createCharacter(page, "Stranger", 7);
   const { actorId, player } = await setUpPlayerTest(page, joinAs, "Samaritan");
   await updateAbility(page, actorId, "First Aid", { rating: 6, pool: 6 });
   const sheet = await openAbilitySheet(player, actorId, "First Aid");
   await patientPicker(sheet).selectOption(`Actor.${patientId}`);
   await pickSpend(sheet, "2");
-  await sheet.getByRole("button", { name: "Restore 4 Health" }).click();
+  const restore = sheet.getByRole("button", { name: "Restore 4 Health" });
+  // they can't see how much Health they've lost, so aren't told it's too many
+  await expect(restore).toBeEnabled();
+  await expect(sheet.getByTestId("healing-advice")).toHaveCount(0);
+  await updateAbility(page, patientId, "Health", { pool: -3 });
+  await restore.click();
   // but how much Health they have is theirs to know, and the GM's
   const theirs = lastChatMessage(player);
   await expect(theirs.getByTestId("healing-outcome")).toHaveText(

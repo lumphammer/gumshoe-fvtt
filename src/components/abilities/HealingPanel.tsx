@@ -2,17 +2,31 @@ import { useState } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
-import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import {
+  useActorAndSettings,
+  useActorSnapshot,
+} from "../../hooks/useActorSnapshot";
+import { useActorByUuid } from "../../hooks/useActorByUuid";
 import { useSnapshotSelector } from "../../hooks/useSnapshot";
 import { useUserTargets } from "../../hooks/useUserTargets";
 import { findHealthAbilityIn } from "../../module/actors/pcDerived";
 import { getCrisisTeammateCandidatesIn } from "../../module/bonds/crisis";
-import { healPatient } from "../../module/healing/healing";
+import {
+  describeHealingProblem,
+  healPatient,
+} from "../../module/healing/healing";
+import { getPatientIn } from "../../module/healing/patient";
 import type { HealingConfig, HealingKind } from "../../module/healing/rules";
-import { getHealingRate, getPatientOptions } from "../../module/healing/rules";
+import {
+  getHealingOffer,
+  getHealingRate,
+  getPatientOptions,
+} from "../../module/healing/rules";
 import type { GeneralAbilityItem } from "../../module/items/generalAbility";
 import { getWorldActorsStore } from "../../module/snapshots/documentStores";
+import { canUser } from "../../module/permissions";
 import { css } from "../../styled-system/css";
+import { Callout } from "../Callout";
 import { Button } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
@@ -24,6 +38,7 @@ type HealingPanelProps = {
   item: GeneralAbilityItem;
   /** the actor it's on */
   actor: Actor.Implementation;
+  abilityName: string;
   config: HealingConfig;
   pool: number;
   /** points picked, in the spend above */
@@ -34,11 +49,12 @@ type HealingPanelProps = {
 /**
  * Spending an ability's points to restore someone's pool, like First Aid (see
  * `module/healing`): part of the box for testing it. Whoever's targeted is
- * picked to start with.
+ * picked to start with. The buttons go by what the patient needs.
  */
 export const HealingPanel = ({
   item,
   actor,
+  abilityName,
   config,
   pool,
   spend,
@@ -71,7 +87,27 @@ export const HealingPanel = ({
     options.find(({ uuid }) =>
       targets.some((target) => target.actorUuid === uuid),
     );
-  const rate = getHealingRate(config, patient?.uuid === actorUuid);
+  const isSelf = patient?.uuid === actorUuid;
+  const rate = getHealingRate(config, isSelf);
+  const patientActor = useActorByUuid(patient?.uuid ?? null);
+  // null until someone's picked
+  const offer = useActorAndSettings(patientActor, (snapshot, s) =>
+    snapshot === null
+      ? null
+      : getHealingOffer({
+          config,
+          spend,
+          isSelf,
+          patient: getPatientIn(snapshot, config.pool, s.npcsDieBelowZero),
+          // the card hides it from the same people
+          canSeePool: canUser(patientActor, "OBSERVER"),
+        }),
+  );
+  // someone has to be picked to know whether they need stabilising
+  const kinds =
+    offer?.kinds ??
+    (config.steadyCost > 0 && !healer.isHealth ? ["steady", "heal"] : ["heal"]);
+  const names = { PatientName: patient?.name ?? "", PoolName: config.pool };
 
   const heal = (kind: HealingKind) => {
     if (patient === undefined) return;
@@ -107,7 +143,7 @@ export const HealingPanel = ({
       </GridField>
       <GridFieldStacked>
         <div className={css({ display: "flex", flexDirection: "row" })}>
-          {config.steadyCost > 0 && (
+          {kinds.includes("steady") && (
             <Button
               className={css({ flex: "[1]" })}
               disabled={
@@ -120,19 +156,53 @@ export const HealingPanel = ({
               </Translate>
             </Button>
           )}
-          <Button
-            className={css({ flex: "[1]" })}
-            disabled={busy || patient === undefined || spend === 0 || rate <= 0}
-            onClick={() => heal("heal")}
-          >
-            <Translate
-              values={{ N: String(spend * rate), PoolName: config.pool }}
+          {kinds.includes("heal") && (
+            <Button
+              className={css({ flex: "[1]" })}
+              disabled={
+                busy ||
+                offer === null ||
+                offer.problem !== null ||
+                spend === 0 ||
+                rate <= 0
+              }
+              onClick={() => heal("heal")}
             >
-              RestoreNPoolName
-            </Translate>
-          </Button>
+              <Translate
+                values={{ N: String(spend * rate), PoolName: config.pool }}
+              >
+                RestoreNPoolName
+              </Translate>
+            </Button>
+          )}
         </div>
       </GridFieldStacked>
+      {offer !== null && (offer.problem !== null || offer.excess !== null) && (
+        <GridFieldStacked>
+          <div data-testid="healing-advice">
+            <Callout tone="warning">
+              {offer.problem !== null ? (
+                describeHealingProblem(offer.problem, {
+                  ...names,
+                  AbilityName: abilityName,
+                })
+              ) : offer.excess !== null ? (
+                <Translate
+                  values={{
+                    ...names,
+                    N: String(offer.excess.missing),
+                    Spend: String(offer.excess.spend),
+                  }}
+                >
+                  {offer.excess.spend < spend
+                    ? "HealingExcessSpend"
+                    : "HealingExcess"}
+                </Translate>
+              ) : null}
+            </Callout>
+          </div>
+        </GridFieldStacked>
+      )}
     </>
   );
 };

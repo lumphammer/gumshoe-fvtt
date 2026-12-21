@@ -3,10 +3,10 @@ import { useState } from "react";
 
 import { openSheet } from "../../functions/openSheet";
 import { getTranslated } from "../../functions/getTranslated";
+import { useActorByUuid } from "../../hooks/useActorByUuid";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useSnapshotSelector } from "../../hooks/useSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
-import { InvestigatorActor } from "../../module/actors/InvestigatorActor";
 import type { ActiveCharacterActor } from "../../module/actors/types";
 import { isActiveCharacterActor } from "../../module/actors/types";
 import type { BondItem } from "../../module/items/bond";
@@ -34,16 +34,13 @@ function canLinkTo(
  * renames.
  */
 const useActorName = (uuid: string | null): string | null => {
-  "use no memo";
   const worldName = useSnapshotSelector(getWorldActorsStore(), (actors) =>
     uuid === null
       ? null
       : (actors.find((actor) => actor.uuid === uuid)?.name ?? null),
   );
-  // (looked up on every render: this hook isn't compiled)
-  const other = uuid !== null && worldName === null ? fromUuidSync(uuid) : null;
   const otherName = useActorSnapshot(
-    other instanceof InvestigatorActor ? other : null,
+    useActorByUuid(worldName === null ? uuid : null),
     (actor): string | null => actor?.name ?? null,
   );
   return uuid === null ? null : (worldName ?? otherName);

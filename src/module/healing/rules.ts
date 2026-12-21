@@ -148,6 +148,66 @@ export function resolveHealing({
   return { problem: null, spend: Math.ceil(restored / rate), restored };
 }
 
+/** What to offer to do for a patient, before anything's spent */
+export type HealingOffer = {
+  kinds: readonly HealingKind[];
+  /** why they can't be healed, or not in the usual way */
+  problem: HealingProblem | null;
+  /** when more's picked than they've lost: what they've lost, and its cost */
+  excess: { missing: number; spend: number } | null;
+};
+
+/**
+ * Stabilising is only for someone Seriously Wounded, and it's all that can be
+ * done for them. Snapping someone back to lucidity doesn't depend on how many
+ * points they have, so that's offered along with restoring them.
+ */
+export function getHealingOffer({
+  config,
+  spend,
+  isSelf,
+  patient,
+  canSeePool,
+}: {
+  config: HealingConfig;
+  spend: number;
+  isSelf: boolean;
+  /** null if they don't have the pool */
+  patient: Patient | null;
+  /** whether the healer's player can know how many points they have */
+  canSeePool: boolean;
+}): HealingOffer {
+  if (patient === null) {
+    return { kinds: ["heal"], problem: "noPool", excess: null };
+  }
+  const { pool, rating, woundState } = patient;
+  const canSteady = config.steadyCost > 0;
+  if (woundState === "dead") {
+    return { kinds: ["heal"], problem: "dead", excess: null };
+  }
+  if (woundState === "seriouslyWounded") {
+    return {
+      kinds: canSteady ? ["steady"] : ["heal"],
+      problem: "seriouslyWounded",
+      excess: null,
+    };
+  }
+  const kinds: HealingKind[] =
+    woundState === null && canSteady ? ["steady", "heal"] : ["heal"];
+  if (!canSeePool) return { kinds, problem: null, excess: null };
+  const missing = rating - pool;
+  if (missing <= 0) return { kinds, problem: "full", excess: null };
+  const rate = getHealingRate(config, isSelf);
+  return {
+    kinds,
+    problem: null,
+    excess:
+      rate > 0 && spend * rate > missing
+        ? { missing, spend: Math.ceil(missing / rate) }
+        : null,
+  };
+}
+
 /** Someone who could be healed, to pick from */
 export type PatientOption = {
   /** their actor's uuid, which may be an unlinked token's */

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { HealingConfig, Patient } from "./rules";
 import {
   canHeal,
+  getHealingOffer,
   getPatientOptions,
   isHealingRequest,
   resolveHealing,
@@ -112,6 +113,79 @@ describe("resolveHealing", () => {
       spend: 2,
       restored: 0,
     });
+  });
+});
+
+describe("getHealingOffer", () => {
+  const offer = (options: Partial<Parameters<typeof getHealingOffer>[0]>) =>
+    getHealingOffer({
+      config: firstAid,
+      spend: 2,
+      isSelf: false,
+      patient: hurt,
+      canSeePool: true,
+      ...options,
+    });
+  const heal = { kinds: ["heal"], problem: null, excess: null };
+
+  it("only offers to stabilise someone Seriously Wounded", () => {
+    expect(offer({})).toEqual(heal);
+    expect(offer({ patient: wounded })).toEqual({
+      ...heal,
+      kinds: ["steady"],
+      problem: "seriouslyWounded",
+    });
+  });
+
+  it("has nothing for them if it can't stabilise", () => {
+    expect(
+      offer({ patient: wounded, config: { ...firstAid, steadyCost: 0 } }),
+    ).toEqual({ ...heal, problem: "seriouslyWounded" });
+  });
+
+  it("offers lucidity whatever their Stability", () => {
+    const kinds = ["steady", "heal"];
+    expect(offer({ config: triage, patient: shaken })).toEqual({
+      ...heal,
+      kinds,
+    });
+    expect(offer({ config: triage, patient: { ...shaken, pool: 7 } })).toEqual({
+      ...heal,
+      kinds,
+      problem: "full",
+    });
+  });
+
+  // they've lost 3, and each point restores 2
+  it.each([2, 4])("warns that %s points is more than they need", (spend) => {
+    expect(offer({ spend, patient: { ...hurt, pool: 5 } })).toEqual({
+      ...heal,
+      excess: { missing: 3, spend: 2 },
+    });
+  });
+
+  it("doesn't warn when it's no more than they need", () => {
+    expect(offer({ spend: 1, patient: { ...hurt, pool: 5 } })).toEqual(heal);
+    expect(offer({ spend: 0, patient: { ...hurt, pool: 5 } })).toEqual(heal);
+    // 1 a point on yourself
+    expect(
+      offer({ spend: 3, isSelf: true, patient: { ...hurt, pool: 5 } }),
+    ).toEqual(heal);
+  });
+
+  it("doesn't give away a pool the player can't see", () => {
+    for (const pool of [5, 8]) {
+      expect(
+        offer({ spend: 6, patient: { ...hurt, pool }, canSeePool: false }),
+      ).toEqual(heal);
+    }
+  });
+
+  it.each([
+    ["dead", { ...hurt, woundState: "dead" as const }],
+    ["noPool", null],
+  ])("says when they can't be healed: %s", (problem, patient) => {
+    expect(offer({ patient })).toEqual({ ...heal, problem });
   });
 });
 

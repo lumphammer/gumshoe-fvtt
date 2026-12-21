@@ -490,6 +490,7 @@ export const AbilityTest = memo(function AbilityTest({
           <HealingPanel
             item={item}
             actor={actor}
+            abilityName={ability.name}
             config={ability.system.healing}
             pool={ability.system.pool}
             spend={spend}

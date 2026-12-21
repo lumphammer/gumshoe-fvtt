@@ -9,9 +9,7 @@ import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { requestHealing } from "../../functions/utilities";
 import { settings } from "../../settings/settings";
-import { getBelowZeroRuleIn, getDiesBelowZero } from "../attacks/belowZero";
 import { findHealthAbility } from "../attacks/health";
-import { getWoundState } from "../attacks/rules";
 import { findGeneralAbility } from "../items/findGeneralAbility";
 import type { GeneralAbilityItem } from "../items/generalAbility";
 import { isGeneralAbilityItem } from "../items/generalAbility";
@@ -23,6 +21,7 @@ import type {
   HealingRequest,
   HealingResult,
 } from "./rules";
+import { getPatientIn } from "./patient";
 import { canHeal, resolveHealing } from "./rules";
 
 const problemText: Record<HealingProblem, string> = {
@@ -64,7 +63,6 @@ function resolveNow(
   spend: number,
 ): HealingResult {
   const config = ability.system.healing;
-  const pool = findPool(patient, config.pool);
   return resolveHealing({
     config,
     kind,
@@ -72,21 +70,17 @@ function resolveNow(
     healerPool: ability.system.pool,
     isSelf: patient !== null && patient.uuid === ability.actor?.uuid,
     patient:
-      patient === null || pool === undefined
+      patient === null
         ? null
-        : {
-            pool: pool.system.pool,
-            rating: pool.system.rating,
-            woundState: isHealthOf(patient, pool)
-              ? getWoundState(
-                  pool.system.pool,
-                  getDiesBelowZero(
-                    getBelowZeroRuleIn(patient),
-                    settings.npcsDieBelowZero.get(),
-                  ),
-                )
-              : null,
-          },
+        : getPatientIn(
+            {
+              type: patient.type,
+              system: patient.system,
+              items: patient.items.contents,
+            },
+            config.pool,
+            settings.npcsDieBelowZero.get(),
+          ),
   });
 }
 

@@ -56,6 +56,11 @@ Cthulhu 2e), or Psychotherapy and Stability. The rates are on the ability, so a
 character can have better ones. Whoever's Seriously Wounded can be stabilised,
 but not healed.
 
+The buttons go by what the patient needs: Stabilise if they're Seriously
+Wounded, otherwise Restore. Calming someone doesn't depend on their Stability,
+so that's always there. It warns if more's picked than they've lost, but only to
+players who can see the patient's points (OBSERVER), as on the card.
+
 Players can't change each other's characters, so the active GM's client is asked
 over the socket. It checks the request, then moves the points and posts the
 `healing` card in one batch, so it all happens or none of it does. The GM can
