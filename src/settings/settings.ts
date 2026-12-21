@@ -198,6 +198,21 @@ export const settings = {
     name: "Abilities which can't be refreshed in a safe haven",
     default: defaultSettings.havenExcludedAbilities,
   }),
+  useSurprise: createSettingBoolean({
+    key: "useSurprise",
+    name: "Use the Surprised status?",
+    default: defaultSettings.useSurprise,
+  }),
+  surpriseLowersHitThreshold: createSettingBoolean({
+    key: "surpriseLowersHitThreshold",
+    name: "Are surprised targets easier to hit?",
+    default: defaultSettings.surpriseLowersHitThreshold,
+  }),
+  useDarkness: createSettingBoolean({
+    key: "useDarkness",
+    name: "Does darkness affect Hit Thresholds?",
+    default: defaultSettings.useDarkness,
+  }),
   useMastery: createSettingBoolean({
     key: "useMastery",
     name: "Can PCs buy an extra die with a rating of 8+ (Mastery)?",

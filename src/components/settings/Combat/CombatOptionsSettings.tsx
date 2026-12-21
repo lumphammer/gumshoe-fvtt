@@ -55,6 +55,9 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           onChange={setters.useExtendedRange}
         />
       </SettingsGridField>
+      <SettingsGridField label="Use the Surprised status?">
+        <Toggle checked={settings.useSurprise} onChange={setters.useSurprise} />
+      </SettingsGridField>
       <SettingsGridField label="Use damage application?">
         <Toggle
           checked={settings.useDamageApplication}
@@ -63,6 +66,20 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
       </SettingsGridField>
       {settings.useDamageApplication && (
         <>
+          {settings.useSurprise && (
+            <SettingsGridField label="Are surprised targets easier to hit?">
+              <Toggle
+                checked={settings.surpriseLowersHitThreshold}
+                onChange={setters.surpriseLowersHitThreshold}
+              />
+            </SettingsGridField>
+          )}
+          <SettingsGridField label="Does darkness affect Hit Thresholds?">
+            <Toggle
+              checked={settings.useDarkness}
+              onChange={setters.useDarkness}
+            />
+          </SettingsGridField>
           <SettingsGridField label="Use gunfire on humans?">
             <Toggle
               checked={settings.useGunfireOnHumans}

@@ -7,6 +7,11 @@
  */
 
 import { exhaustedHitThresholdPenalty } from "../exhaustion/rules";
+import {
+  surprisedDifficultyPenalty,
+  surprisedTargetHitThresholdModifier,
+} from "../surprise/rules";
+import { litUpHitThresholdModifier } from "../darkness/rules";
 
 export const coverValues = ["exposed", "partial", "full"] as const;
 
@@ -159,20 +164,33 @@ export function getEffectiveHitThreshold({
   cover,
   attackerIsHurt,
   attackerIsExhausted,
+  attackerIsSurprised = false,
   zeroRatedModifier = 0,
+  targetIsSurprised = false,
+  targetIsLitUp = false,
+  darknessModifier = 0,
 }: {
   baseHitThreshold: number;
   cover: Cover;
   attackerIsHurt: boolean;
   attackerIsExhausted: boolean;
+  attackerIsSurprised?: boolean;
   zeroRatedModifier?: number;
+  targetIsSurprised?: boolean;
+  targetIsLitUp?: boolean;
+  /** see `getDarknessHitThresholdModifier` */
+  darknessModifier?: number;
 }): number {
   return (
     baseHitThreshold +
     getCoverHitThresholdModifier(cover) +
     (attackerIsHurt ? 1 : 0) +
     (attackerIsExhausted ? exhaustedHitThresholdPenalty : 0) +
-    zeroRatedModifier
+    (attackerIsSurprised ? surprisedDifficultyPenalty : 0) +
+    zeroRatedModifier +
+    (targetIsSurprised ? surprisedTargetHitThresholdModifier : 0) +
+    (targetIsLitUp ? litUpHitThresholdModifier : 0) +
+    darknessModifier
   );
 }
 

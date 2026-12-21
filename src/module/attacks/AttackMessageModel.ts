@@ -7,6 +7,7 @@ import {
   TypedObjectField,
   TypeDataModel,
 } from "../../fvtt-exports";
+import { darknessValues } from "../darkness/rules";
 import { createLethalityFields } from "../schemaFields";
 import { coverValues, defaultBurstSize, fireModeValues } from "./rules";
 
@@ -35,6 +36,25 @@ const attackTargetSchema = {
     required: true,
     choices: coverValues,
     initial: "partial",
+  }),
+  /** how dark it is where they are */
+  darkness: new StringField({
+    nullable: false,
+    required: true,
+    choices: darknessValues,
+    initial: "none",
+  }),
+  /** carrying a light, or caught in the glow of one */
+  litUp: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
+  /** snapshot of whether they were surprised, and so easier to hit */
+  surprised: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
   }),
   /** when null, use the target's armor stat */
   armorOverride: new NumberField({
@@ -77,6 +97,8 @@ export const attackDataSchema = {
     choices: fireModeValues,
     initial: "single",
   }),
+  /** e.g. "close range" (see `WeaponAttackPanel`) */
+  rangeName: new StringField({ nullable: false, required: true }),
   hitTotal: new NumberField({ nullable: false, required: true, initial: 0 }),
   /** the unmodified die (the higher of two), for critical hits */
   hitDie: new NumberField({ nullable: false, required: true, initial: 0 }),
@@ -91,6 +113,15 @@ export const attackDataSchema = {
    * the rule on)
    */
   attackerIsExhausted: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
+  /**
+   * snapshot of whether the attacker was surprised when they attacked (with
+   * the rule on)
+   */
+  attackerIsSurprised: new BooleanField({
     nullable: false,
     required: true,
     initial: false,
@@ -170,7 +201,6 @@ export const attackMessageSchema = {
   /** snapshots, in case the weapon goes away */
   weaponName: new StringField({ nullable: false, required: true }),
   weaponImg: new StringField({ nullable: false, required: true }),
-  rangeName: new StringField({ nullable: false, required: true }),
   /** points spent just to shoot at that range (Extended Range, p. 098) */
   rangeSpend: new NumberField({
     nullable: false,

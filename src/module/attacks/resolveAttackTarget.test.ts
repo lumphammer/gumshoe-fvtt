@@ -10,10 +10,12 @@ import type { AttackData, AttackTargetData } from "./types";
 
 const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   fireMode: "single",
+  rangeName: "point blank",
   hitTotal: 4,
   hitDie: 4,
   attackerIsHurt: false,
   attackerIsExhausted: false,
+  attackerIsSurprised: false,
   zeroRatedHitThresholdModifier: 0,
   oneIsDamagingFailure: false,
   isGunfire: true,
@@ -35,6 +37,9 @@ const makeTarget = (
   name: "Guard",
   img: "",
   cover: "partial",
+  darkness: "none",
+  litUp: false,
+  surprised: false,
   armorOverride: null,
   shotDryBonus: false,
   walked: false,
@@ -58,6 +63,32 @@ const options = {
   useLethality: true,
   npcsDieBelowZero: false,
 };
+
+describe("surprise and darkness", () => {
+  const hitThreshold = (
+    attack: Partial<AttackData>,
+    target: Partial<AttackTargetData>,
+  ) =>
+    resolveAttackTarget(makeAttack(attack), makeTarget(target), human, options)
+      .hitThreshold;
+
+  it("a surprised attacker finds it harder to hit", () => {
+    expect(hitThreshold({ attackerIsSurprised: true }, {})).toBe(5);
+  });
+  it("a surprised target is easier to hit", () => {
+    expect(hitThreshold({}, { surprised: true })).toBe(1);
+  });
+  it("darkness counts for more at a longer range", () => {
+    const dark = { darkness: "dark" as const };
+    expect(hitThreshold({ rangeName: "point blank" }, dark)).toBe(3);
+    expect(hitThreshold({ rangeName: "close range" }, dark)).toBe(4);
+    expect(hitThreshold({ rangeName: "long range" }, dark)).toBe(5);
+  });
+  it("a light gives its bearer away", () => {
+    const lit = { darkness: "dark" as const, litUp: true };
+    expect(hitThreshold({ rangeName: "long range" }, lit)).toBe(4);
+  });
+});
 
 describe("resolveAttackTarget", () => {
   it.each([

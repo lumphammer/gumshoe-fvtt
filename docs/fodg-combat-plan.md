@@ -48,6 +48,43 @@ in a weapon's ability can spend 1 point on an extra die for the hit roll
 of the two. The point doesn't add to the roll, or count towards an autofire
 minimum spend.
 
+### Surprise
+
+With `useSurprise` on (GUMSHOE SRD; PG pp. 84, 92 in Trail of Cthulhu 2e;
+`src/module/surprise/`), the GM gives characters the Surprised status:
+
+- Their General tests are at +2 Difficulty, and so are the Hit Thresholds of
+  whoever they attack.
+- With `surpriseLowersHitThreshold` on, their own Hit Threshold is −2 (only
+  Trail of Cthulhu 2e has this). It's noted on the attack when it's made, so
+  the card doesn't change when the status goes, and can be changed there.
+- With classic initiative they act last. That's worked out when the fight
+  starts (until then they're listed by initiative), when the GM sorts the
+  combatants after that, and at each new round. Surprising someone mid-round doesn't move them until the GM
+  sorts.
+- The status is cleared as the round ends. Outside a fight, the GM clears it.
+
+Finding out who's surprised is left to the GM, as is losing whole rounds to it.
+
+### Darkness
+
+With `useDarkness` on (p. 084; PG p. 97; `src/module/darkness/`), each target on
+an attack's card has a level of darkness, which adds to their Hit Threshold by
+range: 0/0/+1 at night, 0/+1/+2 in the dark, and +1/+2/+3 in pitch black, for
+point blank, close, and anything further.
+
+It starts from the scene, which has its own setting on the Environment tab of
+its config. We don't use Foundry's darkness level, as that's about how the map
+looks (its "night" is as dark as it goes).
+
+"Lit up" is −1, for anyone carrying a light, or in the glow of one. It starts
+on if the scene's dark and their token is giving off light. For FoDG, where someone
+lit up gets nothing from the darkness, set theirs to None as well. An attacker
+with a light treats it as one level lighter, so choose that.
+
+Left to the GM: tests that rely on vision, Alertness and Stealth Modifiers,
+Stability tests in pitch black, and creatures which can see in the dark.
+
 ### Healing by spending points
 
 A General ability can restore another pool (`healing` on the ability, set up in

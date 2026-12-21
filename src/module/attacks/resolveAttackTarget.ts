@@ -1,5 +1,6 @@
 import type { BelowZeroRule } from "./belowZero";
 import { getDiesBelowZero } from "./belowZero";
+import { getDarknessHitThresholdModifier } from "../darkness/rules";
 import type { Lethality } from "./lethality";
 import { applyCoverToLethality } from "./lethality";
 import type { DamageInstance, DamageResult } from "./resolveDamage";
@@ -89,7 +90,14 @@ export function resolveAttackTarget(
     cover: target.cover,
     attackerIsHurt: attack.attackerIsHurt,
     attackerIsExhausted: attack.attackerIsExhausted,
+    attackerIsSurprised: attack.attackerIsSurprised,
     zeroRatedModifier: attack.zeroRatedHitThresholdModifier,
+    targetIsSurprised: target.surprised,
+    targetIsLitUp: target.litUp,
+    darknessModifier: getDarknessHitThresholdModifier(
+      target.darkness,
+      attack.rangeName,
+    ),
   });
   const isHit = isAttackHit({
     hitTotal: attack.hitTotal,

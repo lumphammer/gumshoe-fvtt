@@ -6,6 +6,7 @@
 import { doesTestSucceed } from "../abilityTests/outcome";
 import { exhaustedDifficultyPenalty } from "../exhaustion/rules";
 import { hurtDifficultyPenalty } from "../hurt/rules";
+import { surprisedDifficultyPenalty } from "../surprise/rules";
 import { adaptationThreshold, isAdapted } from "../bonds/adaptation";
 import type { StabilityState, StabilityThresholds } from "./states";
 import {
@@ -37,6 +38,7 @@ export function getTraumaDifficulty({
   state,
   exhausted = false,
   hurt = false,
+  surprised = false,
 }: {
   difficulty: number;
   adaptedDifficulty: number;
@@ -48,12 +50,15 @@ export function getTraumaDifficulty({
   exhausted?: boolean;
   /** Hurt or worse, with the rule on (Trail of Cthulhu 2e, PG p. 90) */
   hurt?: boolean;
+  /** surprised, with the rule on (Trail of Cthulhu 2e, PG p. 84) */
+  surprised?: boolean;
 }): number {
   return (
     (adapted ? adaptedDifficulty : difficulty) +
     (isShakenOrWorse(state) ? shakenDifficultyPenalty : 0) +
     (exhausted ? exhaustedDifficultyPenalty : 0) +
-    (hurt ? hurtDifficultyPenalty : 0)
+    (hurt ? hurtDifficultyPenalty : 0) +
+    (surprised ? surprisedDifficultyPenalty : 0)
   );
 }
 
@@ -230,6 +235,8 @@ export type TraumaTestRecord = {
   exhausted: boolean;
   /** missing on cards from before the Hurt penalties */
   hurt: boolean;
+  /** missing on cards from before the surprise rules */
+  surprised: boolean;
   potentialLoss: number;
   die: number;
   total: number;
@@ -330,6 +337,7 @@ export function parseTraumaTestRecord(
     shaken: record["shaken"] as boolean,
     exhausted: record["exhausted"] === true,
     hurt: record["hurt"] === true,
+    surprised: record["surprised"] === true,
     potentialLoss: record["potentialLoss"] as number,
     die: record["die"] as number,
     total: record["total"] as number,

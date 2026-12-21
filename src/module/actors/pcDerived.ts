@@ -25,6 +25,7 @@ import { crisisDifficulty } from "../bonds/crisis";
 import { compareBonds, isBondBroken } from "../bonds/rules";
 import { getNetworkRefreshPool } from "../contacts/rules";
 import { exhaustedStatusId } from "../exhaustion/rules";
+import { surprisedStatusId } from "../surprise/rules";
 import { isHurtFrom } from "../hurt/rules";
 import { findGeneralAbilityIn } from "../items/findGeneralAbility";
 import type { DifficultyModifier } from "../abilityTests/outcome";
@@ -171,6 +172,12 @@ export function getGeneralTestDifficultyModifiersIn(
   return getGeneralTestDifficultyModifiers(getStabilityStateIn(pc, s));
 }
 
+/** Whether one of a character's own effects gives them a status */
+const hasStatusIn = (actor: Pick<PCView, "effects">, statusId: string) =>
+  (actor.effects ?? []).some(
+    (effect) => isEffectOn(effect) && effect.statuses.includes(statusId),
+  );
+
 /**
  * Whether the Agent is Exhausted (Trail of Cthulhu 2e, PG p. 101): the rule
  * is on, and one of their own effects gives the status
@@ -179,13 +186,15 @@ export function isExhaustedIn(
   pc: Pick<PCView, "effects">,
   s: SettingsView = liveSettings,
 ): boolean {
-  return (
-    s.useExhaustion &&
-    (pc.effects ?? []).some(
-      (effect) =>
-        isEffectOn(effect) && effect.statuses.includes(exhaustedStatusId),
-    )
-  );
+  return s.useExhaustion && hasStatusIn(pc, exhaustedStatusId);
+}
+
+/** Whether a character is surprised, with the rule on */
+export function isSurprisedIn(
+  actor: Pick<PCView, "effects">,
+  s: SettingsView = liveSettings,
+): boolean {
+  return s.useSurprise && hasStatusIn(actor, surprisedStatusId);
 }
 
 const healthResourceId = "health";
@@ -277,12 +286,13 @@ export function getTestConditionsIn(
   abilityId: string | null,
   s: SettingsView = liveSettings,
 ): DifficultyModifier[] {
-  return getGeneralTestDifficultyModifiers(
-    getOwnStabilityStateIn(actor, s),
-    isExhaustedIn(actor, s),
-    hasHurtPenaltiesIn(actor, s) &&
+  return getGeneralTestDifficultyModifiers(getOwnStabilityStateIn(actor, s), {
+    exhausted: isExhaustedIn(actor, s),
+    hurt:
+      hasHurtPenaltiesIn(actor, s) &&
       findHealthAbilityIn(actor.items)?._id !== abilityId,
-  );
+    surprised: isSurprisedIn(actor, s),
+  });
 }
 
 /** The conditions which stop a character spending Investigative points */
@@ -290,11 +300,9 @@ export function getSpendConditionsIn(
   actor: CharacterView,
   s: SettingsView = liveSettings,
 ): DifficultyModifier[] {
-  return getGeneralTestDifficultyModifiers(
-    getOwnStabilityStateIn(actor, s),
-    false,
-    hasHurtPenaltiesIn(actor, s),
-  );
+  return getGeneralTestDifficultyModifiers(getOwnStabilityStateIn(actor, s), {
+    hurt: hasHurtPenaltiesIn(actor, s),
+  });
 }
 
 /**
@@ -305,11 +313,11 @@ export function getAttackConditionsIn(
   actor: CharacterView,
   s: SettingsView = liveSettings,
 ): DifficultyModifier[] {
-  return getGeneralTestDifficultyModifiers(
-    null,
-    isExhaustedIn(actor, s),
-    isHurtIn(actor, s),
-  );
+  return getGeneralTestDifficultyModifiers(null, {
+    exhausted: isExhaustedIn(actor, s),
+    hurt: isHurtIn(actor, s),
+    surprised: isSurprisedIn(actor, s),
+  });
 }
 
 /**
@@ -322,11 +330,10 @@ export function getTeamCrisisDifficultyModifiersIn(
   pc: PCView,
   s: SettingsView = liveSettings,
 ): DifficultyModifier[] {
-  return getGeneralTestDifficultyModifiers(
-    getStabilityStateIn(pc, s),
-    isExhaustedIn(pc, s),
-    hasHurtPenaltiesIn(pc, s),
-  );
+  return getGeneralTestDifficultyModifiers(getStabilityStateIn(pc, s), {
+    exhausted: isExhaustedIn(pc, s),
+    hurt: hasHurtPenaltiesIn(pc, s),
+  });
 }
 
 /** The Difficulty of the Stability test after a team crisis */
@@ -535,6 +542,7 @@ export function getTraumaTestDifficultyIn(
     adapted: isAdaptedToIn(pc, trauma.id, s),
     exhausted: isExhaustedIn(pc, s),
     hurt: hasHurtPenaltiesIn(pc, s),
+    surprised: isSurprisedIn(pc, s),
     state: getTraumaState(
       stability.system.pool ?? 0,
       getStabilityThresholds(s),

@@ -1,4 +1,5 @@
 import type { Lethality } from "./lethality";
+import type { Darkness } from "../darkness/rules";
 import type { Cover, FireMode } from "./rules";
 
 /** One damage roll, keeping the raw die so later rules (Lethality) can use it */
@@ -21,6 +22,12 @@ export type AttackTargetData = {
   name: string;
   img: string;
   cover: Cover;
+  /** how dark it is where they are */
+  darkness: Darkness;
+  /** carrying a light, or caught in the glow of one */
+  litUp: boolean;
+  /** snapshot of whether they were surprised, and so easier to hit */
+  surprised: boolean;
   /** when null, use the target's armor stat */
   armorOverride: number | null;
   /** chosen to get Shot Dry's extra damage */
@@ -38,6 +45,8 @@ export type AttackTargetData = {
  */
 export type AttackData = {
   fireMode: FireMode;
+  /** e.g. "close range" (see `WeaponAttackPanel`) */
+  rangeName: string;
   hitTotal: number;
   /** the unmodified die, for critical hits */
   hitDie: number;
@@ -48,6 +57,11 @@ export type AttackData = {
    * the rule on)
    */
   attackerIsExhausted: boolean;
+  /**
+   * snapshot of whether the attacker was surprised when they attacked (with
+   * the rule on)
+   */
+  attackerIsSurprised: boolean;
   /**
    * added to every target's Hit Threshold: the attacker had a rating of 0 in
    * the ability (see `zeroRated/rules.ts`)

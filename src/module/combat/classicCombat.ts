@@ -11,11 +11,12 @@ import {
 import { isClassicCombatant } from "./classicCombatant";
 import { findUndefeatedTurnIndex } from "./findUndefeatedTurnIndex";
 import { InvestigatorCombat } from "./InvestigatorCombat";
+import { compareCombatants } from "./compareCombatants";
 import { compareClassicInitiative } from "./initiative";
+import { moveSurprisedToEnd } from "../surprise/rules";
+import { endSurprise, isSurprised } from "../surprise/surprise";
 import { removeCombatantTurns } from "./removeCombatantTurns";
 import type { ValidCombatModel } from "./types";
-
-const compareCombatants = compareClassicInitiative;
 
 // /////////////////////////////////////////////////////////////////////////////
 // Schema Definition
@@ -129,8 +130,9 @@ export class ClassicCombatModel
 
     let turns: TurnInfo[];
     if (this.parent.round === 0) {
+      // surprise waits until the fight starts, in case it's changed by then
       turns = this.parent.combatants.contents
-        .sort(compareCombatants)
+        .sort(compareClassicInitiative)
         .flatMap((c) =>
           c.id === null
             ? []
@@ -228,7 +230,10 @@ export class ClassicCombatModel
     const roundIndex = 1;
     const roundInfo: RoundInfo = {
       turnIndex,
-      turns: oldRound.turns,
+      // only now, so it goes by who's surprised as the fight starts
+      turns: moveSurprisedToEnd(oldRound.turns, ({ combatantId }) =>
+        isSurprised(this.parent.combatants.get(combatantId)?.actor),
+      ),
     };
     const rounds = [...(this.rounds ?? [])];
     rounds[roundIndex] = roundInfo;
@@ -365,6 +370,10 @@ export class ClassicCombatModel
   async nextRound(goTo: "first" | "last" | null = null) {
     systemLogger.log("ClassicCombatModel#nextRound called");
     const roundIndex = this.parent.round + 1;
+    if (this.parent.round > 0) {
+      // before the new round's order is worked out
+      await endSurprise(this.parent.combatants.contents);
+    }
     await this.gotoRound(roundIndex, goTo);
   }
 
@@ -536,7 +545,9 @@ export class ClassicCombatModel
     const turns = roundInfo.turns
       .map(({ combatantId }) => this.parent.combatants.get(combatantId))
       .filter((c) => c !== undefined)
-      .sort(compareCombatants)
+      .sort(
+        this.parent.round === 0 ? compareClassicInitiative : compareCombatants,
+      )
       .flatMap((combatant) =>
         combatant.id
           ? [

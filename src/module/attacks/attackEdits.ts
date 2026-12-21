@@ -1,9 +1,14 @@
+import type { Darkness } from "../darkness/rules";
+import { isDarkness } from "../darkness/rules";
 import type { Cover, WalkingFirePayment } from "./rules";
 import { coverValues } from "./rules";
 
 /** The parts of a target which can be changed directly on the card */
 export type TargetUpdate = {
   cover?: Cover;
+  darkness?: Darkness;
+  litUp?: boolean;
+  surprised?: boolean;
   armorOverride?: number | null;
   shotDryBonus?: boolean;
 };
@@ -50,12 +55,16 @@ function isTargetUpdate(x: unknown): x is TargetUpdate {
           typeof value === "string" &&
           (coverValues as readonly string[]).includes(value)
         );
+      case "darkness":
+        return isDarkness(value);
       case "armorOverride":
         return (
           value === null ||
           (typeof value === "number" && Number.isFinite(value))
         );
       case "shotDryBonus":
+      case "litUp":
+      case "surprised":
         return typeof value === "boolean";
       default:
         return false;
