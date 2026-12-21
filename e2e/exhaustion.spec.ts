@@ -168,9 +168,11 @@ test("spending the last points of an ability which exhausts its owner warns firs
   ).toBeVisible();
   await expect(athletics.getByText(warning)).toHaveCount(0);
 
-  // not when they already are
+  // not when they already are: then it only says what that does
   await setExhausted(page, actorId, true);
-  await expect(athletics.getByRole("status")).toHaveCount(0);
+  await expect(athletics.getByRole("status")).toHaveText([
+    "Difficulty +1 (Exhausted)",
+  ]);
 });
 
 test("the character sheet shows the Exhausted status as a badge, which removes it, but not wound statuses", async ({

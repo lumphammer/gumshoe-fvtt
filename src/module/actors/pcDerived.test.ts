@@ -30,6 +30,10 @@ import {
   getTeamCrisisDifficultyModifiersIn,
   getTraumaTestDifficultyIn,
   isAdaptedToIn,
+  getAttackConditionsIn,
+  getSpendConditionsIn,
+  getTestConditionsIn,
+  hasHurtPenaltiesIn,
   isExhaustedIn,
 } from "./pcDerived";
 
@@ -309,6 +313,119 @@ describe("isExhaustedIn", () => {
         on,
       ),
     ).toBe(false);
+  });
+});
+
+describe("hasHurtPenaltiesIn", () => {
+  const on = {
+    ...settings,
+    useHurtPenalties: true,
+    useWoundStatusEffects: true,
+  };
+  const hurtEffect = { statuses: ["hurt"], disabled: false };
+  const health = (pool: number) =>
+    pc([item("generalAbility", "Health", { pool })]);
+
+  it("goes by the status, if statuses follow Health", () => {
+    const agent = { ...health(5), effects: [hurtEffect] };
+    expect(hasHurtPenaltiesIn(agent, on)).toBe(true);
+    expect(hasHurtPenaltiesIn(health(-3), on)).toBe(false);
+    expect(
+      hasHurtPenaltiesIn(
+        { ...agent, effects: [{ ...hurtEffect, disabled: true }] },
+        on,
+      ),
+    ).toBe(false);
+  });
+  it("goes by Health, if they don't", () => {
+    const byHealth = { ...on, useWoundStatusEffects: false };
+    expect(hasHurtPenaltiesIn(health(-3), byHealth)).toBe(true);
+    expect(hasHurtPenaltiesIn(health(3), byHealth)).toBe(false);
+    expect(hasHurtPenaltiesIn(pc([]), byHealth)).toBe(false);
+  });
+  it("goes by the Health resource, without a Health ability", () => {
+    const byHealth = { ...on, useWoundStatusEffects: false };
+    const withResource = (value: number, items: ItemView[] = []) => ({
+      items,
+      system: { resources: { health: { value } } },
+    });
+    expect(hasHurtPenaltiesIn(withResource(-3), byHealth)).toBe(true);
+    expect(hasHurtPenaltiesIn(withResource(3), byHealth)).toBe(false);
+    // the ability wins
+    expect(
+      hasHurtPenaltiesIn(
+        withResource(-3, [item("generalAbility", "Health", { pool: 5 })]),
+        byHealth,
+      ),
+    ).toBe(false);
+  });
+  it("needs the rule on", () => {
+    const agent = { ...health(-3), effects: [hurtEffect] };
+    expect(hasHurtPenaltiesIn(agent, { ...on, useHurtPenalties: false })).toBe(
+      false,
+    );
+  });
+  it("makes Stability tests harder, but not rebuilding Bonds", () => {
+    const agent = {
+      ...pc([item("generalAbility", "Stability", { pool: 5 })]),
+      effects: [hurtEffect],
+    };
+    expect(getTeamCrisisDifficultyIn(agent, on)).toBe(5);
+    expect(getTraumaTestDifficultyIn(agent, violence, on)).toBe(
+      violence.difficulty + 1,
+    );
+    expect(getStabilityTestDifficultyIn(agent, 4, on)).toBe(4);
+  });
+});
+
+describe("conditions, to warn about before a roll", () => {
+  const on = {
+    ...settings,
+    useExhaustion: true,
+    useHurtPenalties: true,
+    useWoundStatusEffects: true,
+  };
+  const wreck = {
+    ...pc([
+      item("generalAbility", "Stability", { pool: -1 }),
+      item("generalAbility", "Health", { pool: -1 }),
+    ]),
+    type: "pc" as const,
+    effects: [exhaustedEffect, { statuses: ["hurt"] }],
+  };
+  const kinds = (modifiers: { kind: string }[]) =>
+    modifiers.map(({ kind }) => kind);
+
+  it("on tests: all of them, but not Hurt on Health", () => {
+    expect(kinds(getTestConditionsIn(wreck, "Athletics", on))).toEqual([
+      "stabilityState",
+      "exhausted",
+      "hurt",
+    ]);
+    expect(kinds(getTestConditionsIn(wreck, "Health", on))).toEqual([
+      "stabilityState",
+      "exhausted",
+    ]);
+  });
+  it("on Investigative spends: not Exhausted", () => {
+    expect(kinds(getSpendConditionsIn(wreck, on))).toEqual([
+      "stabilityState",
+      "hurt",
+    ]);
+  });
+  it("on attacks: not Shaken, and Hurt whether or not it affects tests", () => {
+    const off = { ...on, useHurtPenalties: false };
+    expect(kinds(getAttackConditionsIn(wreck, off))).toEqual([
+      "exhausted",
+      "hurt",
+    ]);
+  });
+  it("NPCs aren't Shaken", () => {
+    const npc = { ...wreck, type: "npc" as const };
+    expect(kinds(getTestConditionsIn(npc, "Athletics", on))).toEqual([
+      "exhausted",
+      "hurt",
+    ]);
   });
 });
 

@@ -102,6 +102,13 @@ export const TraumaTestCard = ({ record, imageUrl }: TraumaTestCardProps) => {
               {" +1)"}
             </>
           )}
+          {record.hurt && (
+            <>
+              {" ("}
+              <Translate>WoundStateHurt</Translate>
+              {" +1)"}
+            </>
+          )}
         </div>
         {record.spends.length > 0 && (
           <div>

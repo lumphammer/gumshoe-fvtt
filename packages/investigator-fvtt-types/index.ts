@@ -500,6 +500,14 @@ export interface PresetV1 {
    */
   useExhaustion?: boolean;
   /**
+   * Does being Hurt (or worse) affect more than attacks (Trail of Cthulhu 2e,
+   * PG p. 90)? While a character is, their General tests are at +1
+   * Difficulty (except with Health, to stay conscious), and spending
+   * Investigative points asks first. Their opponents' Hit Thresholds are +1
+   * whether this is on or not. Defaults to off.
+   */
+  useHurtPenalties?: boolean;
+  /**
    * What happens when a character tests a General ability they have a rating
    * of 0 in, unless the ability has its own rules. Defaults to the forgiving
    * rule: anyone can test anything, with no penalty (GUMSHOE SRD, p. 55).

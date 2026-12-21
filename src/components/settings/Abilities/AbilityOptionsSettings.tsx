@@ -33,6 +33,12 @@ export const AbilityOptionsSettings = ({ setters }: { setters: Setters }) => {
             onChange={setters.useExhaustion}
           />
         </SettingsGridField>
+        <SettingsGridField label="Does being Hurt affect tests and spends?">
+          <Toggle
+            checked={settings.useHurtPenalties}
+            onChange={setters.useHurtPenalties}
+          />
+        </SettingsGridField>
         {/* (there are no categories to be empty in one list) */}
         {settings.investigativeAbilityLayout === "grouped" && (
           <SettingsGridField label="Show empty Investigative categories?">

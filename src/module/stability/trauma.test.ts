@@ -41,6 +41,21 @@ describe("getTraumaDifficulty", () => {
     [false, "steady", 5],
     [true, "steady", 3],
     [false, "shaken", 6],
+  ] as const)("Hurt, adapted %s, %s: %i", (adapted, state, expected) => {
+    expect(
+      getTraumaDifficulty({
+        difficulty: 4,
+        adaptedDifficulty: 2,
+        adapted,
+        state,
+        hurt: true,
+      }),
+    ).toBe(expected);
+  });
+  it.each([
+    [false, "steady", 5],
+    [true, "steady", 3],
+    [false, "shaken", 6],
   ] as const)("Exhausted, adapted %s, %s: %i", (adapted, state, expected) => {
     expect(
       getTraumaDifficulty({
@@ -221,6 +236,7 @@ describe("trauma test records", () => {
     adapted: false,
     shaken: true,
     exhausted: true,
+    hurt: true,
     potentialLoss: 3,
     die: 2,
     total: 3,
@@ -247,6 +263,11 @@ describe("trauma test records", () => {
   it("reads a card from before the Exhausted rule as not Exhausted", () => {
     const { exhausted: _, ...older } = record;
     expect(parseTraumaTestRecord(JSON.stringify(older))?.exhausted).toBe(false);
+  });
+
+  it("reads a card from before the Hurt penalties as not Hurt", () => {
+    const { hurt: _, ...older } = record;
+    expect(parseTraumaTestRecord(JSON.stringify(older))?.hurt).toBe(false);
   });
 
   it.each([

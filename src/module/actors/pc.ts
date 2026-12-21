@@ -425,10 +425,8 @@ export class PCModel extends ActiveCharacterModel<
     return {
       system: this,
       items: this.parent.items.contents,
-      effects: this.parent.effects.contents.map((effect) => ({
-        statuses: [...effect.statuses],
-        disabled: effect.disabled,
-      })),
+      // every status they have, including any an item's effect gives them
+      effects: [{ statuses: [...this.parent.statuses] }],
     };
   }
 
@@ -592,7 +590,7 @@ export class PCModel extends ActiveCharacterModel<
 
   /**
    * What changes the Difficulty of this Agent's Stability test after a team
-   * crisis: Shaken or worse, and Exhausted
+   * crisis: Shaken or worse, Exhausted, and Hurt or worse
    */
   getTeamCrisisDifficultyModifiers(): DifficultyModifier[] {
     return getTeamCrisisDifficultyModifiersIn(this.view());

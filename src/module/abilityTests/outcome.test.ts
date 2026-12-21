@@ -94,6 +94,20 @@ describe("getGeneralTestDifficultyModifiers", () => {
       { kind: "exhausted", amount: 1 },
     ]);
   });
+  it("+1 when Hurt", () => {
+    expect(getGeneralTestDifficultyModifiers(null, false, true)).toEqual([
+      { kind: "hurt", amount: 1 },
+    ]);
+  });
+  it("adds up Shaken, Exhausted and Hurt", () => {
+    const modifiers = getGeneralTestDifficultyModifiers("shaken", true, true);
+    expect(modifiers.map(({ kind }) => kind)).toEqual([
+      "stabilityState",
+      "exhausted",
+      "hurt",
+    ]);
+    expect(getTestDifficulty(4, modifiers)).toBe(7);
+  });
   it("+2 when Shaken and Exhausted, with both reasons", () => {
     const modifiers = getGeneralTestDifficultyModifiers("shaken", true);
     expect(modifiers).toEqual([
@@ -105,6 +119,12 @@ describe("getGeneralTestDifficultyModifiers", () => {
 });
 
 describe("stored difficulty modifiers", () => {
+  it("store a Hurt modifier, and read it back", () => {
+    const hurt = { kind: "hurt", amount: 1 } as const;
+    expect(
+      fromStoredDifficultyModifier(toStoredDifficultyModifier(hurt)),
+    ).toEqual(hurt);
+  });
   it("store an Exhausted modifier with no state, and read it back", () => {
     const stored = toStoredDifficultyModifier({ kind: "exhausted", amount: 1 });
     expect(stored).toEqual({ kind: "exhausted", state: null, amount: 1 });

@@ -90,6 +90,7 @@ it("should accept an older export without the damage application settings", () =
     "hideTestDifficulty",
     "defaultTestDifficulty",
     "useExhaustion",
+    "useHurtPenalties",
     "zeroRatedTests",
     "zeroRatedAttacks",
     "investigativeAbilityLayout",
@@ -171,6 +172,14 @@ it("should reject an unknown ability layout", () => {
       JSON.stringify({ investigativeAbilityLayout: "columns" }),
     ),
   ).toThrow();
+});
+
+it("should preserve the Hurt penalties setting through a round trip", () => {
+  const exportedSettings = { useHurtPenalties: true };
+
+  expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
+    exportedSettings,
+  );
 });
 
 it("should preserve the Exhausted condition setting through a round trip", () => {

@@ -11,7 +11,9 @@ import { isPCActor } from "../../module/actors/pc";
 import {
   getBondPointsOf,
   getBondsIn,
+  getSpendConditionsIn,
   getStabilityAbilityIn,
+  getTestConditionsIn,
   getTraumaTestDifficultyIn,
   isExhaustedIn,
 } from "../../module/actors/pcDerived";
@@ -39,6 +41,7 @@ import {
   getZeroRatedRules,
   hasZeroRatedPenalties,
 } from "../../module/zeroRated/rules";
+import { ConditionsWarning } from "./ConditionsWarning";
 import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
 import { standardDifficulty } from "../../module/abilityTests/outcome";
@@ -120,6 +123,12 @@ export const AbilityTest = memo(function AbilityTest({
         : undefined;
     return {
       isStability,
+      conditions:
+        snapshot === null || snapshot.type === c.party
+          ? []
+          : isGeneral
+            ? getTestConditionsIn(snapshot, ability._id, settings)
+            : getSpendConditionsIn(snapshot, settings),
       powered:
         poweredBy !== "" && poweredBy !== ability.name
           ? {
@@ -447,6 +456,12 @@ export const AbilityTest = memo(function AbilityTest({
             </Callout>
           </div>
         </GridFieldStacked>
+      )}
+      {!needsRating && (
+        <ConditionsWarning
+          modifiers={fromActor.conditions}
+          use={!isGeneral ? "spend" : trauma !== undefined ? "trauma" : "test"}
+        />
       )}
       {hasZeroRatedPenalties(zeroRated) && (
         <GridFieldStacked>

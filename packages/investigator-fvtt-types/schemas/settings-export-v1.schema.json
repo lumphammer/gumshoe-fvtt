@@ -83,6 +83,10 @@
       "type": "boolean",
       "description": "Use the optional Exhausted condition (Trail of Cthulhu 2e, PG p. 101)? While a character has the Exhausted status, their General tests are at +1 Difficulty, their opponents' Hit Thresholds are +1, and a 24h refresh gives back only half the points spent from their General pools (rounded up), then clears it. General abilities can be set to exhaust their owner when their pool reaches 0. Defaults to off."
     },
+    "useHurtPenalties": {
+      "type": "boolean",
+      "description": "Does being Hurt (or worse) affect more than attacks (Trail of Cthulhu 2e, PG p. 90)? While a character is, their General tests are at +1 Difficulty (except with Health, to stay conscious), and spending Investigative points asks first. Their opponents' Hit Thresholds are +1 whether this is on or not. Defaults to off."
+    },
     "zeroRatedTests": {
       "$ref": "#/definitions/ZeroRatedRules",
       "description": "What happens when a character tests a General ability they have a rating of 0 in, unless the ability has its own rules. Defaults to the forgiving rule: anyone can test anything, with no penalty (GUMSHOE SRD, p. 55). The `damageModifier` doesn't apply to tests."
