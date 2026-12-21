@@ -316,6 +316,72 @@ test("two at once don't restore more than there's room for, and undoing is all o
   await expect(undo).toBeVisible();
 });
 
+for (const cancelled of ["First Aid", "Health", "card"]) {
+  test(`if something cancels the ${cancelled} change, nothing happens`, async ({
+    page,
+    pageErrors,
+  }) => {
+    const medicId = await createCharacter(page, "Jinxed");
+    const patientId = await createCharacter(page, "Hexed", 2);
+    const firstAid = () => getPoolOf(page, `Actor.${medicId}`, "First Aid");
+    const setCancelling = (on: boolean) =>
+      page.evaluate(
+        ({ cancelled, on }) => {
+          const w = window as unknown as { offs?: (() => void)[] };
+          for (const off of w.offs ?? []) off();
+          w.offs = [];
+          if (!on) return;
+          const cancelItem = (item: { name: string | null }) =>
+            item.name !== cancelled;
+          const cancelCard = () => cancelled !== "card";
+          const add = (hook: string, fn: unknown) => {
+            const id = Hooks.on(hook as never, fn as never);
+            w.offs?.push(() => Hooks.off(hook as never, id));
+          };
+          add("preUpdateItem", cancelItem);
+          add("preCreateChatMessage", cancelCard);
+          add("preUpdateChatMessage", cancelCard);
+        },
+        { cancelled, on },
+      );
+    const sheet = await openAbilitySheet(page, medicId, "First Aid");
+    await patientPicker(sheet).selectOption(`Actor.${patientId}`);
+    await pickSpend(sheet, "2");
+    const heal = sheet.getByRole("button", { name: "Restore 4 Health" });
+    const failures = page.locator("#notifications .notification", {
+      hasText: "Something went wrong with the healing",
+    });
+    await setCancelling(true);
+    await heal.click();
+    await expect(failures.first()).toBeVisible();
+    expect(await firstAid()).toBe(6);
+    expect(await healthOf(page, patientId)).toBe(2);
+    expect(await page.evaluate(() => game.messages.size)).toBe(0);
+
+    await setCancelling(false);
+    await heal.click();
+    await expect.poll(() => healthOf(page, patientId)).toBe(6);
+    expect(await firstAid()).toBe(4);
+
+    // the same goes for undoing it, which can then be tried again
+    const undo = lastChatMessage(page).getByRole("button", { name: "Undo" });
+    pageErrors.length = 0;
+    await page.evaluate(() => ui.notifications?.clear());
+    await expect(failures).toHaveCount(0);
+    await setCancelling(true);
+    await undo.click();
+    await expect(failures.first()).toBeVisible();
+    expect(await firstAid()).toBe(4);
+    expect(await healthOf(page, patientId)).toBe(6);
+    await setCancelling(false);
+    await undo.click();
+    await expect.poll(() => healthOf(page, patientId)).toBe(2);
+    expect(await firstAid()).toBe(6);
+    await expect(undo).toHaveCount(0);
+    pageErrors.length = 0;
+  });
+}
+
 test("any General ability can be set up to restore another", async ({
   page,
 }) => {
