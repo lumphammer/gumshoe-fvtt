@@ -1,3 +1,4 @@
+import { endSurprise } from "../surprise/surprise";
 import { TypeDataModel } from "../../fvtt-exports";
 import { InvestigatorCombat } from "./InvestigatorCombat";
 import { isTurnPassingCombatant } from "./turnPassingCombatant";
@@ -92,6 +93,9 @@ export class TurnPassingCombatModel
   }
 
   async nextRound() {
+    if (this.parent.round > 0) {
+      await endSurprise(this.parent.combatants.contents);
+    }
     await this.parent.update({ round: this.parent.round + 1, turn: null });
     await initializePassingTurns(this.parent.combatants.contents);
   }

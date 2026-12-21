@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,59 +1,65 @@
+"@@ -1,62 +1,68 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -125,7 +125,11 @@ exports[`reducer > should apply a preset 1`] = `
 +     "defaultTestDifficulty": null,
       "useExhaustion": false,
 -     "useHurtPenalties": false,
+-     "useSurprise": false,
 +     "useHurtPenalties": true,
++     "useSurprise": true,
+      "surpriseLowersHitThreshold": false,
+      "useDarkness": false,
       "useMastery": false,
 -     "havenRefreshCount": 0,
 -     "havenExcludedAbilities": Array [],
@@ -144,7 +148,7 @@ exports[`reducer > should apply a preset 1`] = `
         "difficultyModifier": 0,
         "oneIsDamagingFailure": false,
         "damageModifier": 0,
-@@ -61,16 +67,17 @@
+@@ -64,16 +70,17 @@
       "zeroRatedAttacks": Object {
         "needsRating": false,
         "difficultyModifier": 0,
@@ -165,7 +169,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -89,31 +96,58 @@
+@@ -92,31 +99,58 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -201,11 +205,11 @@ exports[`reducer > should apply a preset 1`] = `
 +       Object {
 +         "name": "Interpersonal",
 +         "iconPath": "systems/investigator/assets/icons/ability/speech-bubble.svg",
-        },
++       },
 +       Object {
 +         "name": "Technical",
 +         "iconPath": "systems/investigator/assets/icons/ability/hex_nut.svg",
-+       },
+        },
       ],
 -     "longNotes": Array [],
 +     "longNotes": Array [
@@ -236,7 +240,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -123,34 +157,59 @@
+@@ -126,34 +160,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -702,7 +706,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -100,7 +100,7 @@
+"@@ -103,7 +103,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

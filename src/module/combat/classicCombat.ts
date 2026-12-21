@@ -11,11 +11,11 @@ import {
 import { isClassicCombatant } from "./classicCombatant";
 import { findUndefeatedTurnIndex } from "./findUndefeatedTurnIndex";
 import { InvestigatorCombat } from "./InvestigatorCombat";
-import { compareClassicInitiative } from "./initiative";
+import { compareCombatants } from "./compareCombatants";
+import { moveSurprisedToEnd } from "../surprise/rules";
+import { endSurprise, isSurprised } from "../surprise/surprise";
 import { removeCombatantTurns } from "./removeCombatantTurns";
 import type { ValidCombatModel } from "./types";
-
-const compareCombatants = compareClassicInitiative;
 
 // /////////////////////////////////////////////////////////////////////////////
 // Schema Definition
@@ -228,7 +228,10 @@ export class ClassicCombatModel
     const roundIndex = 1;
     const roundInfo: RoundInfo = {
       turnIndex,
-      turns: oldRound.turns,
+      // whoever's been surprised since they were sorted
+      turns: moveSurprisedToEnd(oldRound.turns, ({ combatantId }) =>
+        isSurprised(this.parent.combatants.get(combatantId)?.actor),
+      ),
     };
     const rounds = [...(this.rounds ?? [])];
     rounds[roundIndex] = roundInfo;
@@ -365,6 +368,10 @@ export class ClassicCombatModel
   async nextRound(goTo: "first" | "last" | null = null) {
     systemLogger.log("ClassicCombatModel#nextRound called");
     const roundIndex = this.parent.round + 1;
+    if (this.parent.round > 0) {
+      // before the new round's order is worked out
+      await endSurprise(this.parent.combatants.contents);
+    }
     await this.gotoRound(roundIndex, goTo);
   }
 

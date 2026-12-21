@@ -2,6 +2,8 @@ import { getTargetActorInfoIn } from "./targetActorInfo";
 import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { settings } from "../../settings/settings";
+import { getSceneDarkness, isGivingOffLight } from "../darkness/sceneDarkness";
+import { isEasierToHit } from "../surprise/surprise";
 import type {
   ResolvedAttackTarget,
   TargetActorInfo,
@@ -102,12 +104,16 @@ export async function rollDamage(
 }
 
 export function createAttackTarget(token: TokenDocument): AttackTargetData {
+  const darkness = getSceneDarkness(token.parent);
   return {
     id: foundry.utils.randomID(),
     tokenUuid: token.uuid ?? "",
     name: token.name ?? "",
     img: token.texture.src ?? "",
     cover: "partial",
+    darkness,
+    litUp: darkness !== "none" && isGivingOffLight(token),
+    surprised: isEasierToHit(token.actor),
     armorOverride: null,
     shotDryBonus: false,
     walked: false,

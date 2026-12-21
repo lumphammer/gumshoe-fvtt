@@ -10,6 +10,7 @@ import {
 import { getHealth } from "../module/attacks/health";
 import { getWoundState, type WoundState } from "../module/attacks/rules";
 import { exhaustedStatusId } from "../module/exhaustion/rules";
+import { surprisedStatusId } from "../module/surprise/rules";
 import {
   getWoundStatusTransition,
   type WoundStatusState,
@@ -23,7 +24,8 @@ const statusIconsPath = `systems/${systemId}/assets/icons/status`;
  * Our own statuses. They're always available, so they can be used by hand
  * even when they aren't applied automatically. Dead is Foundry's own.
  * Exhausted (Trail of Cthulhu 2e, PG p. 101) isn't a wound state, but sits
- * with them: see `installExhaustionHandler`.
+ * with them: see `installExhaustionHandler`. Nor is Surprised (PG p. 84),
+ * which the GM gives, and the end of the round takes away.
  */
 const woundStatusEffects = [
   {
@@ -43,6 +45,12 @@ const woundStatusEffects = [
     _id: "investigExhaustd",
     name: "investigator.Exhausted",
     img: `${statusIconsPath}/exhausted.svg`,
+  },
+  {
+    id: surprisedStatusId,
+    _id: "investigSurprisd",
+    name: "investigator.Surprised",
+    img: `${statusIconsPath}/surprised.svg`,
   },
 ];
 
@@ -100,7 +108,7 @@ function updateWoundStatus(actor: Actor, before: WoundState): void {
 }
 
 /**
- * Register the Hurt, Seriously Wounded and Exhausted statuses, and (if the
+ * Register the Hurt, Seriously Wounded, Exhausted and Surprised statuses, and (if the
  * setting is on) keep Hurt, Seriously Wounded and Dead in step with Health.
  * A change to Health swaps the statuses if the wound state has changed.
  */

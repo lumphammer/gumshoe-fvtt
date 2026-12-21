@@ -35,6 +35,7 @@ import { isShakenOrWorse } from "../stability/states";
 import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
+import { isSurprised } from "../surprise/surprise";
 import { canBuyExtraDie, extraDieCost, getTestDice } from "../mastery/rules";
 import type { Draw } from "../abilityTests/draws";
 import {
@@ -179,8 +180,11 @@ export abstract class AbilityModel<
         ? [
             ...getGeneralTestDifficultyModifiers(
               this.getOwnerStabilityState(),
-              isExhausted(this.parent.actor),
-              this.isAffectedByBeingHurt(),
+              {
+                exhausted: isExhausted(this.parent.actor),
+                hurt: this.isAffectedByBeingHurt(),
+                surprised: isSurprised(this.parent.actor),
+              },
             ),
             ...getZeroRatedDifficultyModifiers(zeroRated),
           ]

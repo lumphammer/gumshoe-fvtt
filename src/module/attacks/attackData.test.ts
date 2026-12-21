@@ -11,10 +11,12 @@ import type { AttackData, AttackTargetData } from "./types";
 
 const attack: AttackData = {
   fireMode: "single",
+  rangeName: "point blank",
   hitTotal: 6,
   hitDie: 6,
   attackerIsHurt: false,
   attackerIsExhausted: false,
+  attackerIsSurprised: false,
   zeroRatedHitThresholdModifier: 0,
   oneIsDamagingFailure: false,
   isGunfire: true,
@@ -33,6 +35,9 @@ const target: AttackTargetData = {
   name: "Brave Thuggo",
   img: "",
   cover: "partial",
+  darkness: "none",
+  litUp: false,
+  surprised: false,
   armorOverride: null,
   shotDryBonus: false,
   walked: false,

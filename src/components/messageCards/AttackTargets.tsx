@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
+import { signed } from "../../functions/signed";
 import { assertGame } from "../../functions/isGame";
 import { canUserActOnAttack } from "../../module/attacks/applyAttackDamage";
 import type {
@@ -32,6 +33,14 @@ import {
 import type { AttackData, AttackTargetData } from "../../module/attacks/types";
 import { useSettings } from "../../hooks/useSettings";
 import { getTargetActorInfoIn } from "../../module/attacks/targetActorInfo";
+import { darknessText } from "../../module/darkness/darknessText";
+import type { Darkness } from "../../module/darkness/rules";
+import {
+  darknessValues,
+  getDarknessHitThresholdModifier,
+  litUpHitThresholdModifier,
+} from "../../module/darkness/rules";
+import { surprisedTargetHitThresholdModifier } from "../../module/surprise/rules";
 import { Translate } from "../Translate";
 import type { TargetView } from "./useAttackSnapshots";
 import { useResolveOptions, useTargetViews } from "./useAttackSnapshots";
@@ -54,6 +63,36 @@ const coverText: Record<Cover, string> = {
   partial: "CoverPartial",
   full: "CoverFull",
 };
+
+/** "Dark (+2)", or just "Dark" if it makes no difference */
+const withModifier = (text: string, modifier: number) =>
+  modifier === 0 ? text : `${text} (${signed(modifier)})`;
+
+/** Something about a target which is ticked, and can be changed */
+const TargetCheckbox = ({
+  label,
+  tooltip,
+  checked,
+  onChange,
+}: {
+  label: string;
+  tooltip?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) => (
+  <label
+    title={tooltip}
+    className={css({ display: "flex", alignItems: "center", gap: "0.3em" })}
+  >
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.currentTarget.checked)}
+      className={css({ margin: 0 })}
+    />
+    {label}
+  </label>
+);
 
 const GunfireText = ({ step }: { step: DamageStep }) => {
   return step.gunfireExtra > 0 ? (
@@ -152,6 +191,32 @@ const AttackTargetRow = ({
   const onChangeCover = (e: React.ChangeEvent<HTMLSelectElement>) => {
     void updateTarget({ cover: e.currentTarget.value as Cover });
   };
+
+  const onChangeDarkness = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    void updateTarget({ darkness: e.currentTarget.value as Darkness });
+  };
+
+  // what's already on the card stays, if a rule's turned off
+  const rules = useSettings((s) => ({
+    darkness: s.useDarkness,
+    surprise: s.useSurprise && s.surpriseLowersHitThreshold,
+  }));
+  const darknessLabel = (darkness: Darkness) =>
+    withModifier(
+      getTranslated(darknessText[darkness]),
+      getDarknessHitThresholdModifier(darkness, attack.rangeName),
+    );
+  const litUpLabel = withModifier(
+    getTranslated("LitUp"),
+    litUpHitThresholdModifier,
+  );
+  const surprisedLabel = withModifier(
+    getTranslated("Surprised"),
+    surprisedTargetHitThresholdModifier,
+  );
+  const showDarkness = canEdit && rules.darkness;
+  const showLitUp = showDarkness || target.litUp;
+  const showSurprised = (canEdit && rules.surprise) || target.surprised;
 
   const onChangeArmor = (e: React.FocusEvent<HTMLInputElement>) => {
     const text = e.currentTarget.value.trim();
@@ -315,6 +380,70 @@ const AttackTargetRow = ({
             <Translate>{coverText[target.cover]}</Translate>
           )}
         </span>
+
+        {(showDarkness || target.darkness !== "none") && (
+          <>
+            <span className="label">
+              <Translate>Darkness</Translate>
+            </span>
+            <span>
+              {canEdit ? (
+                <select
+                  value={target.darkness}
+                  onChange={onChangeDarkness}
+                  aria-label={getTranslated("DarknessForTokenName", {
+                    TokenName: shownName,
+                  })}
+                  className={css({ width: "100%" })}
+                >
+                  {darknessValues.map((darkness) => (
+                    <option key={darkness} value={darkness}>
+                      {darknessLabel(darkness)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                darknessLabel(target.darkness)
+              )}
+            </span>
+          </>
+        )}
+
+        {(showLitUp || showSurprised) && (
+          <span
+            className={css({
+              gridColumn: "2",
+              display: "flex",
+              flexWrap: "wrap",
+              columnGap: "1em",
+            })}
+          >
+            {canEdit ? (
+              <>
+                {showLitUp && (
+                  <TargetCheckbox
+                    label={litUpLabel}
+                    tooltip={getTranslated("LitUpHint")}
+                    checked={target.litUp}
+                    onChange={(litUp) => void updateTarget({ litUp })}
+                  />
+                )}
+                {showSurprised && (
+                  <TargetCheckbox
+                    label={surprisedLabel}
+                    checked={target.surprised}
+                    onChange={(surprised) => void updateTarget({ surprised })}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                {showLitUp && <span>{litUpLabel}</span>}
+                {showSurprised && <span>{surprisedLabel}</span>}
+              </>
+            )}
+          </span>
+        )}
 
         <span className="label">
           <Translate>Hit threshold</Translate>

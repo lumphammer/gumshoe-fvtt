@@ -515,6 +515,27 @@ export interface PresetV1 {
    */
   useHurtPenalties?: boolean;
   /**
+   * Use the Surprised status (GUMSHOE SRD; Trail of Cthulhu 2e, PG pp. 84,
+   * 92)? While a character has it, their General tests are at +2 Difficulty,
+   * their opponents' Hit Thresholds are +2, and they act last (with classic
+   * initiative). It's cleared when the round ends. Defaults to off.
+   */
+  useSurprise?: boolean;
+  /**
+   * Are surprised targets easier to hit (Trail of Cthulhu 2e, PG pp. 84, 92)?
+   * Their Hit Threshold is -2. Only applies with `useSurprise` and damage
+   * application. Defaults to off.
+   */
+  surpriseLowersHitThreshold?: boolean;
+  /**
+   * Does darkness make targets harder to hit (Trail of Cthulhu 2e, PG p. 97;
+   * Fall of DELTA GREEN, p. 084; Night's Black Agents)? Each scene can say
+   * how dark it is, and each target on an attack's card can be changed. How
+   * much it adds to their Hit Threshold depends on the range. Only applies
+   * with damage application. Defaults to off.
+   */
+  useDarkness?: boolean;
+  /**
    * Use Mastery (Trail of Cthulhu 2e's optional Pulp rule, PG p. 85)? A PC
    * with a rating of 8 or more in a General ability, except Stability, can
    * spend 1 point on an extra die for a test or an attack, and take the higher

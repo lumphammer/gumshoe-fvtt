@@ -67,6 +67,7 @@ const settings = {
   sanityCapAbility: "Cthulhu Mythos",
   networkAbility: "Network",
   useExhaustion: false,
+  useSurprise: false,
 } as unknown as SettingsView;
 
 const item = <T extends ItemView["type"]>(
@@ -419,6 +420,23 @@ describe("conditions, to warn about before a roll", () => {
       "exhausted",
       "hurt",
     ]);
+  });
+  it("surprise is on tests and attacks, but not spends or team crises", () => {
+    const surprised = {
+      ...pc([]),
+      type: "pc" as const,
+      effects: [{ statuses: ["surprised"] }],
+    };
+    const rules = { ...settings, useSurprise: true };
+    expect(getTestConditionsIn(surprised, "Athletics", rules)).toEqual([
+      { kind: "surprised", amount: 2 },
+    ]);
+    expect(kinds(getAttackConditionsIn(surprised, rules))).toEqual([
+      "surprised",
+    ]);
+    expect(getSpendConditionsIn(surprised, rules)).toEqual([]);
+    expect(getTeamCrisisDifficultyModifiersIn(surprised, rules)).toEqual([]);
+    expect(getTestConditionsIn(surprised, "Athletics", settings)).toEqual([]);
   });
   it("NPCs aren't Shaken", () => {
     const npc = { ...wreck, type: "npc" as const };

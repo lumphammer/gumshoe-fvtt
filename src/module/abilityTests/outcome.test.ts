@@ -87,20 +87,28 @@ describe("getGeneralTestDifficultyModifiers", () => {
     ]);
   });
   it("+1 when Exhausted", () => {
-    expect(getGeneralTestDifficultyModifiers(null, true)).toEqual([
-      { kind: "exhausted", amount: 1 },
-    ]);
-    expect(getGeneralTestDifficultyModifiers("steady", true)).toEqual([
-      { kind: "exhausted", amount: 1 },
-    ]);
+    expect(
+      getGeneralTestDifficultyModifiers(null, { exhausted: true }),
+    ).toEqual([{ kind: "exhausted", amount: 1 }]);
+    expect(
+      getGeneralTestDifficultyModifiers("steady", { exhausted: true }),
+    ).toEqual([{ kind: "exhausted", amount: 1 }]);
   });
   it("+1 when Hurt", () => {
-    expect(getGeneralTestDifficultyModifiers(null, false, true)).toEqual([
+    expect(getGeneralTestDifficultyModifiers(null, { hurt: true })).toEqual([
       { kind: "hurt", amount: 1 },
     ]);
   });
+  it("+2 when surprised", () => {
+    expect(
+      getGeneralTestDifficultyModifiers(null, { surprised: true }),
+    ).toEqual([{ kind: "surprised", amount: 2 }]);
+  });
   it("adds up Shaken, Exhausted and Hurt", () => {
-    const modifiers = getGeneralTestDifficultyModifiers("shaken", true, true);
+    const modifiers = getGeneralTestDifficultyModifiers("shaken", {
+      exhausted: true,
+      hurt: true,
+    });
     expect(modifiers.map(({ kind }) => kind)).toEqual([
       "stabilityState",
       "exhausted",
@@ -109,7 +117,9 @@ describe("getGeneralTestDifficultyModifiers", () => {
     expect(getTestDifficulty(4, modifiers)).toBe(7);
   });
   it("+2 when Shaken and Exhausted, with both reasons", () => {
-    const modifiers = getGeneralTestDifficultyModifiers("shaken", true);
+    const modifiers = getGeneralTestDifficultyModifiers("shaken", {
+      exhausted: true,
+    });
     expect(modifiers).toEqual([
       { kind: "stabilityState", state: "shaken", amount: 1 },
       { kind: "exhausted", amount: 1 },

@@ -237,6 +237,7 @@ describe("trauma test records", () => {
     shaken: true,
     exhausted: true,
     hurt: true,
+    surprised: true,
     potentialLoss: 3,
     die: 2,
     total: 3,
@@ -266,8 +267,9 @@ describe("trauma test records", () => {
   });
 
   it("reads a card from before the Hurt penalties as not Hurt", () => {
-    const { hurt: _, ...older } = record;
+    const { hurt: _, surprised: __, ...older } = record;
     expect(parseTraumaTestRecord(JSON.stringify(older))?.hurt).toBe(false);
+    expect(parseTraumaTestRecord(JSON.stringify(older))?.surprised).toBe(false);
   });
 
   it.each([

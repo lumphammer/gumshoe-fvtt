@@ -15,6 +15,7 @@ import {
 } from "../../module/attacks/attackTargets";
 import { isExhausted } from "../../module/exhaustion/isExhausted";
 import { isHurt } from "../../module/hurt/isHurt";
+import { isSurprised } from "../../module/surprise/surprise";
 import type { FireMode } from "../../module/attacks/rules";
 import { getFullAutoLethality } from "../../module/attacks/lethality";
 import {
@@ -79,6 +80,7 @@ type PerformAttackArgs2 = {
  */
 async function buildAttackData({
   fireMode,
+  rangeName,
   hitRoll,
   damageRoll,
   damageFormula,
@@ -87,6 +89,7 @@ async function buildAttackData({
   zeroRated,
 }: {
   fireMode: FireMode;
+  rangeName: string;
   hitRoll: AnyRoll;
   damageRoll: AnyRoll;
   damageFormula: string;
@@ -98,10 +101,12 @@ async function buildAttackData({
   assertGame(game);
   let attack: AttackData = {
     fireMode,
+    rangeName,
     hitTotal: hitRoll.total ?? 0,
     hitDie: hitRoll.dice[0]?.total ?? 0,
     attackerIsHurt: isHurt(weapon.actor),
     attackerIsExhausted: isExhausted(weapon.actor),
+    attackerIsSurprised: isSurprised(weapon.actor),
     zeroRatedHitThresholdModifier: zeroRated?.difficultyModifier ?? 0,
     oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     isGunfire: weapon.system.isGunfire,
@@ -351,6 +356,7 @@ export const performAttack =
 
         const { attack, extraRolls } = await buildAttackData({
           fireMode,
+          rangeName,
           hitRoll,
           damageRoll,
           damageFormula: damageTerm,
@@ -406,7 +412,6 @@ export const performAttack =
             weaponUuid: weapon.uuid,
             weaponName: weapon.name,
             weaponImg: weapon.img ?? "",
-            rangeName,
             rangeSpend,
             extraDieSpend,
           },
