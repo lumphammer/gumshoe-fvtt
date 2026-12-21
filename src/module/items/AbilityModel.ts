@@ -35,6 +35,7 @@ import { isShakenOrWorse } from "../stability/states";
 import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
+import { canBuyExtraDie, extraDieCost, getTestDice } from "../mastery/rules";
 import type { Draw } from "../abilityTests/draws";
 import {
   findOverdrawn,
@@ -110,10 +111,13 @@ export abstract class AbilityModel<
     {
       bondSpends = [],
       poweringSpend = 0,
+      extraDie = false,
     }: {
       bondSpends?: { bond: BondItem; spend: number }[];
       /** points from the powering ability's pool, on the roll */
       poweringSpend?: number;
+      /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
+      extraDie?: boolean;
     } = {},
     difficulty?: number | null,
   ): Promise<void> {
@@ -128,6 +132,19 @@ export abstract class AbilityModel<
       ui.notifications?.warn(
         getTranslated("NeedsARatingToTest", { AbilityName: this.parent.name }),
       );
+      return;
+    }
+    if (extraDie && !this.canBuyExtraDie()) {
+      ui.notifications?.warn(
+        getTranslated("CantUseMastery", { AbilityName: this.parent.name }),
+      );
+      return;
+    }
+    const extraDieSpend = extraDie ? extraDieCost : 0;
+    // everything from this ability's own pool
+    const poolSpend = (Number(spend) || 0) + extraDieSpend;
+    if (poolSpend > 0 && poolSpend > this.pool) {
+      ui.notifications?.warn(getTranslated("NotEnoughPointsToSpend"));
       return;
     }
     const draws = [
@@ -177,7 +194,7 @@ export abstract class AbilityModel<
       return situationalModifier;
     });
 
-    let rollExpression = "1d6 + @spend";
+    let rollExpression = `${getTestDice(extraDie)} + @spend`;
     const rollValues: Record<string, number> = { spend };
     if (bondsToRoll > 0) {
       rollExpression += " + @bonds";
@@ -212,6 +229,7 @@ export abstract class AbilityModel<
       formula: rollExpression,
       params: rollValues,
       spend,
+      extraDieSpend,
       draws,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
       oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
@@ -245,9 +263,9 @@ export abstract class AbilityModel<
       }
       taken.draws = draws;
       await this.parent.update({
-        system: { pool: this.pool - (Number(spend) || 0) },
+        system: { pool: this.pool - poolSpend },
       });
-      taken.spend = spend;
+      taken.spend = poolSpend;
       if (base === null) {
         // nothing's rolled until the GM has set the Difficulty
         const mode = game.settings.get(
@@ -297,6 +315,21 @@ export abstract class AbilityModel<
       zeroRated?: AbilityZeroRatedSetting;
     };
     return getZeroRatedRules(system, use, liveSettings);
+  }
+
+  /**
+   * Whether an extra die can be bought for a test or an attack with this
+   * ability, if there's a point left for it (see `mastery/rules.ts`)
+   */
+  canBuyExtraDie(): boolean {
+    return (
+      this.parent.type === constants.generalAbility &&
+      canBuyExtraDie(
+        { name: this.parent.name, rating: this.rating },
+        this.parent.actor?.type,
+        liveSettings,
+      )
+    );
   }
 
   /**

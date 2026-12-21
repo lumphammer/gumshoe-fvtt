@@ -39,6 +39,9 @@ export const AbilityOptionsSettings = ({ setters }: { setters: Setters }) => {
             onChange={setters.useHurtPenalties}
           />
         </SettingsGridField>
+        <SettingsGridField label="Can PCs buy an extra die with a rating of 8+ (Mastery)?">
+          <Toggle checked={settings.useMastery} onChange={setters.useMastery} />
+        </SettingsGridField>
         {/* (there are no categories to be empty in one list) */}
         {settings.investigativeAbilityLayout === "grouped" && (
           <SettingsGridField label="Show empty Investigative categories?">

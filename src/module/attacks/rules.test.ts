@@ -396,33 +396,33 @@ describe("getSpendAfterRange", () => {
 });
 
 describe("payForAttack", () => {
-  it("takes the spend and the range spend from the pool", () => {
-    expect(
-      payForAttack({ pool: 6, bonusPool: 0, spend: 1, rangeSpend: 2 }),
-    ).toEqual({ affordable: true, pool: 3, bonusPool: 0 });
+  it("takes the spend and the costs from the pool", () => {
+    expect(payForAttack({ pool: 6, bonusPool: 0, spend: 1, costs: 2 })).toEqual(
+      { affordable: true, pool: 3, bonusPool: 0 },
+    );
   });
 
   it("uses the bonus pool first", () => {
-    expect(
-      payForAttack({ pool: 6, bonusPool: 2, spend: 1, rangeSpend: 2 }),
-    ).toEqual({ affordable: true, pool: 5, bonusPool: 0 });
+    expect(payForAttack({ pool: 6, bonusPool: 2, spend: 1, costs: 2 })).toEqual(
+      { affordable: true, pool: 5, bonusPool: 0 },
+    );
   });
 
-  it("can pay the range spend entirely from the bonus pool", () => {
-    expect(
-      payForAttack({ pool: 6, bonusPool: 4, spend: 1, rangeSpend: 2 }),
-    ).toEqual({ affordable: true, pool: 6, bonusPool: 1 });
+  it("can pay the costs entirely from the bonus pool", () => {
+    expect(payForAttack({ pool: 6, bonusPool: 4, spend: 1, costs: 2 })).toEqual(
+      { affordable: true, pool: 6, bonusPool: 1 },
+    );
   });
 
   it("can spend everything", () => {
-    expect(
-      payForAttack({ pool: 2, bonusPool: 1, spend: 1, rangeSpend: 2 }),
-    ).toEqual({ affordable: true, pool: 0, bonusPool: 0 });
+    expect(payForAttack({ pool: 2, bonusPool: 1, spend: 1, costs: 2 })).toEqual(
+      { affordable: true, pool: 0, bonusPool: 0 },
+    );
   });
 
   it("can't afford more than the pools hold", () => {
     expect(
-      payForAttack({ pool: 2, bonusPool: 0, spend: 1, rangeSpend: 2 }),
+      payForAttack({ pool: 2, bonusPool: 0, spend: 1, costs: 2 }),
     ).toMatchObject({ affordable: false });
   });
 });

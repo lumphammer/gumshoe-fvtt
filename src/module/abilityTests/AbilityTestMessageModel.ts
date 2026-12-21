@@ -54,6 +54,17 @@ export const abilityTestMessageSchema = {
     initial: 0,
   }),
   /**
+   * points spent from the ability's pool on an extra die, which don't add to
+   * the roll (Mastery: Trail of Cthulhu 2e, PG p. 85)
+   */
+  extraDieSpend: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
+  /**
    * points taken from other items on the same actor as the ability: Bonds
    * (Fall of DELTA GREEN, p. 120), and the ability powering it (Trail of
    * Cthulhu 2e, PG p. 64). See `draws.ts`.

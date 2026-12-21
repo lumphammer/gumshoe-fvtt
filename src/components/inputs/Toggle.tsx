@@ -18,6 +18,7 @@ type ToggleProps = {
    * only change what's shown (like edit mode)
    */
   alwaysEnabled?: boolean;
+  disabled?: boolean;
 };
 
 /** An on/off switch (the catalogue's `toggle`). */
@@ -28,6 +29,7 @@ export const Toggle = memo<ToggleProps>(
     className,
     label,
     alwaysEnabled = false,
+    disabled = false,
   }: ToggleProps) => {
     const id = useContext(IdContext);
     const isEditable = useIsEditable();
@@ -37,7 +39,7 @@ export const Toggle = memo<ToggleProps>(
         id={id}
         aria-label={label}
         title={label}
-        disabled={!isEditable && !alwaysEnabled}
+        disabled={disabled || (!isEditable && !alwaysEnabled)}
         data-interactive
         className={cx(classes.track, className)}
         checked={checked}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import { getTranslated } from "../../functions/getTranslated";
 import type {
   DiceTerm,
   NumericTerm,
@@ -15,12 +16,23 @@ type DiceTermsProps = {
   parp?: DiceTerm;
 };
 
-/** One die, drawn as a slightly askew white cube face */
-export const DieFace = ({ value }: { value: number }) => {
+/**
+ * One die, drawn as a slightly askew white cube face. Faded if it was dropped:
+ * the lower of two, say.
+ */
+export const DieFace = ({
+  value,
+  dropped = false,
+}: {
+  value: number;
+  dropped?: boolean;
+}) => {
   // tilt each die a little, once
   const [tilt] = useState(() => Math.random() * 12 - 6);
   return (
     <span
+      data-testid={dropped ? "dropped-die" : undefined}
+      title={dropped ? getTranslated("Dropped") : undefined}
       className={css({
         width: "1.5em",
         display: "inline-block",
@@ -34,7 +46,10 @@ export const DieFace = ({ value }: { value: number }) => {
         borderColor: "[#bbb]",
         marginRight: "0.2em",
       })}
-      style={{ transform: `rotate(${tilt}deg)` }}
+      style={{
+        transform: `rotate(${tilt}deg)`,
+        opacity: dropped ? 0.45 : undefined,
+      }}
     >
       {value}
     </span>
@@ -55,7 +70,13 @@ export const DiceTerms = ({ terms = [], className }: DiceTermsProps) => {
       {terms.map<ReactNode>((term, i) => {
         if ((term as DiceTerm).results) {
           const results = (term as DiceTerm).results.map((result, j) => {
-            return <DieFace key={j} value={result.result} />;
+            return (
+              <DieFace
+                key={j}
+                value={result.result}
+                dropped={result.discarded === true}
+              />
+            );
           });
           return results;
         } else if ((term as OperatorTerm).operator) {

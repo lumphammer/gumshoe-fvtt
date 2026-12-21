@@ -42,6 +42,12 @@ stops at −11, and never calls for another test. Failing gives them Foundry's
 Unconscious status, which is taken away by hand. The card asking for the test
 is deleted once it's made or no longer needed.
 
+With `useMastery` on (Trail of Cthulhu 2e, PG p. 85), a PC with a rating of 8+
+in a weapon's ability can spend 1 point on an extra die for the hit roll
+(`src/module/mastery/`), as they can for General tests. `hitDie` is the higher
+of the two. The point doesn't add to the roll, or count towards an autofire
+minimum spend.
+
 ### Lethality (p. 093 + rules summary + Impact rules)
 
 A Lethality rating is `L<rating><asterisks><Hs>`, e.g. `L1`, `L2*`, `L1H`,

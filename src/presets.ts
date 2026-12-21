@@ -90,6 +90,7 @@ export const defaultSettings: Required<PresetV1> = {
   defaultTestDifficulty: null,
   useExhaustion: false,
   useHurtPenalties: false,
+  useMastery: false,
   useConsciousnessTests: false,
   zeroRatedTests: forgivingZeroRated,
   zeroRatedAttacks: forgivingZeroRated,

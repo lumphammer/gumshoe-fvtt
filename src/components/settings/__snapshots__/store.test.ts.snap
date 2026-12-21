@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,56 +1,57 @@
+"@@ -1,57 +1,58 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -125,8 +125,9 @@ exports[`reducer > should apply a preset 1`] = `
 +     "defaultTestDifficulty": null,
       "useExhaustion": false,
 -     "useHurtPenalties": false,
--     "useConsciousnessTests": false,
 +     "useHurtPenalties": true,
+      "useMastery": false,
+-     "useConsciousnessTests": false,
 +     "useConsciousnessTests": true,
       "zeroRatedTests": Object {
 -       "needsRating": false,
@@ -134,7 +135,7 @@ exports[`reducer > should apply a preset 1`] = `
         "difficultyModifier": 0,
         "oneIsDamagingFailure": false,
         "damageModifier": 0,
-@@ -58,16 +59,17 @@
+@@ -59,16 +60,17 @@
       "zeroRatedAttacks": Object {
         "needsRating": false,
         "difficultyModifier": 0,
@@ -155,7 +156,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -86,31 +88,58 @@
+@@ -87,31 +89,58 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -226,7 +227,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -120,34 +149,59 @@
+@@ -121,34 +150,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -692,7 +693,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -97,7 +97,7 @@
+"@@ -98,7 +98,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

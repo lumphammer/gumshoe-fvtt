@@ -11,6 +11,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { Translate } from "../Translate";
 import { AttackTargets } from "./AttackTargets";
 import { DiceTerms } from "./DiceTerms";
+import { MasterySpend } from "./MasterySpend";
 import { DamagingFailureNotice } from "./TestResolution";
 import { css, cx } from "../../styled-system/css";
 import { clickable } from "../clickable";
@@ -55,6 +56,7 @@ export const AttackCard = React.memo(
     const fireMode = isAttackMessage(msg) ? msg.system.fireMode : "single";
     const isShotDry = isAttackMessage(msg) && msg.system.isShotDry;
     const rangeSpend = isAttackMessage(msg) ? msg.system.rangeSpend : 0;
+    const extraDieSpend = isAttackMessage(msg) ? msg.system.extraDieSpend : 0;
     const weaponJammed = isAttackMessage(msg) && msg.system.weaponJammed;
     // attacking with an ability the attacker has no rating in
     const zeroRatedHitThresholdModifier = isAttackMessage(msg)
@@ -149,6 +151,7 @@ export const AttackCard = React.memo(
             {": "}
             <DiceTerms terms={hitRoll.terms} />
             {" ="}
+            <MasterySpend spend={extraDieSpend} />
           </div>
           {/* HIT RESULT */}
           <a
