@@ -431,6 +431,13 @@ export type AbilityCategoryInPreset = string | AbilityCategory;
  */
 export type AbilityLayout = "grouped" | "list";
 
+/**
+ * Whether classic initiative goes by the rating of a combatant's initiative
+ * ability, with its current pool breaking ties, or the other way round (as in
+ * Trail of Cthulhu 2e, PG p. 92).
+ */
+export type InitiativeOrder = "ratingThenPool" | "poolThenRating";
+
 export interface PresetV1 {
   schemaVersion: "v1";
   /** The name that this preset will appear as in the Foundry UI */
@@ -579,12 +586,10 @@ export interface PresetV1 {
    */
   useTurnPassingInitiative?: boolean;
   /**
-   * Trail of Cthulhu 2e (PG p. 92): order classic initiative by the current
-   * pool of a combatant's initiative ability, with its rating breaking ties,
-   * instead of the other way round. It's read when initiative is worked out:
-   * spending points afterwards doesn't change the order. Defaults to off.
+   * What classic initiative is worked out from. Defaults to "ratingThenPool".
+   * Spending points afterwards doesn't change the order.
    */
-  usePoolForInitiative?: boolean;
+  initiativeOrder?: InitiativeOrder;
   /**
    * The name of the General ability which raises a PC's Hit Threshold by 1
    * while its rating is 8 or more, e.g. Athletics. It's only updated when the

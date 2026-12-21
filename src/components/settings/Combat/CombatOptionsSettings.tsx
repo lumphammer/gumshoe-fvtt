@@ -1,7 +1,10 @@
+import type { InitiativeOrder } from "@lumphammer/investigator-fvtt-types";
 import { useContext } from "react";
 
+import { getTranslated } from "../../../functions/getTranslated";
 import { AsyncTextInput } from "../../inputs/AsyncTextInput";
 import { InputGrid } from "../../inputs/InputGrid";
+import { Select } from "../../inputs/Select";
 import { Toggle } from "../../inputs/Toggle";
 import { StateContext } from "../contexts";
 import { SettingsGridField } from "../SettingsGridField";
@@ -24,11 +27,20 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
         />
       </SettingsGridField>
       {!settings.useTurnPassingInitiative && (
-        <SettingsGridField label="Order initiative by current pool, then rating?">
-          <Toggle
-            checked={settings.usePoolForInitiative}
-            onChange={setters.usePoolForInitiative}
-          />
+        <SettingsGridField label="Calculate initiative by">
+          <Select
+            value={settings.initiativeOrder}
+            onChange={(e) =>
+              setters.initiativeOrder(e.currentTarget.value as InitiativeOrder)
+            }
+          >
+            <option value="ratingThenPool">
+              {getTranslated("Rating, then pool")}
+            </option>
+            <option value="poolThenRating">
+              {getTranslated("Pool, then rating")}
+            </option>
+          </Select>
         </SettingsGridField>
       )}
       <SettingsGridField label="Ability which raises Hit Threshold at a rating of 8">

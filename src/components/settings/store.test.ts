@@ -89,7 +89,7 @@ const initialState: State = {
     migrationAttempts: 0,
     migrationLastError: "",
     useTurnPassingInitiative: false,
-    usePoolForInitiative: false,
+    initiativeOrder: "ratingThenPool",
     hitThresholdAbility: "",
     useDamageApplication: false,
     useGunfireOnHumans: false,

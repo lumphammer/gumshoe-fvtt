@@ -11,6 +11,7 @@ import type {
 import type { ValidatorAbilityLayout } from "./abilityLayoutValidator";
 import type { ValidatorCardCategories } from "./cardCategoriesValidator";
 import type { ValidatorEquipmentCategories } from "./equipmentCategoriesValidator";
+import type { ValidatorInitiativeOrder } from "./initiativeOrderValidator";
 import type { ValidatorPersonalDetails } from "./personalDetailsValidator";
 import type { ValidatorStats } from "./statsValidator";
 
@@ -66,6 +67,13 @@ describe("abilityCategoriesValidator", () => {
   it("should give back the types package's categories", () => {
     expectTypeOf<ValidatorAbilityCategories>().toEqualTypeOf<
       AbilityCategory[]
+    >();
+  });
+});
+describe("initiativeOrderValidator", () => {
+  it("should match the type from the types package", () => {
+    expectTypeOf<ValidatorInitiativeOrder | undefined>().toEqualTypeOf<
+      PresetV1["initiativeOrder"]
     >();
   });
 });

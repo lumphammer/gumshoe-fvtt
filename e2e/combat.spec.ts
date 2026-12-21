@@ -319,7 +319,7 @@ test("initiative can go by pool then rating, as it was when worked out", async (
 }) => {
   await setSettings(page, {
     useTurnPassingInitiative: false,
-    usePoolForInitiative: true,
+    initiativeOrder: "poolThenRating",
   });
   const scores: [name: string, rating: number, pool: number][] = [
     ["Spent", 8, 2],

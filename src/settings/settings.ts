@@ -1,6 +1,7 @@
 import type {
   AbilityCategory,
   AbilityLayout,
+  InitiativeOrder,
   PresetV1,
 } from "@lumphammer/investigator-fvtt-types";
 import { z } from "zod";
@@ -24,6 +25,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import { initiativeOrderValidator } from "./validators/initiativeOrderValidator";
 import { abilityLayoutValidator } from "./validators/abilityLayoutValidator";
 import { cardCategoriesValidator } from "./validators/cardCategoriesValidator";
 import { equipmentCategoriesValidator } from "./validators/equipmentCategoriesValidator";
@@ -233,10 +235,13 @@ export const settings = {
     name: "Use turn-passing initiative?",
     default: defaultSettings.useTurnPassingInitiative,
   }),
-  usePoolForInitiative: createSettingBoolean({
-    key: "usePoolForInitiative",
-    name: "Order initiative by current pool, then rating?",
-    default: defaultSettings.usePoolForInitiative,
+  initiativeOrder: createSetting<InitiativeOrder>()(
+    String,
+    initiativeOrderValidator,
+  )({
+    key: "initiativeOrder",
+    name: "Calculate initiative by",
+    default: defaultSettings.initiativeOrder,
   }),
   hitThresholdAbility: createSettingString({
     key: "hitThresholdAbility",
