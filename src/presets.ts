@@ -131,7 +131,7 @@ export const defaultSettings: Required<PresetV1> = {
   },
   useNpcCombatBonuses: false,
   useTurnPassingInitiative: false,
-  usePoolForInitiative: false,
+  initiativeOrder: "ratingThenPool",
   hitThresholdAbility: "",
   // on everywhere: it only adds targets to attack cards, and nothing is
   // applied until someone asks

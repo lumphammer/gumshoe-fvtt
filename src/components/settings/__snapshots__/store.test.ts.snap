@@ -156,7 +156,7 @@ exports[`reducer > should apply a preset 1`] = `
 @@ -84,31 +86,58 @@
       "migrationLastError": "",
       "useTurnPassingInitiative": false,
-      "usePoolForInitiative": false,
+      "initiativeOrder": "ratingThenPool",
 -     "hitThresholdAbility": "",
 -     "useDamageApplication": false,
 +     "hitThresholdAbility": "Athletics",

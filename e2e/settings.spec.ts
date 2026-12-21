@@ -54,6 +54,35 @@ test("changing a setting and saving it", async ({ page }) => {
   ).toBe(true);
 });
 
+test("choosing what initiative is calculated by, for classic initiative only", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    useTurnPassingInitiative: false,
+    initiativeOrder: "ratingThenPool",
+  });
+  const app = await openSystemSettings(page);
+  await goTo(app, "Combat", "Combat options");
+  const order = app.getByLabel("Calculate initiative by");
+  await expect(order).toHaveValue("ratingThenPool");
+  await order.selectOption({ label: "Pool, then rating" });
+  await app.getByLabel("Use turn-passing initiative?").click();
+  await expect(order).toHaveCount(0);
+  await app.getByLabel("Use turn-passing initiative?").click();
+  await expect(order).toHaveValue("poolThenRating");
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect(
+    await page.evaluate(
+      () =>
+        game.settings.get(
+          "investigator",
+          "initiativeOrder" as never,
+        ) as unknown,
+    ),
+  ).toBe("poolThenRating");
+});
+
 test("applying a setting keeps the window open", async ({ page }) => {
   await setSettings(page, { useDamageApplication: false });
   const app = await openSystemSettings(page);

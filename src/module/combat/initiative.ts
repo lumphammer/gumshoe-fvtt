@@ -13,6 +13,8 @@
  * numbers at the time, so spending points mid-fight doesn't change the order.
  */
 
+import type { InitiativeOrder } from "@lumphammer/investigator-fvtt-types";
+
 export interface ClassicInitiative {
   initiative: number;
   goesFirst: boolean;
@@ -25,8 +27,9 @@ interface InitiativeAbility {
 
 export function initiativeFromAbility(
   ability: InitiativeAbility | undefined,
-  poolFirst: boolean,
+  order: InitiativeOrder,
 ): ClassicInitiative {
+  const poolFirst = order === "poolThenRating";
   const rating = ability?.system.rating ?? 0;
   const pool = ability?.system.pool ?? 0;
   return {

@@ -16,9 +16,9 @@ import { InvestigatorCombatant } from "./InvestigatorCombatant";
 function getGumshoeInitiative(
   actor: Actor.Implementation | undefined | null | string,
 ): ClassicInitiative {
-  const poolFirst = settings.usePoolForInitiative.get();
+  const order = settings.initiativeOrder.get();
   if (!isActiveCharacterActor(actor)) {
-    return initiativeFromAbility(undefined, poolFirst);
+    return initiativeFromAbility(undefined, order);
   }
   // get the ability name, and if not set, use the first one on the system
   // config (we had a bug where some chars were getting created without an
@@ -37,7 +37,7 @@ function getGumshoeInitiative(
   );
   return initiativeFromAbility(
     isGeneralAbilityItem(ability) ? ability : undefined,
-    poolFirst,
+    order,
   );
 }
 

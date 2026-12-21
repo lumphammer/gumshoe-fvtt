@@ -152,9 +152,9 @@
       "type": "boolean",
       "description": "Use turn-passing initiative, AKA popcorn or lancer-style."
     },
-    "usePoolForInitiative": {
-      "type": "boolean",
-      "description": "Trail of Cthulhu 2e (PG p. 92): order classic initiative by the current pool of a combatant's initiative ability, with its rating breaking ties, instead of the other way round. It's read when initiative is worked out: spending points afterwards doesn't change the order. Defaults to off."
+    "initiativeOrder": {
+      "$ref": "#/definitions/InitiativeOrder",
+      "description": "What classic initiative is worked out from. Defaults to \"ratingThenPool\". Spending points afterwards doesn't change the order."
     },
     "hitThresholdAbility": {
       "type": "string",
@@ -392,6 +392,11 @@
     "StatPlacement": {
       "type": "string",
       "enum": ["header", "combat"]
+    },
+    "InitiativeOrder": {
+      "type": "string",
+      "enum": ["ratingThenPool", "poolThenRating"],
+      "description": "Whether classic initiative goes by the rating of a combatant's initiative ability, with its current pool breaking ties, or the other way round (as in Trail of Cthulhu 2e, PG p. 92)."
     },
     "EquipmentCategory": {
       "type": "object",
