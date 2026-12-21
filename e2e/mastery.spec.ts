@@ -23,11 +23,12 @@ async function forceDiceInTurn(page: Page, faces: number[]) {
   }, faces);
 }
 
-const extraDie = (sheet: Locator) => sheet.getByLabel("Extra die");
+const extraDie = (sheet: Locator) =>
+  sheet.getByRole("switch", { name: "Mastery" });
 
-/** Tick the box (the real input is hidden behind its label) */
+/** Flip the switch, by its label */
 const buyExtraDie = (sheet: Locator) =>
-  sheet.getByText("Extra die", { exact: true }).click();
+  sheet.getByText("Mastery", { exact: true }).click();
 
 const pickSpend = (sheet: Locator, spend: string) =>
   sheet.getByRole("radiogroup").first().getByText(spend).click();
@@ -57,8 +58,8 @@ test("an extra die costs a point, and the higher die counts", async ({
   await buyExtraDie(sheet);
   await sheet.getByRole("button", { name: "Test", exact: true }).click();
   const card = lastChatMessage(page);
-  await expect(card.getByTestId("extra-die-spend")).toHaveText(
-    "1 spent on an extra die",
+  await expect(card.getByTestId("mastery-spend")).toHaveText(
+    "1 spent on Mastery",
   );
   await expect(card.locator(".dice-total")).toHaveText("4");
   await expect(card.getByTestId("dropped-die")).toHaveText("1");
@@ -69,7 +70,7 @@ test("an extra die costs a point, and the higher die counts", async ({
   // it was only for that test
   await expect(extraDie(sheet)).not.toBeChecked();
   await sheet.getByRole("button", { name: "Test", exact: true }).click();
-  await expect(card.getByTestId("extra-die-spend")).toHaveCount(0);
+  await expect(card.getByTestId("mastery-spend")).toHaveCount(0);
   expect(await getPool(page, actorId)).toBe(7);
 });
 
@@ -129,7 +130,7 @@ test("withdrawing a test gives the point back too", async ({
   await pickSpend(sheet, "2");
   await sheet.getByRole("button", { name: "Test", exact: true }).click();
   const card = lastChatMessage(player);
-  await expect(card.getByTestId("extra-die-spend")).toBeVisible();
+  await expect(card.getByTestId("mastery-spend")).toBeVisible();
   await expect.poll(() => getPool(page, actorId)).toBe(5);
   await card.getByRole("button", { name: "Cancel test" }).click();
   await expect(card.getByTestId("test-cancelled")).toBeVisible();
@@ -150,7 +151,7 @@ test.describe("attacking", () => {
     await pickSpend(sheet, "2");
     await sheet.getByRole("button", { name: /^Attack with/ }).click();
     const card = lastChatMessage(page);
-    await expect(card.getByTestId("extra-die-spend")).toBeVisible();
+    await expect(card.getByTestId("mastery-spend")).toBeVisible();
     await expect(card.locator(".dice-total")).toHaveText(["8", "3"]);
     await expect(card.getByTestId("dropped-die")).toHaveText(["1"]);
     const { hitDie, pool } = await page.evaluate((pcId) => {

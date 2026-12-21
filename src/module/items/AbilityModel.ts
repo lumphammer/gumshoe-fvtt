@@ -136,7 +136,7 @@ export abstract class AbilityModel<
     }
     if (extraDie && !this.canBuyExtraDie()) {
       ui.notifications?.warn(
-        getTranslated("CantBuyAnExtraDie", { AbilityName: this.parent.name }),
+        getTranslated("CantUseMastery", { AbilityName: this.parent.name }),
       );
       return;
     }

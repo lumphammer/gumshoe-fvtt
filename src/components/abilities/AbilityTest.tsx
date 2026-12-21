@@ -43,7 +43,7 @@ import {
 } from "../../module/zeroRated/rules";
 import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "./ConditionsWarning";
-import { ExtraDieField } from "./ExtraDieField";
+import { MasteryField } from "./MasteryField";
 import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
 import { standardDifficulty } from "../../module/abilityTests/outcome";
@@ -368,7 +368,7 @@ export const AbilityTest = memo(function AbilityTest({
         />
       </GridField>
       {fromActor.offersExtraDie && (
-        <ExtraDieField
+        <MasteryField
           checked={extraDie}
           onChange={setExtraDieWanted}
           disabled={!canAffordExtraDie}

@@ -9,7 +9,7 @@ import type { DifficultyModifier } from "../../module/abilityTests/outcome";
 import { Translate } from "../Translate";
 import { useAbilityCardHeader } from "./useAbilityCardHeader";
 import { DiceTerms } from "./DiceTerms";
-import { ExtraDieSpend } from "./ExtraDieSpend";
+import { MasterySpend } from "./MasterySpend";
 import {
   DifficultyReminder,
   TestRequest,
@@ -142,7 +142,7 @@ export const AbilityTestCard = React.memo(
                   <Translate>Spent</Translate> {spend}
                 </span>
               )}
-              <ExtraDieSpend spend={extraDieSpend} />
+              <MasterySpend spend={extraDieSpend} />
               {abilities.map((ability, i) => (
                 <div key={i} data-testid="powering-draw">
                   {formatAbilityDraw(ability)}

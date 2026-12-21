@@ -41,7 +41,7 @@ import {
 } from "../../module/zeroRated/rules";
 import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "../abilities/ConditionsWarning";
-import { ExtraDieField } from "../abilities/ExtraDieField";
+import { MasteryField } from "../abilities/MasteryField";
 import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Panel } from "../Panel";
 import { WeaponAmmoField } from "./WeaponAmmoField";
@@ -529,7 +529,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
           />
         </GridField>
         {offersExtraDie && (
-          <ExtraDieField
+          <MasteryField
             checked={extraDie}
             onChange={setExtraDieWanted}
             disabled={!canAffordExtraDie}

@@ -11,7 +11,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { Translate } from "../Translate";
 import { AttackTargets } from "./AttackTargets";
 import { DiceTerms } from "./DiceTerms";
-import { ExtraDieSpend } from "./ExtraDieSpend";
+import { MasterySpend } from "./MasterySpend";
 import { DamagingFailureNotice } from "./TestResolution";
 import { css, cx } from "../../styled-system/css";
 import { clickable } from "../clickable";
@@ -151,7 +151,7 @@ export const AttackCard = React.memo(
             {": "}
             <DiceTerms terms={hitRoll.terms} />
             {" ="}
-            <ExtraDieSpend spend={extraDieSpend} />
+            <MasterySpend spend={extraDieSpend} />
           </div>
           {/* HIT RESULT */}
           <a

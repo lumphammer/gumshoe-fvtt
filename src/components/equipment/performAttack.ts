@@ -185,7 +185,7 @@ export const performAttack =
     }
     if (extraDie && !ability.system.canBuyExtraDie()) {
       ui.notifications?.warn(
-        getTranslated("CantBuyAnExtraDie", { AbilityName: ability.name }),
+        getTranslated("CantUseMastery", { AbilityName: ability.name }),
       );
       return;
     }
