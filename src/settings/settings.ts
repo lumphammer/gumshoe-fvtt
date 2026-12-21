@@ -185,6 +185,11 @@ export const settings = {
     name: "Does being Hurt affect tests and spends?",
     default: defaultSettings.useHurtPenalties,
   }),
+  useMastery: createSettingBoolean({
+    key: "useMastery",
+    name: "Can PCs buy an extra die with a rating of 8+ (Mastery)?",
+    default: defaultSettings.useMastery,
+  }),
   useConsciousnessTests: createSettingBoolean({
     key: "useConsciousnessTests",
     name: "Use consciousness tests?",

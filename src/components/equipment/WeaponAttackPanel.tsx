@@ -39,7 +39,9 @@ import {
   getZeroRatedRules,
   hasZeroRatedPenalties,
 } from "../../module/zeroRated/rules";
+import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "../abilities/ConditionsWarning";
+import { ExtraDieField } from "../abilities/ExtraDieField";
 import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Panel } from "../Panel";
 import { WeaponAmmoField } from "./WeaponAmmoField";
@@ -125,6 +127,8 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
 }: WeaponAttackPanelProps) {
   const [spend, setSpend] = useState(0);
   const [bonusPool, setBonusPool] = useState(0);
+  // an extra die, if it's allowed (Mastery: Trail of Cthulhu 2e, PG p. 85)
+  const [extraDieWanted, setExtraDieWanted] = useState(false);
   const [fireMode, setFireMode] = useState<FireMode>("single");
   // by name: which ranges are offered can change under it
   const [rangeName, setRangeName] = useState<string | null>(null);
@@ -148,6 +152,8 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     fullAutoSpendAbilities: s.fullAutoSpendAbilities,
     zeroRatedTests: s.zeroRatedTests,
     zeroRatedAttacks: s.zeroRatedAttacks,
+    useMastery: s.useMastery,
+    stabilityAbility: s.stabilityAbility,
   }));
   const abilityName = system.ability;
 
@@ -188,6 +194,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         rating: attackAbility.system.rating,
         zeroRated: attackAbility.system.zeroRated,
       },
+      ownerType: actor?.type,
       fullAutoAbilities: needsExtraAbilities
         ? settings.fullAutoSpendAbilities.flatMap((name) => find(name) ?? [])
         : [],
@@ -267,11 +274,23 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   // shooting at some ranges costs points, which don't add to the roll
   // (p. 098). They come out of the same pool, before the spend.
   const rangeSpend = effectiveRange?.spend ?? 0;
-  const { rangeAffordable, available } = getSpendAfterRange({
+  const { rangeAffordable, available: afterRange } = getSpendAfterRange({
     pool: ability?.pool ?? 0,
     bonusPool,
     rangeSpend,
   });
+  // nor does buying an extra die
+  const offersExtraDie =
+    ability !== undefined &&
+    fromActor.abilityRating !== undefined &&
+    canBuyExtraDie(
+      { name: ability.name, rating: fromActor.abilityRating.rating },
+      fromActor.ownerType,
+      settings,
+    );
+  const canAffordExtraDie = afterRange >= extraDieCost;
+  const extraDie = offersExtraDie && canAffordExtraDie && extraDieWanted;
+  const available = extraDie ? afterRange - extraDieCost : afterRange;
   const spendOptions = getSpendOptions(available);
   // if points get spent elsewhere, don't leave more selected than is left
   if (spend > available) {
@@ -325,6 +344,8 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       weapon: item,
       extraSpends: liveExtraSpends,
       resetExtraSpends: () => setExtraSpendsByName({}),
+      extraDie,
+      setExtraDie: setExtraDieWanted,
     })({
       rangeName: effectiveRange.name,
       rangeDamage: effectiveRange.damage,
@@ -507,6 +528,13 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
             options={spendOptions}
           />
         </GridField>
+        {offersExtraDie && (
+          <ExtraDieField
+            checked={extraDie}
+            onChange={setExtraDieWanted}
+            disabled={!canAffordExtraDie}
+          />
+        )}
         {extraSpends.map((extra) => (
           <GridField
             key={extra.ability._id}

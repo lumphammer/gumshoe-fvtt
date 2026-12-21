@@ -515,6 +515,13 @@ export interface PresetV1 {
    */
   useHurtPenalties?: boolean;
   /**
+   * Use Mastery (Trail of Cthulhu 2e's optional Pulp rule, PG p. 85)? A PC
+   * with a rating of 8 or more in a General ability, except Stability, can
+   * spend 1 point on an extra die for a test or an attack, and take the higher
+   * of the two. Defaults to off.
+   */
+  useMastery?: boolean;
+  /**
    * Do PCs test to stay conscious (Trail of Cthulhu 2e, PG p. 90) when their
    * Health first drops below 0, and when it first leaves them Seriously
    * Wounded? The Difficulty is how far below 0 it is, and they can lower it

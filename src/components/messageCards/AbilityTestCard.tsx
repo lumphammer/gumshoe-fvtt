@@ -9,6 +9,7 @@ import type { DifficultyModifier } from "../../module/abilityTests/outcome";
 import { Translate } from "../Translate";
 import { useAbilityCardHeader } from "./useAbilityCardHeader";
 import { DiceTerms } from "./DiceTerms";
+import { ExtraDieSpend } from "./ExtraDieSpend";
 import {
   DifficultyReminder,
   TestRequest,
@@ -32,6 +33,8 @@ interface AbilityTestCardProps {
   status?: AbilityTestStatus;
   /** points spent from the ability's pool, shown on a request */
   spend?: number;
+  /** points spent from it on an extra die */
+  extraDieSpend?: number;
   /** null on cards from before tests had a Difficulty: then the modifiers
    * are reminders */
   difficulty?: { base: number | null; hidden: boolean } | null;
@@ -59,6 +62,7 @@ export const AbilityTestCard = React.memo(
     difficultyModifiers = noModifiers,
     status = "rolled",
     spend = 0,
+    extraDieSpend = 0,
     difficulty = null,
     isGM = false,
     isRequester = false,
@@ -138,6 +142,7 @@ export const AbilityTestCard = React.memo(
                   <Translate>Spent</Translate> {spend}
                 </span>
               )}
+              <ExtraDieSpend spend={extraDieSpend} />
               {abilities.map((ability, i) => (
                 <div key={i} data-testid="powering-draw">
                   {formatAbilityDraw(ability)}

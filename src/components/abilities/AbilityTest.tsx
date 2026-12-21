@@ -41,7 +41,9 @@ import {
   getZeroRatedRules,
   hasZeroRatedPenalties,
 } from "../../module/zeroRated/rules";
+import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "./ConditionsWarning";
+import { ExtraDieField } from "./ExtraDieField";
 import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
 import { standardDifficulty } from "../../module/abilityTests/outcome";
@@ -75,6 +77,8 @@ export const AbilityTest = memo(function AbilityTest({
   const [spend, setSpend] = useState(0);
   // a spend waiting on its confirmation or the server: no second one meanwhile
   const [spending, setSpending] = useState(false);
+  // an extra die, if it's allowed (Mastery: Trail of Cthulhu 2e, PG p. 85)
+  const [extraDieWanted, setExtraDieWanted] = useState(false);
   // points to spend from each Bond, by id
   const [bondSpends, setBondSpends] = useState<Record<string, number>>({});
   // points from the powering ability's pool, on the roll
@@ -143,6 +147,13 @@ export const AbilityTest = memo(function AbilityTest({
       // Trail of Cthulhu 2e: spending the last points of an ability like Psi
       // leaves its owner Exhausted (PG pp. 64, 101), unless they already are
       canExhaust: isGeneral && ability.system.exhaustsAtZero && !exhausted,
+      offersExtraDie:
+        isGeneral &&
+        canBuyExtraDie(
+          { name: ability.name, rating: ability.system.rating },
+          snapshot?.type,
+          settings,
+        ),
       actorName: snapshot?.name ?? "",
       // a Boosted ability's simple spend gives a point back (a test doesn't)
       spendRefund: settings.useBoost && ability.system.boost === true ? 1 : 0,
@@ -189,8 +200,17 @@ export const AbilityTest = memo(function AbilityTest({
     canTest &&
     powered.exhausts &&
     doesSpendExhaust(powered.pool, activationCost + usedPoweringSpend);
+  const canAffordExtraDie = ability.system.pool >= extraDieCost;
+  const extraDie =
+    fromActor.offersExtraDie && canAffordExtraDie && extraDieWanted;
+  const extraDieSpend = extraDie ? extraDieCost : 0;
+  const maxSpend = ability.system.pool - extraDieSpend;
+  // buying an extra die with everything spent takes a point off the spend
+  if (extraDie && spend > maxSpend) {
+    setSpend(maxSpend);
+  }
   const testExhausts =
-    canExhaust && doesSpendExhaust(ability.system.pool, spend);
+    canExhaust && doesSpendExhaust(ability.system.pool, spend + extraDieSpend);
   const simpleSpendExhausts =
     canExhaust && doesSpendExhaust(ability.system.pool, spend, spendRefund);
 
@@ -234,13 +254,14 @@ export const AbilityTest = memo(function AbilityTest({
     } else {
       void methods.testAbility(
         spend,
-        { bondSpends: spends, poweringSpend: usedPoweringSpend },
+        { bondSpends: spends, poweringSpend: usedPoweringSpend, extraDie },
         pickedDifficulty,
       );
     }
     setSpend(0);
     setBondSpends({});
     setPoweringSpend(0);
+    setExtraDieWanted(false);
     setPickedDifficulty(undefined);
     onDone?.();
   };
@@ -341,10 +362,17 @@ export const AbilityTest = memo(function AbilityTest({
         <SpendButtons
           value={spend}
           onChange={setSpend}
-          max={ability.system.pool}
+          max={maxSpend}
           overflowToMax
         />
       </GridField>
+      {fromActor.offersExtraDie && (
+        <ExtraDieField
+          checked={extraDie}
+          onChange={setExtraDieWanted}
+          disabled={!canAffordExtraDie}
+        />
+      )}
       {powered !== null && (
         <GridField
           label={

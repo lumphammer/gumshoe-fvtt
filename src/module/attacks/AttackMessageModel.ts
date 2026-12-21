@@ -78,7 +78,7 @@ export const attackDataSchema = {
     initial: "single",
   }),
   hitTotal: new NumberField({ nullable: false, required: true, initial: 0 }),
-  /** the unmodified die, for critical hits */
+  /** the unmodified die (the higher of two), for critical hits */
   hitDie: new NumberField({ nullable: false, required: true, initial: 0 }),
   /** snapshot of whether the attacker was Hurt when they attacked */
   attackerIsHurt: new BooleanField({
@@ -173,6 +173,14 @@ export const attackMessageSchema = {
   rangeName: new StringField({ nullable: false, required: true }),
   /** points spent just to shoot at that range (Extended Range, p. 098) */
   rangeSpend: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
+  /** points spent on an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
+  extraDieSpend: new NumberField({
     nullable: false,
     required: true,
     integer: true,

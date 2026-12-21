@@ -386,21 +386,21 @@ export function getSpendAfterRange({
 }
 
 /**
- * Pays for an attack: the spend (which adds to the roll) plus the range spend
- * (which doesn't). The bonus pool goes first, then the ability's pool.
+ * Pays for an attack: the spend (which adds to the roll) plus any costs which
+ * don't (shooting at some ranges, an extra die). The bonus pool goes first, then the ability's pool.
  */
 export function payForAttack({
   pool,
   bonusPool,
   spend,
-  rangeSpend,
+  costs,
 }: {
   pool: number;
   bonusPool: number;
   spend: number;
-  rangeSpend: number;
+  costs: number;
 }): { affordable: boolean; pool: number; bonusPool: number } {
-  const cost = spend + rangeSpend;
+  const cost = spend + costs;
   const poolHit = Math.max(0, cost - bonusPool);
   return {
     affordable: cost <= pool + bonusPool,

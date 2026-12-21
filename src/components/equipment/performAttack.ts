@@ -27,6 +27,7 @@ import {
   payForAttack,
 } from "../../module/attacks/rules";
 import type { AttackData } from "../../module/attacks/types";
+import { extraDieCost, getTestDice } from "../../module/mastery/rules";
 import type { ZeroRatedRules } from "../../module/zeroRated/rules";
 import { assertAbilityItem, isAbilityItem } from "../../module/items/exports";
 import { isGeneralAbilityItem } from "../../module/items/generalAbility";
@@ -54,6 +55,9 @@ type PerformAttackArgs1 = {
   /** only used for full-auto */
   extraSpends?: ExtraSpend[];
   resetExtraSpends?: () => void;
+  /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
+  extraDie?: boolean;
+  setExtraDie?: (value: boolean) => void;
 };
 
 type PerformAttackArgs2 = {
@@ -158,6 +162,8 @@ export const performAttack =
     setBonusPool,
     extraSpends = [],
     resetExtraSpends,
+    extraDie = false,
+    setExtraDie,
   }: PerformAttackArgs1) =>
   async ({
     rangeName,
@@ -177,6 +183,13 @@ export const performAttack =
       );
       return;
     }
+    if (extraDie && !ability.system.canBuyExtraDie()) {
+      ui.notifications?.warn(
+        getTranslated("CantBuyAnExtraDie", { AbilityName: ability.name }),
+      );
+      return;
+    }
+    const extraDieSpend = extraDie ? extraDieCost : 0;
     // the attack panel shouldn't let these through, but just in case
     const availableFireModes = getAvailableFireModes({
       weaponFireModes: weapon.system.fireModes,
@@ -226,7 +239,7 @@ export const performAttack =
         pool: currentPool,
         bonusPool,
         spend: Number(spend),
-        rangeSpend,
+        costs: rangeSpend + extraDieSpend,
       });
       if (
         !payment.affordable ||
@@ -253,9 +266,11 @@ export const performAttack =
           );
           setBonusPool(bonusPool);
           setSpend(spend);
+          setExtraDie?.(extraDie);
         });
         setBonusPool(payment.bonusPool);
         setSpend(0);
+        setExtraDie?.(false);
         for (const extra of usableExtraSpends) {
           const extraAbility = extra.ability;
           if (extra.spend > 0 && isAbilityItem(extraAbility)) {
@@ -278,7 +293,7 @@ export const performAttack =
           useBoost && ability !== undefined && ability.system.boost;
         const boost = isBoosted ? 1 : 0;
 
-        let hitTerm = "1d6 + @spend";
+        let hitTerm = `${getTestDice(extraDie)} + @spend`;
         const hitParams: { [name: string]: number } = { spend };
         if (isBoosted) {
           hitTerm += " + @boost";
@@ -393,6 +408,7 @@ export const performAttack =
             weaponImg: weapon.img ?? "",
             rangeName,
             rangeSpend,
+            extraDieSpend,
           },
         });
       } catch (error) {

@@ -12,6 +12,7 @@ type CheckboxProps = {
   title?: string;
   /** its name, when no label names it (or the title, if there's one) */
   ariaLabel?: string;
+  disabled?: boolean;
 };
 
 /**
@@ -21,9 +22,16 @@ type CheckboxProps = {
  * Inspired by https://jsfiddle.net/maxshuty/2cs0dj54/
  */
 export const Checkbox = React.memo<CheckboxProps>(
-  ({ checked, onChange, className, title, ariaLabel = title }) => {
+  ({
+    checked,
+    onChange,
+    className,
+    title,
+    ariaLabel = title,
+    disabled = false,
+  }) => {
     const id = useContext(IdContext);
-    const isEditable = useIsEditable();
+    const isEditable = useIsEditable() && !disabled;
     const classes = checkbox();
 
     return (

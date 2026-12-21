@@ -91,6 +91,7 @@ it("should accept an older export without the damage application settings", () =
     "defaultTestDifficulty",
     "useExhaustion",
     "useHurtPenalties",
+    "useMastery",
     "useConsciousnessTests",
     "initiativeOrder",
     "npcsDieBelowZero",
@@ -178,8 +179,8 @@ it("should reject an unknown ability layout", () => {
   ).toThrow();
 });
 
-it("should preserve the Hurt penalties setting through a round trip", () => {
-  const exportedSettings = { useHurtPenalties: true };
+it("should preserve the Hurt penalties and Mastery settings through a round trip", () => {
+  const exportedSettings = { useHurtPenalties: true, useMastery: true };
 
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,
