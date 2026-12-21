@@ -33,6 +33,8 @@ import { getCappedRating, getRefreshedPool } from "../bonds/adaptation";
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse } from "../stability/states";
 import { isExhausted } from "../exhaustion/isExhausted";
+import { findHealthAbility } from "../attacks/health";
+import { hasHurtPenalties } from "../hurt/isHurt";
 import type { Draw } from "../abilityTests/draws";
 import {
   findOverdrawn,
@@ -153,13 +155,15 @@ export abstract class AbilityModel<
     );
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
     // GREEN, p. 113), and Exhausted, another +1 (Trail of Cthulhu 2e, PG
-    // p. 101). A zero-rated ability can have its own modifier.
+    // p. 101). So does being Hurt (PG p. 90). A zero-rated ability can have
+    // its own modifier.
     const difficultyModifiers =
       this.parent.type === constants.generalAbility
         ? [
             ...getGeneralTestDifficultyModifiers(
               this.getOwnerStabilityState(),
               isExhausted(this.parent.actor),
+              this.isAffectedByBeingHurt(),
             ),
             ...getZeroRatedDifficultyModifiers(zeroRated),
           ]
@@ -318,17 +322,32 @@ export abstract class AbilityModel<
   }
 
   /**
+   * Whether tests with this ability are harder because its owner is Hurt.
+   * Not tests of Health: they're to stay conscious, which being Hurt doesn't
+   * make harder (Fall of DELTA GREEN, p. 094).
+   */
+  private isAffectedByBeingHurt(): boolean {
+    const actor = this.parent.actor;
+    return (
+      !!actor &&
+      hasHurtPenalties(actor) &&
+      findHealthAbility(actor)?.id !== this.parent.id
+    );
+  }
+
+  /**
    * Spend, but ask first if it's an Investigative ability and the owner is
-   * Shaken (or worse): they can't spend Investigative points (Fall of DELTA
-   * GREEN, p. 113), though the GM may allow it. Resolves to whether it spent.
+   * Shaken (or worse) or Hurt (or worse): they can't spend Investigative
+   * points (Fall of DELTA GREEN, p. 113; Trail of Cthulhu 2e, PG p. 90),
+   * though the GM may allow it. Resolves to whether it spent.
    */
   confirmSpendAbility = async (spend: number): Promise<boolean> => {
     const state = this.getOwnerStabilityState();
     if (
       spend > 0 &&
       this.parent.type === constants.investigativeAbility &&
-      state !== null &&
-      isShakenOrWorse(state)
+      ((state !== null && isShakenOrWorse(state)) ||
+        hasHurtPenalties(this.parent.actor))
     ) {
       const yes = await confirmADoodleDo({
         message: "SpendWhileShakenConfirm",

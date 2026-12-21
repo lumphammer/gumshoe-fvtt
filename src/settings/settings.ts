@@ -178,6 +178,11 @@ export const settings = {
     name: "Use the Exhausted condition?",
     default: defaultSettings.useExhaustion,
   }),
+  useHurtPenalties: createSettingBoolean({
+    key: "useHurtPenalties",
+    name: "Does being Hurt affect tests and spends?",
+    default: defaultSettings.useHurtPenalties,
+  }),
   zeroRatedTests: createSetting<Mandatory<PresetV1["zeroRatedTests"]>>()(
     Object,
     zeroRatedRulesValidator,

@@ -13,8 +13,8 @@ import {
   pickTargetTokens,
   rollToRecord,
 } from "../../module/attacks/attackTargets";
-import { getHealth } from "../../module/attacks/health";
 import { isExhausted } from "../../module/exhaustion/isExhausted";
+import { isHurt } from "../../module/hurt/isHurt";
 import type { FireMode } from "../../module/attacks/rules";
 import { getFullAutoLethality } from "../../module/attacks/lethality";
 import {
@@ -23,7 +23,6 @@ import {
   getMinimumSpend,
   isSamePendingJam,
   isShotDry,
-  hurtHealth,
   isMultiTargetFireMode,
   payForAttack,
 } from "../../module/attacks/rules";
@@ -93,12 +92,11 @@ async function buildAttackData({
   zeroRated: ZeroRatedRules | null;
 }): Promise<{ attack: AttackData; extraRolls: AnyRoll[] }> {
   assertGame(game);
-  const attackerHealth = weapon.actor ? getHealth(weapon.actor) : null;
   let attack: AttackData = {
     fireMode,
     hitTotal: hitRoll.total ?? 0,
     hitDie: hitRoll.dice[0]?.total ?? 0,
-    attackerIsHurt: attackerHealth !== null && attackerHealth <= hurtHealth,
+    attackerIsHurt: isHurt(weapon.actor),
     attackerIsExhausted: isExhausted(weapon.actor),
     zeroRatedHitThresholdModifier: zeroRated?.difficultyModifier ?? 0,
     oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,

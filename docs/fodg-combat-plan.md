@@ -25,6 +25,8 @@ Derived purely from the Health pool — no separate status field:
 stored pre-application value.
 
 A Hurt attacker adds +1 to their opponents' Hit Thresholds (p. 094).
+With `useHurtPenalties` on, their General tests (but not Health's) are at +1
+Difficulty too, and Investigative spends ask first (`src/module/hurt/`).
 
 ### Lethality (p. 093 + rules summary + Impact rules)
 

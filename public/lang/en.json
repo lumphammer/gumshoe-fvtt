@@ -135,6 +135,7 @@
   "investigator.DefaultDifficulty": "Default Difficulty",
   "investigator.HideTheDifficultyFromPlayersWhenTheGMSetsIt": "Hide the Difficulty from players when the GM sets it?",
   "investigator.UseTheExhaustedCondition": "Use the Exhausted condition?",
+  "investigator.DoesBeingHurtAffectTestsAndSpends": "Does being Hurt affect tests and spends?",
   "investigator.Exhausted": "Exhausted",
   "investigator.ZeroRatedGeneralAbilities": "Zero-rated General abilities",
   "investigator.ZeroRatedAbilitiesDescription": "When a character uses a General ability with a rating of zero",

@@ -592,7 +592,7 @@ export class PCModel extends ActiveCharacterModel<
 
   /**
    * What changes the Difficulty of this Agent's Stability test after a team
-   * crisis: Shaken or worse, and Exhausted
+   * crisis: Shaken or worse, Exhausted, and Hurt or worse
    */
   getTeamCrisisDifficultyModifiers(): DifficultyModifier[] {
     return getTeamCrisisDifficultyModifiersIn(this.view());

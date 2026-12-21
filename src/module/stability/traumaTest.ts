@@ -10,6 +10,7 @@ import type { PCActor } from "../actors/pc";
 import { getTraumaTestDifficultyIn } from "../actors/pcDerived";
 import { clampBondPoints, getMaxBondSpend } from "../bonds/rules";
 import { isExhausted } from "../exhaustion/isExhausted";
+import { hasHurtPenalties } from "../hurt/isHurt";
 import type { BondItem } from "../items/bond";
 import { getStabilityThresholds, isSanityOn } from "./settings";
 import type { LastTraumaTest, TraumaTestRecord } from "./trauma";
@@ -77,11 +78,13 @@ export async function traumaTest(
   const state = getTraumaState(stability.system.pool, thresholds);
   const shaken = state !== "steady";
   const exhausted = isExhausted(actor);
+  const hurt = hasHurtPenalties(actor);
   const difficulty = getTraumaDifficulty({
     ...trauma,
     adapted,
     state,
     exhausted,
+    hurt,
   });
   const bondTotal = usedBondSpends.reduce((sum, { spend }) => sum + spend, 0);
   const roll = new Roll("1d6 + @spend + @bonds", {
@@ -120,6 +123,7 @@ export async function traumaTest(
     adapted,
     shaken,
     exhausted,
+    hurt,
     potentialLoss,
     die,
     total,

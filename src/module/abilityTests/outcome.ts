@@ -4,6 +4,7 @@
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse, shakenDifficultyPenalty } from "../stability/states";
 import { exhaustedDifficultyPenalty } from "../exhaustion/rules";
+import { hurtDifficultyPenalty } from "../hurt/rules";
 import type { ZeroRatedRules } from "../zeroRated/rules";
 
 /** The usual Difficulty of a test */
@@ -81,6 +82,11 @@ export type DifficultyModifier =
       amount: number;
     }
   | {
+      /** Hurt, or worse (Trail of Cthulhu 2e, PG p. 90) */
+      kind: "hurt";
+      amount: number;
+    }
+  | {
       /** testing an ability with a rating of 0 (see `zeroRated/rules.ts`) */
       kind: "zeroRated";
       amount: number;
@@ -91,6 +97,7 @@ export type DifficultyModifierKind = DifficultyModifier["kind"];
 export const difficultyModifierKinds = [
   "stabilityState",
   "exhausted",
+  "hurt",
   "zeroRated",
 ] as const satisfies readonly DifficultyModifierKind[];
 
@@ -121,7 +128,7 @@ export function fromStoredDifficultyModifier({
   state,
   amount,
 }: StoredDifficultyModifier): DifficultyModifier | null {
-  if (kind === "exhausted" || kind === "zeroRated") return { kind, amount };
+  if (kind !== "stabilityState") return { kind, amount };
   return state === null ? null : { kind, state, amount };
 }
 
@@ -148,12 +155,14 @@ export function getTestDifficulty(
 /**
  * What changes the Difficulty of a test with a General ability, given the
  * tester's Stability state (null if they don't have one) and whether they're
- * Exhausted: +1 while Shaken or worse (Fall of DELTA GREEN, p. 113), and +1
- * while Exhausted (Trail of Cthulhu 2e, PG p. 101)
+ * Exhausted or Hurt: +1 while Shaken or worse (Fall of DELTA GREEN, p. 113),
+ * +1 while Exhausted (Trail of Cthulhu 2e, PG p. 101), and +1 while Hurt or
+ * worse (PG p. 90)
  */
 export function getGeneralTestDifficultyModifiers(
   state: StabilityState | null,
   exhausted = false,
+  hurt = false,
 ): DifficultyModifier[] {
   return [
     ...(state !== null && isShakenOrWorse(state)
@@ -168,6 +177,7 @@ export function getGeneralTestDifficultyModifiers(
     ...(exhausted
       ? [{ kind: "exhausted" as const, amount: exhaustedDifficultyPenalty }]
       : []),
+    ...(hurt ? [{ kind: "hurt" as const, amount: hurtDifficultyPenalty }] : []),
   ];
 }
 

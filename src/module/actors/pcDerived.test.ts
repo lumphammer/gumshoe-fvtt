@@ -30,6 +30,7 @@ import {
   getTeamCrisisDifficultyModifiersIn,
   getTraumaTestDifficultyIn,
   isAdaptedToIn,
+  hasHurtPenaltiesIn,
   isExhaustedIn,
 } from "./pcDerived";
 
@@ -309,6 +310,52 @@ describe("isExhaustedIn", () => {
         on,
       ),
     ).toBe(false);
+  });
+});
+
+describe("hasHurtPenaltiesIn", () => {
+  const on = {
+    ...settings,
+    useHurtPenalties: true,
+    useWoundStatusEffects: true,
+  };
+  const hurtEffect = { statuses: ["hurt"], disabled: false };
+  const health = (pool: number) =>
+    pc([item("generalAbility", "Health", { pool })]);
+
+  it("goes by the status, if statuses follow Health", () => {
+    const agent = { ...health(5), effects: [hurtEffect] };
+    expect(hasHurtPenaltiesIn(agent, on)).toBe(true);
+    expect(hasHurtPenaltiesIn(health(-3), on)).toBe(false);
+    expect(
+      hasHurtPenaltiesIn(
+        { ...agent, effects: [{ ...hurtEffect, disabled: true }] },
+        on,
+      ),
+    ).toBe(false);
+  });
+  it("goes by Health, if they don't", () => {
+    const byHealth = { ...on, useWoundStatusEffects: false };
+    expect(hasHurtPenaltiesIn(health(-3), byHealth)).toBe(true);
+    expect(hasHurtPenaltiesIn(health(3), byHealth)).toBe(false);
+    expect(hasHurtPenaltiesIn(pc([]), byHealth)).toBe(false);
+  });
+  it("needs the rule on", () => {
+    const agent = { ...health(-3), effects: [hurtEffect] };
+    expect(hasHurtPenaltiesIn(agent, { ...on, useHurtPenalties: false })).toBe(
+      false,
+    );
+  });
+  it("makes Stability tests harder, but not rebuilding Bonds", () => {
+    const agent = {
+      ...pc([item("generalAbility", "Stability", { pool: 5 })]),
+      effects: [hurtEffect],
+    };
+    expect(getTeamCrisisDifficultyIn(agent, on)).toBe(5);
+    expect(getTraumaTestDifficultyIn(agent, violence, on)).toBe(
+      violence.difficulty + 1,
+    );
+    expect(getStabilityTestDifficultyIn(agent, 4, on)).toBe(4);
   });
 });
 

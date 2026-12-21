@@ -57,6 +57,7 @@ const initialState: State = {
     hideTestDifficulty: false,
     defaultTestDifficulty: 4,
     useExhaustion: false,
+    useHurtPenalties: false,
     zeroRatedTests: {
       needsRating: false,
       difficultyModifier: 0,

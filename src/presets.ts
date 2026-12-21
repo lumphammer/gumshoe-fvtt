@@ -89,6 +89,7 @@ export const defaultSettings: Required<PresetV1> = {
   hideTestDifficulty: false,
   defaultTestDifficulty: null,
   useExhaustion: false,
+  useHurtPenalties: false,
   zeroRatedTests: forgivingZeroRated,
   zeroRatedAttacks: forgivingZeroRated,
   useMwStyleAbilities: false,
@@ -193,6 +194,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   zeroRatedAttacks: fightingWithoutAbilities,
   newNPCPacks: [`${systemId}.${packNames.pathOfCthulhuNPCAbilities}`],
   useWoundStatusEffects: true,
+  useHurtPenalties: true,
   useStabilityRules: true,
   useSanityRules: true,
   sanityCapAbility: "Cthulhu Mythos",
@@ -284,6 +286,7 @@ export const niceBlackAgentsPreset: PresetV1 = {
   npcStats: pathOfCthulhuPreset.npcStats,
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
+  useHurtPenalties: true,
   useCriticalHits: true,
   useStabilityRules: true,
   useStabilityStates: true,
@@ -322,6 +325,7 @@ export const nothingToFearPreset: PresetV1 = {
   npcStats: pathOfCthulhuPreset.npcStats,
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
+  useHurtPenalties: true,
   useStabilityRules: true,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
@@ -389,6 +393,7 @@ export const pallidStarsPreset: PresetV1 = {
     },
   },
   useWoundStatusEffects: true,
+  useHurtPenalties: true,
 };
 
 export const castingTheRunesPreset: PresetV1 = {
@@ -621,6 +626,7 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   useExtendedRange: true,
   useWalkingFire: true,
   useWoundStatusEffects: true,
+  useHurtPenalties: true,
   walkingFireSpendAbilities: ["Athletics"],
   fullAutoSpendAbilities: ["Athletics", "Stability"],
   equipmentCategories: { general: { name: "General", fields: {} } },

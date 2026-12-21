@@ -23,6 +23,7 @@ import {
 import { crisisDifficulty } from "../bonds/crisis";
 import { compareBonds, isBondBroken } from "../bonds/rules";
 import { exhaustedStatusId } from "../exhaustion/rules";
+import { isHurtFrom } from "../hurt/rules";
 import { findGeneralAbilityIn } from "../items/findGeneralAbility";
 import type { DifficultyModifier } from "../abilityTests/outcome";
 import {
@@ -141,7 +142,7 @@ export function getStabilityViewIn(
  * aren't in use, or there's no Stability ability
  */
 export function getStabilityStateIn(
-  pc: PCView,
+  pc: Pick<PCView, "items">,
   s: SettingsView = liveSettings,
 ): StabilityState | null {
   const thresholds = getStabilityThresholds(s);
@@ -182,11 +183,62 @@ export function isExhaustedIn(
   );
 }
 
+const healthResourceId = "health";
+
+/**
+ * The general ability which represents an actor's Health. Prefer one
+ * explicitly linked to the "health" resource, but fall back to one called
+ * "Health" for legacy compatibility, like the resource sync does.
+ */
+export function findHealthAbilityIn<T extends ItemView>(
+  items: readonly T[],
+): OfType<T, typeof c.generalAbility> | undefined {
+  const generalAbilities = items.filter(
+    (item) => item.type === c.generalAbility,
+  ) as OfType<T, typeof c.generalAbility>[];
+  return (
+    generalAbilities.find(
+      (item) =>
+        item.type === c.generalAbility &&
+        item.system.linkToResource &&
+        item.system.resourceId === healthResourceId,
+    ) ??
+    generalAbilities.find(
+      (item) => item.name.trim().toLowerCase() === healthResourceId,
+    )
+  );
+}
+
+/** Whether a character is Hurt, or worse (see `isHurtFrom`) */
+export function isHurtIn(
+  actor: Pick<PCView, "effects" | "items">,
+  s: SettingsView = liveSettings,
+): boolean {
+  return isHurtFrom({
+    statusesFollowHealth: s.useWoundStatusEffects,
+    statuses: (actor.effects ?? [])
+      .filter(isEffectOn)
+      .flatMap((effect) => effect.statuses),
+    health: findHealthAbilityIn(actor.items)?.system.pool ?? null,
+  });
+}
+
+/**
+ * Whether being Hurt affects a character's tests (Trail of Cthulhu 2e, PG
+ * p. 90): they are, and the rule is on
+ */
+export function hasHurtPenaltiesIn(
+  actor: Pick<PCView, "effects" | "items">,
+  s: SettingsView = liveSettings,
+): boolean {
+  return s.useHurtPenalties && isHurtIn(actor, s);
+}
+
 /**
  * What changes the Difficulty of the Stability test after a team crisis
- * (Fall of DELTA GREEN, p. 046): +1 while Shaken or worse (p. 113), and +1
- * while Exhausted, as it's made mid-operation (Trail of Cthulhu 2e, PG
- * p. 101)
+ * (Fall of DELTA GREEN, p. 046): +1 while Shaken or worse (p. 113), and, as
+ * it's made mid-operation, +1 while Exhausted (Trail of Cthulhu 2e, PG
+ * p. 101) and +1 while Hurt or worse (PG p. 90)
  */
 export function getTeamCrisisDifficultyModifiersIn(
   pc: PCView,
@@ -195,6 +247,7 @@ export function getTeamCrisisDifficultyModifiersIn(
   return getGeneralTestDifficultyModifiers(
     getStabilityStateIn(pc, s),
     isExhaustedIn(pc, s),
+    hasHurtPenaltiesIn(pc, s),
   );
 }
 
@@ -211,8 +264,8 @@ export function getTeamCrisisDifficultyIn(
 
 /**
  * A Stability test's Difficulty, from its base: +1 while Shaken or worse
- * (Fall of DELTA GREEN, p. 113). Exhaustion doesn't count: this is for
- * rebuilding Bonds, between operations.
+ * (Fall of DELTA GREEN, p. 113). Being Exhausted or Hurt doesn't count:
+ * this is for rebuilding Bonds, between operations.
  */
 export function getStabilityTestDifficultyIn(
   pc: PCView,
@@ -389,32 +442,6 @@ export function getRebuildSpendAbilitiesIn<T extends ItemView>(
   ).toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-const healthResourceId = "health";
-
-/**
- * The general ability which represents an actor's Health. Prefer one
- * explicitly linked to the "health" resource, but fall back to one called
- * "Health" for legacy compatibility, like the resource sync does.
- */
-export function findHealthAbilityIn<T extends ItemView>(
-  items: readonly T[],
-): OfType<T, typeof c.generalAbility> | undefined {
-  const generalAbilities = items.filter(
-    (item) => item.type === c.generalAbility,
-  ) as OfType<T, typeof c.generalAbility>[];
-  return (
-    generalAbilities.find(
-      (item) =>
-        item.type === c.generalAbility &&
-        item.system.linkToResource &&
-        item.system.resourceId === healthResourceId,
-    ) ??
-    generalAbilities.find(
-      (item) => item.name.trim().toLowerCase() === healthResourceId,
-    )
-  );
-}
-
 /** The Difficulty of a Stability test against this trauma */
 export function getTraumaTestDifficultyIn(
   pc: PCView,
@@ -429,6 +456,7 @@ export function getTraumaTestDifficultyIn(
     ...trauma,
     adapted: isAdaptedToIn(pc, trauma.id, s),
     exhausted: isExhaustedIn(pc, s),
+    hurt: hasHurtPenaltiesIn(pc, s),
     state: getTraumaState(
       stability.system.pool ?? 0,
       getStabilityThresholds(s),
