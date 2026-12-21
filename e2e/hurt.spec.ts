@@ -138,6 +138,31 @@ test("the dialogue warns about the character's condition before a roll", async (
   );
 });
 
+test("a team crisis test counts Hurt from an item's effect", async ({
+  page,
+}) => {
+  const actorId = await createActor(page, { name: "Cursed", type: "pc" });
+  await updateAbility(page, actorId, "Health", { rating: 8, pool: 8 });
+  await createOwnedItem(page, actorId, {
+    name: "Cursed knife",
+    type: "weapon",
+    system: knife,
+  });
+  const modifiers = await page.evaluate(async (actorId) => {
+    const actor = game.actors.get(actorId)!;
+    await actor.items
+      .getName("Cursed knife")!
+      .createEmbeddedDocuments("ActiveEffect", [
+        { name: "Curse", statuses: ["hurt"], transfer: true },
+      ]);
+    const system = actor.system as unknown as {
+      getTeamCrisisDifficultyModifiers: () => { kind: string }[];
+    };
+    return system.getTeamCrisisDifficultyModifiers().map(({ kind }) => kind);
+  }, actorId);
+  expect(modifiers).toEqual(["hurt"]);
+});
+
 test("without wound statuses, being Hurt goes by Health", async ({ page }) => {
   await setSettings(page, { useWoundStatusEffects: false });
   const actorId = await createHurtActor(page, "Battered");

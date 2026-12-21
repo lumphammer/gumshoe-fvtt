@@ -93,7 +93,9 @@ export const isEffectOn = (effect: EffectView): boolean =>
 
 /** A PC, as a snapshot or a live actor */
 export type PCView = {
-  readonly system: DeepReadonly<Pick<PCSystemData, "adaptations">>;
+  readonly system: DeepReadonly<
+    Pick<PCSystemData, "adaptations"> & Partial<Pick<PCSystemData, "resources">>
+  >;
   readonly items: readonly ItemView[];
   /** the actor's own effects (statuses toggled on it live there) */
   readonly effects?: readonly EffectView[];
@@ -209,9 +211,27 @@ export function findHealthAbilityIn<T extends ItemView>(
   );
 }
 
+/** What it takes to tell whether a character (a PC or an NPC) is Hurt */
+type WoundedView = Pick<PCView, "effects" | "items"> & {
+  readonly system: {
+    readonly resources?: Readonly<
+      Record<string, { readonly value: number } | undefined>
+    >;
+  };
+};
+
+/**
+ * A character's current Health, or null if they don't have any: from the
+ * ability, or without one, the resource (like `getHealth`)
+ */
+const getHealthIn = (actor: WoundedView): number | null =>
+  findHealthAbilityIn(actor.items)?.system.pool ??
+  actor.system.resources?.[healthResourceId]?.value ??
+  null;
+
 /** Whether a character is Hurt, or worse (see `isHurtFrom`) */
 export function isHurtIn(
-  actor: Pick<PCView, "effects" | "items">,
+  actor: WoundedView,
   s: SettingsView = liveSettings,
 ): boolean {
   return isHurtFrom({
@@ -219,7 +239,7 @@ export function isHurtIn(
     statuses: (actor.effects ?? [])
       .filter(isEffectOn)
       .flatMap((effect) => effect.statuses),
-    health: findHealthAbilityIn(actor.items)?.system.pool ?? null,
+    health: getHealthIn(actor),
   });
 }
 
@@ -228,15 +248,15 @@ export function isHurtIn(
  * p. 90): they are, and the rule is on
  */
 export function hasHurtPenaltiesIn(
-  actor: Pick<PCView, "effects" | "items">,
+  actor: WoundedView,
   s: SettingsView = liveSettings,
 ): boolean {
   return s.useHurtPenalties && isHurtIn(actor, s);
 }
 
 /** A PC or an NPC: enough to tell what condition they're in */
-type CharacterView = Pick<PCView, "effects" | "items"> & {
-  readonly type: Actor.SubType;
+type CharacterView = WoundedView & {
+  readonly type: typeof c.pc | typeof c.npc;
 };
 
 /** Only PCs have Stability states */

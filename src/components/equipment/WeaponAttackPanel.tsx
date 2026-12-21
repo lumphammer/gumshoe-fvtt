@@ -199,7 +199,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   });
   const ability = fromActor.ability;
   const conditions = useActorAndSettings(weaponActor, (actor, settings) =>
-    actor === null ? [] : getAttackConditionsIn(actor, settings),
+    actor === null || actor.type === c.party
+      ? []
+      : getAttackConditionsIn(actor, settings),
   );
   const allRanges = [
     {

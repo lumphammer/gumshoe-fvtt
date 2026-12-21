@@ -425,10 +425,8 @@ export class PCModel extends ActiveCharacterModel<
     return {
       system: this,
       items: this.parent.items.contents,
-      effects: this.parent.effects.contents.map((effect) => ({
-        statuses: [...effect.statuses],
-        disabled: effect.disabled,
-      })),
+      // every status they have, including any an item's effect gives them
+      effects: [{ statuses: [...this.parent.statuses] }],
     };
   }
 

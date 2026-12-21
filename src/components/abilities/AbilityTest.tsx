@@ -124,7 +124,7 @@ export const AbilityTest = memo(function AbilityTest({
     return {
       isStability,
       conditions:
-        snapshot === null
+        snapshot === null || snapshot.type === c.party
           ? []
           : isGeneral
             ? getTestConditionsIn(snapshot, ability._id, settings)

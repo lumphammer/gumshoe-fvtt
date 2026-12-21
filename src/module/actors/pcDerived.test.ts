@@ -343,6 +343,22 @@ describe("hasHurtPenaltiesIn", () => {
     expect(hasHurtPenaltiesIn(health(3), byHealth)).toBe(false);
     expect(hasHurtPenaltiesIn(pc([]), byHealth)).toBe(false);
   });
+  it("goes by the Health resource, without a Health ability", () => {
+    const byHealth = { ...on, useWoundStatusEffects: false };
+    const withResource = (value: number, items: ItemView[] = []) => ({
+      items,
+      system: { resources: { health: { value } } },
+    });
+    expect(hasHurtPenaltiesIn(withResource(-3), byHealth)).toBe(true);
+    expect(hasHurtPenaltiesIn(withResource(3), byHealth)).toBe(false);
+    // the ability wins
+    expect(
+      hasHurtPenaltiesIn(
+        withResource(-3, [item("generalAbility", "Health", { pool: 5 })]),
+        byHealth,
+      ),
+    ).toBe(false);
+  });
   it("needs the rule on", () => {
     const agent = { ...health(-3), effects: [hurtEffect] };
     expect(hasHurtPenaltiesIn(agent, { ...on, useHurtPenalties: false })).toBe(
