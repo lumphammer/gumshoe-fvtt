@@ -204,9 +204,10 @@ export const AbilityTest = memo(function AbilityTest({
   const extraDie =
     fromActor.offersExtraDie && canAffordExtraDie && extraDieWanted;
   const extraDieSpend = extraDie ? extraDieCost : 0;
-  const maxSpend = ability.system.pool - extraDieSpend;
-  // buying an extra die with everything spent takes a point off the spend
-  if (extraDie && spend > maxSpend) {
+  const maxSpend = Math.max(0, ability.system.pool - extraDieSpend);
+  // the pool may have dropped since it was picked, or the last point gone on
+  // an extra die
+  if (spend > maxSpend) {
     setSpend(maxSpend);
   }
   const testExhausts =

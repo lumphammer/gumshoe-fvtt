@@ -143,7 +143,7 @@ export abstract class AbilityModel<
     const extraDieSpend = extraDie ? extraDieCost : 0;
     // everything from this ability's own pool
     const poolSpend = (Number(spend) || 0) + extraDieSpend;
-    if (extraDie && poolSpend > this.pool) {
+    if (poolSpend > 0 && poolSpend > this.pool) {
       ui.notifications?.warn(getTranslated("NotEnoughPointsToSpend"));
       return;
     }

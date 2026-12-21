@@ -109,6 +109,7 @@ test("it needs a rating of 8, a point left, and the rule; never for Stability or
 
   await updateAbility(page, actorId, "Athletics", { pool: 0 });
   await expect(extraDie(sheet)).toBeDisabled();
+  await expect(sheet.getByRole("radio", { name: "0" })).toBeChecked();
   await setSettings(page, { useMastery: false });
   await expect(extraDie(sheet)).toHaveCount(0);
 });
@@ -144,7 +145,7 @@ test.describe("attacking", () => {
     const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
 
     // two dice for the hit, then one for the damage
-    await forceDiceInTurn(page, [6, 1, 3]);
+    await forceDiceInTurn(page, [1, 6, 3]);
     await buyExtraDie(sheet);
     await pickSpend(sheet, "2");
     await sheet.getByRole("button", { name: /^Attack with/ }).click();
@@ -163,5 +164,39 @@ test.describe("attacking", () => {
     expect(hitDie).toBe(6);
     expect(pool).toBe(5);
     await expect(extraDie(sheet)).not.toBeChecked();
+  });
+
+  test("an attack whose card can't be made gives its points back", async ({
+    page,
+    pageErrors,
+  }) => {
+    const { pcId, weaponId } = await setUpFight(page, { weapon: knife });
+    await updateAbility(page, pcId, "Scuffling", { rating: 8, pool: 8 });
+    const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
+    await page.evaluate(() => {
+      // just this once
+      const rolls = Roll.prototype;
+      const original = Object.getOwnPropertyDescriptor(rolls, "toMessage")!;
+      rolls.toMessage = () => {
+        Object.defineProperty(rolls, "toMessage", original);
+        return Promise.reject(new Error("no card today"));
+      };
+    });
+    await buyExtraDie(sheet);
+    await pickSpend(sheet, "2");
+    await sheet.getByRole("button", { name: /^Attack with/ }).click();
+    const getScuffling = () =>
+      page.evaluate(
+        (pcId) =>
+          (
+            game.actors.get(pcId)!.items.getName("Scuffling")!
+              .system as unknown as { pool: number }
+          ).pool,
+        pcId,
+      );
+    await expect(extraDie(sheet)).toBeChecked();
+    await expect.poll(getScuffling).toBe(8);
+    await expect.poll(() => pageErrors.join()).toContain("no card today");
+    pageErrors.length = 0;
   });
 });

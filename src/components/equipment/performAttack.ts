@@ -392,7 +392,7 @@ export const performAttack =
         const pool = PoolTerm.fromRolls(rolls);
         const actualRoll = Roll.fromTerms([pool]);
 
-        void actualRoll.toMessage({
+        await actualRoll.toMessage({
           type: "attack",
           speaker: ChatMessage.getSpeaker({
             actor: weapon.actor as Actor.Stored,
