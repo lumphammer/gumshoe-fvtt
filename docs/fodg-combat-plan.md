@@ -28,6 +28,14 @@ A Hurt attacker adds +1 to their opponents' Hit Thresholds (p. 094).
 With `useHurtPenalties` on, their General tests (but not Health's) are at +1
 Difficulty too, and Investigative spends ask first (`src/module/hurt/`).
 
+With `useConsciousnessTests` on, a PC's Health first dropping below 0, or first
+reaching Seriously Wounded, posts a chat card for a consciousness test
+(`src/module/consciousness/`). The Difficulty is how far below 0 Health is when
+they roll, without Hurt's +1 (as in the books' examples). Straining for a bonus
+stops at −11, and never calls for another test. Failing gives them Foundry's
+Unconscious status, which is taken away by hand. The card asking for the test
+is deleted once it's made or no longer needed.
+
 ### Lethality (p. 093 + rules summary + Impact rules)
 
 A Lethality rating is `L<rating><asterisks><Hs>`, e.g. `L1`, `L2*`, `L1H`,

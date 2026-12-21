@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,55 +1,56 @@
+"@@ -1,56 +1,57 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -125,14 +125,16 @@ exports[`reducer > should apply a preset 1`] = `
 +     "defaultTestDifficulty": null,
       "useExhaustion": false,
 -     "useHurtPenalties": false,
+-     "useConsciousnessTests": false,
 +     "useHurtPenalties": true,
++     "useConsciousnessTests": true,
       "zeroRatedTests": Object {
 -       "needsRating": false,
 +       "needsRating": true,
         "difficultyModifier": 0,
         "oneIsDamagingFailure": false,
         "damageModifier": 0,
-@@ -57,16 +58,17 @@
+@@ -58,16 +59,17 @@
       "zeroRatedAttacks": Object {
         "needsRating": false,
         "difficultyModifier": 0,
@@ -153,7 +155,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -84,31 +86,58 @@
+@@ -85,31 +87,58 @@
       "migrationLastError": "",
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
@@ -189,11 +191,11 @@ exports[`reducer > should apply a preset 1`] = `
 +       Object {
 +         "name": "Interpersonal",
 +         "iconPath": "systems/investigator/assets/icons/ability/speech-bubble.svg",
-+       },
+        },
 +       Object {
 +         "name": "Technical",
 +         "iconPath": "systems/investigator/assets/icons/ability/hex_nut.svg",
-        },
++       },
       ],
 -     "longNotes": Array [],
 +     "longNotes": Array [
@@ -224,7 +226,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -118,34 +147,59 @@
+@@ -119,34 +148,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -690,7 +692,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -95,7 +95,7 @@
+"@@ -96,7 +96,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],
