@@ -99,6 +99,12 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           )}
         </>
       )}
+      <SettingsGridField label="Use consciousness tests?">
+        <Toggle
+          checked={settings.useConsciousnessTests}
+          onChange={setters.useConsciousnessTests}
+        />
+      </SettingsGridField>
       <SettingsGridField label="Apply wound status effects?">
         <Toggle
           checked={settings.useWoundStatusEffects}

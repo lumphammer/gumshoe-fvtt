@@ -52,6 +52,8 @@ test.beforeEach(async ({ page }) => {
   await setSettings(page, {
     useHurtPenalties: true,
     useWoundStatusEffects: true,
+    // their chat cards would get in among the ones we're looking for
+    useConsciousnessTests: false,
     useStabilityStates: false,
     defaultTestDifficulty: 4,
   });

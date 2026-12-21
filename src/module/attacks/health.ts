@@ -33,16 +33,21 @@ export function getHealth(actor: Actor): number | null {
 /**
  * Set an actor's Health. We deliberately don't clamp to the ability's minimum:
  * plenty of NPC Health abilities have a minimum of 0, but wound states only
- * mean anything below that.
+ * mean anything below that. `options` are for the update.
  */
-export async function setHealth(actor: Actor, value: number): Promise<void> {
+export async function setHealth(
+  actor: Actor,
+  value: number,
+  options: object = {},
+): Promise<void> {
   const ability = findHealthAbility(actor);
   if (ability) {
-    await ability.system.setPool(value);
+    await ability.update({ system: { pool: value } }, options);
   } else if (isActiveCharacterActor(actor)) {
-    await actor.update({
-      system: { resources: { [healthResourceId]: { value } } },
-    });
+    await actor.update(
+      { system: { resources: { [healthResourceId]: { value } } } },
+      options,
+    );
   }
 }
 

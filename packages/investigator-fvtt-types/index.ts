@@ -515,6 +515,13 @@ export interface PresetV1 {
    */
   useHurtPenalties?: boolean;
   /**
+   * Do PCs test to stay conscious (Trail of Cthulhu 2e, PG p. 90) when their
+   * Health first drops below 0, and when it first leaves them Seriously
+   * Wounded? The Difficulty is how far below 0 it is, and they can lower it
+   * further for a bonus. Defaults to off.
+   */
+  useConsciousnessTests?: boolean;
+  /**
    * What happens when a character tests a General ability they have a rating
    * of 0 in, unless the ability has its own rules. Defaults to the forgiving
    * rule: anyone can test anything, with no penalty (GUMSHOE SRD, p. 55).

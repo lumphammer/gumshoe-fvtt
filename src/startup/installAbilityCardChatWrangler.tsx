@@ -9,6 +9,10 @@ import { AbilityTestMwCard } from "../components/messageCards/AbilityTestMwCard"
 import { AttackCard } from "../components/messageCards/AttackCard";
 import { BrokenCard } from "../components/messageCards/BrokenCard";
 import { PushCard } from "../components/messageCards/PushCard";
+import {
+  ConsciousnessCallCard,
+  ConsciousnessTestCard,
+} from "../components/messageCards/ConsciousnessCards";
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
@@ -26,6 +30,11 @@ import { parseTraumaTestRecord } from "../module/stability/trauma";
 import { parseCrisisCall, parseCrisisRecord } from "../module/bonds/crisis";
 import { parseEstablishRecord } from "../module/bonds/establish";
 import { parseRebuildRecord } from "../module/bonds/rebuild";
+import {
+  parseConsciousnessCall,
+  parseConsciousnessTestRecord,
+} from "../module/consciousness/rules";
+import { isPCActor } from "../module/actors/pc";
 import { parseContactRecord } from "../module/contacts/rules";
 import { isAbilityItem } from "../module/items/exports";
 import type { MWDifficulty } from "../types";
@@ -253,6 +262,43 @@ export const installAbilityCardChatWrangler = () => {
           renderCardNow(
             el,
             <TraumaTestCard record={record} imageUrl={imageUrl} />,
+          );
+        }
+        return;
+      }
+
+      // a consciousness test a PC has to make
+      if (mode === constants.htmlDataModeConsciousnessCall) {
+        const call = parseConsciousnessCall(
+          el.getAttribute(constants.htmlDataConsciousness),
+        );
+        if (call === null) {
+          renderBroken("BrokenCardDamaged");
+        } else {
+          const actor = fromUuidSync(call.actorUuid);
+          renderCardNow(
+            el,
+            <ConsciousnessCallCard
+              call={call}
+              actor={isPCActor(actor) ? actor : null}
+              imageUrl={imageUrl}
+            />,
+          );
+        }
+        return;
+      }
+
+      // and one that's been made
+      if (mode === constants.htmlDataModeConsciousnessTest) {
+        const record = parseConsciousnessTestRecord(
+          el.getAttribute(constants.htmlDataConsciousness),
+        );
+        if (record === null) {
+          renderBroken("BrokenCardDamaged");
+        } else {
+          renderCardNow(
+            el,
+            <ConsciousnessTestCard record={record} imageUrl={imageUrl} />,
           );
         }
         return;

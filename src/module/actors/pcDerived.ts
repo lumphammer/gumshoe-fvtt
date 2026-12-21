@@ -224,7 +224,8 @@ type WoundedView = Pick<PCView, "effects" | "items"> & {
  * A character's current Health, or null if they don't have any: from the
  * ability, or without one, the resource (like `getHealth`)
  */
-const getHealthIn = (actor: WoundedView): number | null =>
+/** A character's current Health, or null if they don't have any */
+export const getHealthIn = (actor: WoundedView): number | null =>
   findHealthAbilityIn(actor.items)?.system.pool ??
   actor.system.resources?.[healthResourceId]?.value ??
   null;

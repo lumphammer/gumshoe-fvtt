@@ -185,6 +185,11 @@ export const settings = {
     name: "Does being Hurt affect tests and spends?",
     default: defaultSettings.useHurtPenalties,
   }),
+  useConsciousnessTests: createSettingBoolean({
+    key: "useConsciousnessTests",
+    name: "Use consciousness tests?",
+    default: defaultSettings.useConsciousnessTests,
+  }),
   zeroRatedTests: createSetting<Mandatory<PresetV1["zeroRatedTests"]>>()(
     Object,
     zeroRatedRulesValidator,

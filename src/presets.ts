@@ -90,6 +90,7 @@ export const defaultSettings: Required<PresetV1> = {
   defaultTestDifficulty: null,
   useExhaustion: false,
   useHurtPenalties: false,
+  useConsciousnessTests: false,
   zeroRatedTests: forgivingZeroRated,
   zeroRatedAttacks: forgivingZeroRated,
   useMwStyleAbilities: false,
@@ -233,6 +234,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
     },
   ],
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
 };
 
 /**
@@ -288,6 +290,7 @@ export const niceBlackAgentsPreset: PresetV1 = {
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
   useHurtPenalties: true,
@@ -328,6 +331,7 @@ export const nothingToFearPreset: PresetV1 = {
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
   useHurtPenalties: true,
@@ -370,6 +374,7 @@ export const pallidStarsPreset: PresetV1 = {
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
   equipmentCategories: {
     general: {
       name: "Gear",
@@ -508,6 +513,7 @@ export const esoterroristsPreset: PresetV1 = {
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
   useStabilityRules: true,
@@ -566,6 +572,7 @@ export const mutantCityBluesPreset: PresetV1 = {
     },
   },
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
   useCards: true,
   cardCategories: [
@@ -627,6 +634,7 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
   hitThresholdAbility: "Athletics",
+  useConsciousnessTests: true,
   useDamageApplication: true,
   useGunfireOnHumans: true,
   useCriticalHits: true,

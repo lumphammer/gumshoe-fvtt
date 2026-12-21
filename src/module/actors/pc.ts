@@ -189,6 +189,15 @@ export const pcSchema = {
     },
     { nullable: true, required: false, initial: null },
   ),
+  /**
+   * The consciousness test they still have to make, if any: only its own chat
+   * card can make it. See `module/consciousness`.
+   */
+  consciousnessTestId: new StringField({
+    nullable: true,
+    required: true,
+    initial: null,
+  }),
   buildPoints: new NumberField({
     nullable: false,
     required: true,
