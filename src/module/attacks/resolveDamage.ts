@@ -115,8 +115,8 @@ export type DamageResult = {
  * positive, so we take its magnitude either way.
  *
  * Gunfire on humans (p. 092): any instance of gunfire which would leave a
- * human Hurt (0 to -5) does an extra 6 points - including a Lethality "Hurt"
- * result.
+ * human Hurt (0 to -5, or only 0 for someone who dies below 0) does an extra 6
+ * points - including a Lethality "Hurt" result.
  */
 export function resolveDamage({
   startingHealth,
