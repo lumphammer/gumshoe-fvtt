@@ -8,6 +8,7 @@ import {
   giveOwnership,
   setSettings,
   test,
+  updateAbility,
 } from "./foundry.ts";
 
 /** Show the combat tracker in the sidebar. Returns a locator for it. */
@@ -311,6 +312,69 @@ test("the tracker follows turns and initiative changed elsewhere", async ({
     await game.combat!.nextRound();
   });
   await expect(header).toContainText("Round 2");
+});
+
+test("initiative can go by pool then rating, as it was when worked out", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    useTurnPassingInitiative: false,
+    usePoolForInitiative: true,
+  });
+  const scores: [name: string, rating: number, pool: number][] = [
+    ["Spent", 8, 2],
+    ["Novice", 5, 5],
+    ["Expert", 7, 5],
+  ];
+  const ids: string[] = [];
+  for (const [name, rating, pool] of scores) {
+    const id = await createActor(page, { name, type: "pc" });
+    await updateAbility(page, id, "Athletics", { rating, pool });
+    await page.evaluate(async (id) => {
+      await game.actors
+        .get(id)!
+        .update({ system: { initiativeAbility: "Athletics" } });
+    }, id);
+    ids.push(id);
+  }
+  const tracker = await openCombatTracker(page);
+  await page.evaluate(async () => {
+    await Combat.create({ active: true, type: "classic" });
+  });
+  await addCombatants(page, ids);
+  await tracker.getByRole("button", { name: "Sort Combatants" }).click();
+  const getOrder = () =>
+    page.evaluate(() =>
+      game.combat!.turns.map((c) => [
+        c.name,
+        (c.system as unknown as { initiative: number }).initiative,
+      ]),
+    );
+  const expected = [
+    ["Expert", 5],
+    ["Novice", 5],
+    ["Spent", 2],
+  ];
+  await expect.poll(getOrder).toEqual(expected);
+
+  // spending points doesn't change it...
+  await updateAbility(page, ids[2], "Athletics", { pool: 1 });
+  await page.waitForTimeout(250);
+  expect(await getOrder()).toEqual(expected);
+
+  // ...until it's worked out again
+  await page.evaluate(async () => {
+    const combatant = game.combat!.combatants.getName("Expert")!;
+    await (
+      combatant.system as unknown as { resetInitiative: () => Promise<void> }
+    ).resetInitiative();
+  });
+  await tracker.getByRole("button", { name: "Sort Combatants" }).click();
+  await expect.poll(getOrder).toEqual([
+    ["Novice", 5],
+    ["Spent", 2],
+    ["Expert", 1],
+  ]);
 });
 
 test("a player takes their turn in a turn-passing combat", async ({

@@ -1,5 +1,6 @@
 import { useContext } from "react";
 
+import { AsyncTextInput } from "../../inputs/AsyncTextInput";
 import { InputGrid } from "../../inputs/InputGrid";
 import { Toggle } from "../../inputs/Toggle";
 import { StateContext } from "../contexts";
@@ -20,6 +21,20 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
         <Toggle
           checked={settings.useTurnPassingInitiative}
           onChange={setters.useTurnPassingInitiative}
+        />
+      </SettingsGridField>
+      {!settings.useTurnPassingInitiative && (
+        <SettingsGridField label="Order initiative by current pool, then rating?">
+          <Toggle
+            checked={settings.usePoolForInitiative}
+            onChange={setters.usePoolForInitiative}
+          />
+        </SettingsGridField>
+      )}
+      <SettingsGridField label="Ability which raises Hit Threshold at a rating of 8">
+        <AsyncTextInput
+          value={settings.hitThresholdAbility}
+          onChange={setters.hitThresholdAbility}
         />
       </SettingsGridField>
       <SettingsGridField label="Use Extended Range and range spends?">

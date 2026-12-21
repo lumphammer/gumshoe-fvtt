@@ -91,6 +91,8 @@ it("should accept an older export without the damage application settings", () =
     "defaultTestDifficulty",
     "useExhaustion",
     "useHurtPenalties",
+    "usePoolForInitiative",
+    "hitThresholdAbility",
     "zeroRatedTests",
     "zeroRatedAttacks",
     "investigativeAbilityLayout",
@@ -176,6 +178,17 @@ it("should reject an unknown ability layout", () => {
 
 it("should preserve the Hurt penalties setting through a round trip", () => {
   const exportedSettings = { useHurtPenalties: true };
+
+  expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
+    exportedSettings,
+  );
+});
+
+it("should preserve the initiative order and Hit Threshold ability through a round trip", () => {
+  const exportedSettings = {
+    usePoolForInitiative: true,
+    hitThresholdAbility: "Athletics",
+  };
 
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,

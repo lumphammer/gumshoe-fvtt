@@ -579,6 +579,20 @@ export interface PresetV1 {
    */
   useTurnPassingInitiative?: boolean;
   /**
+   * Trail of Cthulhu 2e (PG p. 92): order classic initiative by the current
+   * pool of a combatant's initiative ability, with its rating breaking ties,
+   * instead of the other way round. It's read when initiative is worked out:
+   * spending points afterwards doesn't change the order. Defaults to off.
+   */
+  usePoolForInitiative?: boolean;
+  /**
+   * The name of the General ability which raises a PC's Hit Threshold by 1
+   * while its rating is 8 or more, e.g. Athletics. It's only updated when the
+   * rating crosses 8, so it can still be changed by hand. Needs a
+   * `hitThreshold` in `pcStats`. Defaults to none.
+   */
+  hitThresholdAbility?: string;
+  /**
    * Record targets on attack rolls, check hits against their Hit Thresholds,
    * and let users apply damage to their Health from the chat card.
    */

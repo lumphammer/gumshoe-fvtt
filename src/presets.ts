@@ -131,6 +131,8 @@ export const defaultSettings: Required<PresetV1> = {
   },
   useNpcCombatBonuses: false,
   useTurnPassingInitiative: false,
+  usePoolForInitiative: false,
+  hitThresholdAbility: "",
   // on everywhere: it only adds targets to attack cards, and nothing is
   // applied until someone asks
   useDamageApplication: true,
@@ -230,6 +232,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
       refreshPenalty: 0,
     },
   ],
+  hitThresholdAbility: "Athletics",
 };
 
 /**
@@ -284,6 +287,7 @@ export const niceBlackAgentsPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  hitThresholdAbility: "Athletics",
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
   useHurtPenalties: true,
@@ -323,6 +327,7 @@ export const nothingToFearPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  hitThresholdAbility: "Athletics",
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
   useHurtPenalties: true,
@@ -364,6 +369,7 @@ export const pallidStarsPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  hitThresholdAbility: "Athletics",
   equipmentCategories: {
     general: {
       name: "Gear",
@@ -501,6 +507,7 @@ export const esoterroristsPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  hitThresholdAbility: "Athletics",
   equipmentCategories: { general: { name: "General", fields: {} } },
   useWoundStatusEffects: true,
   useStabilityRules: true,
@@ -558,6 +565,7 @@ export const mutantCityBluesPreset: PresetV1 = {
       default: 3,
     },
   },
+  hitThresholdAbility: "Athletics",
   equipmentCategories: { general: { name: "General", fields: {} } },
   useCards: true,
   cardCategories: [
@@ -618,6 +626,7 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   showEmptyInvestigativeCategories: true,
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  hitThresholdAbility: "Athletics",
   useDamageApplication: true,
   useGunfireOnHumans: true,
   useCriticalHits: true,
