@@ -59,6 +59,16 @@ async function surpriseToken(page: Page, tokenId: string) {
   );
 }
 
+async function calmToken(page: Page, tokenId: string) {
+  await page.evaluate(
+    (tokenId) =>
+      canvas!
+        .scene!.tokens.get(tokenId)!
+        .actor!.toggleStatusEffect("surprised", { active: false }),
+    tokenId,
+  );
+}
+
 test("a surprised character's tests are at +2 Difficulty", async ({ page }) => {
   const actorId = await createActor(page, { name: "Startled", type: "pc" });
   await updateAbility(page, actorId, "Athletics", { rating: 6, pool: 6 });
@@ -119,8 +129,14 @@ test("whoever's surprised acts last, for a round", async ({ page }) => {
   await tracker.getByRole("button", { name: "Sort Combatants" }).click();
   await expect.poll(order).toEqual([quickId, pcTokenId, slowId]);
 
-  // surprised after being added, so starting the fight puts them last
+  // it only counts from the start of the fight, so it can be taken back
+  await surpriseToken(page, slowId);
+  await surpriseToken(page, pcTokenId);
   await surpriseToken(page, quickId);
+  await tracker.getByRole("button", { name: "Sort Combatants" }).click();
+  expect(await order()).toEqual([quickId, pcTokenId, slowId]);
+  await calmToken(page, slowId);
+  await calmToken(page, pcTokenId);
   await page.evaluate(() => game.combat!.startCombat());
   expect(await order()).toEqual([pcTokenId, slowId, quickId]);
 
@@ -150,10 +166,8 @@ test("surprise and the scene's darkness change a target's Hit Threshold", async 
     npcTokenIds: [npcTokenId],
   } = await setUpFight(page, { weapon: pistol });
   // the scene's own config says how dark it is
-  await page.evaluate(() => {
-    void canvas!.scene!.sheet!.render(true);
-  });
-  const config = page.locator(".scene-config");
+  const sceneId = await page.evaluate(() => canvas!.scene!.id);
+  const config = await openSheet(page, `Scene.${sceneId}`);
   await config.locator('nav [data-tab="environment"]').click();
   await config.getByLabel("Darkness for attacks").selectOption("Dark");
   await config.getByRole("button", { name: "Save Changes" }).click();
@@ -185,12 +199,75 @@ test("surprise and the scene's darkness change a target's Hit Threshold", async 
   // the round's end doesn't change what's on the card
   await card.getByLabel("Surprised (-2)").click();
   await expect(card).toContainText("3: Hit");
-  await page.evaluate(
-    (id) =>
-      canvas!
-        .scene!.tokens.get(id)!
-        .actor!.toggleStatusEffect("surprised", { active: false }),
-    npcTokenId,
-  );
+  await calmToken(page, npcTokenId);
   await expect(card).toContainText("3: Hit");
+});
+
+test("with turn-passing, surprise ends with the round too", async ({
+  page,
+}) => {
+  await setSettings(page, { useTurnPassingInitiative: true });
+  const {
+    npcTokenIds: [npcTokenId],
+  } = await setUpFight(page, { weapon: pistol });
+  await surpriseToken(page, npcTokenId);
+  const isSurprised = () =>
+    page.evaluate(
+      (id) => canvas!.scene!.tokens.get(id)!.actor!.statuses.has("surprised"),
+      npcTokenId,
+    );
+  await page.evaluate(async (tokenId) => {
+    const combat = (await Combat.create({ type: "turnPassing" }))!;
+    await combat.activate();
+    await combat.createEmbeddedDocuments("Combatant", [
+      {
+        tokenId,
+        sceneId: canvas!.scene!.id,
+        actorId: canvas!.scene!.tokens.get(tokenId)!.actorId,
+      },
+    ]);
+    await combat.startCombat();
+  }, npcTokenId);
+  expect(await isSurprised()).toBe(true);
+  await page.evaluate(() => game.combat!.nextRound());
+  expect(await isSurprised()).toBe(false);
+});
+
+test("a target in the dark is lit up if their token's light is on", async ({
+  page,
+}) => {
+  const {
+    pcId,
+    weaponId,
+    npcTokenIds: [npcTokenId],
+  } = await setUpFight(page, { weapon: pistol });
+  await page.evaluate(async (id) => {
+    await canvas!.scene!.setFlag(
+      "investigator" as never,
+      "darkness" as never,
+      "night" as never,
+    );
+    await canvas!.scene!.tokens.get(id)!.update({ light: { dim: 5 } });
+  }, npcTokenId);
+  await targetTokens(page, [npcTokenId]);
+  const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
+  const attack = async () => {
+    const before = await page.evaluate(() => game.messages.size);
+    await sheet
+      .getByRole("button", { name: "Fire Weapon at Cultist 1" })
+      .click();
+    await expect
+      .poll(() => page.evaluate(() => game.messages.size))
+      .toBe(before + 1);
+    return lastChatMessage(page).getByLabel("Lit up (-1)");
+  };
+  await expect(await attack()).toBeChecked();
+
+  // a light which only comes on once Foundry's scene is darker than this
+  await page.evaluate(async (id) => {
+    await canvas!
+      .scene!.tokens.get(id)!
+      .update({ light: { darkness: { min: 0.5, max: 1 } } });
+  }, npcTokenId);
+  await expect(await attack()).not.toBeChecked();
 });

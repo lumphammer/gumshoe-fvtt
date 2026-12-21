@@ -12,6 +12,7 @@ import { isClassicCombatant } from "./classicCombatant";
 import { findUndefeatedTurnIndex } from "./findUndefeatedTurnIndex";
 import { InvestigatorCombat } from "./InvestigatorCombat";
 import { compareCombatants } from "./compareCombatants";
+import { compareClassicInitiative } from "./initiative";
 import { moveSurprisedToEnd } from "../surprise/rules";
 import { endSurprise, isSurprised } from "../surprise/surprise";
 import { removeCombatantTurns } from "./removeCombatantTurns";
@@ -129,8 +130,9 @@ export class ClassicCombatModel
 
     let turns: TurnInfo[];
     if (this.parent.round === 0) {
+      // surprise waits until the fight starts, in case it's changed by then
       turns = this.parent.combatants.contents
-        .sort(compareCombatants)
+        .sort(compareClassicInitiative)
         .flatMap((c) =>
           c.id === null
             ? []
@@ -228,7 +230,7 @@ export class ClassicCombatModel
     const roundIndex = 1;
     const roundInfo: RoundInfo = {
       turnIndex,
-      // whoever's been surprised since they were sorted
+      // only now, so it goes by who's surprised as the fight starts
       turns: moveSurprisedToEnd(oldRound.turns, ({ combatantId }) =>
         isSurprised(this.parent.combatants.get(combatantId)?.actor),
       ),
@@ -543,7 +545,9 @@ export class ClassicCombatModel
     const turns = roundInfo.turns
       .map(({ combatantId }) => this.parent.combatants.get(combatantId))
       .filter((c) => c !== undefined)
-      .sort(compareCombatants)
+      .sort(
+        this.parent.round === 0 ? compareClassicInitiative : compareCombatants,
+      )
       .flatMap((combatant) =>
         combatant.id
           ? [

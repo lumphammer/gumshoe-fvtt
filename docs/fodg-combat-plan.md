@@ -58,9 +58,9 @@ With `useSurprise` on (GUMSHOE SRD; PG pp. 84, 92 in Trail of Cthulhu 2e;
 - With `surpriseLowersHitThreshold` on, their own Hit Threshold is −2 (only
   Trail of Cthulhu 2e has this). It's noted on the attack when it's made, so
   the card doesn't change when the status goes, and can be changed there.
-- With classic initiative they act last. That's worked out when they're added
-  before the fight starts, when it starts, when the GM sorts the combatants, and
-  at each new round. Surprising someone mid-round doesn't move them until the GM
+- With classic initiative they act last. That's worked out when the fight
+  starts (until then they're listed by initiative), when the GM sorts the
+  combatants after that, and at each new round. Surprising someone mid-round doesn't move them until the GM
   sorts.
 - The status is cleared as the round ends. Outside a fight, the GM clears it.
 
@@ -78,7 +78,7 @@ its config. We don't use Foundry's darkness level, as that's about how the map
 looks (its "night" is as dark as it goes).
 
 "Lit up" is −1, for anyone carrying a light, or in the glow of one. It starts
-on if the scene's dark and their token gives off light. For FoDG, where someone
+on if the scene's dark and their token is giving off light. For FoDG, where someone
 lit up gets nothing from the darkness, set theirs to None as well. An attacker
 with a light treats it as one level lighter, so choose that.
 

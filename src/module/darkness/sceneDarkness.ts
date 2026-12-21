@@ -20,8 +20,21 @@ export function getSceneDarkness(scene: Scene | null | undefined): Darkness {
   return isDarkness(darkness) ? darkness : "none";
 }
 
-/** Whether a token gives off light, so it can be seen in the dark */
+/**
+ * Whether a token gives off light, so it can be seen in the dark. The same
+ * rules as Foundry's `Token#emitsLight`, but that needs the token's scene to be
+ * on this client's canvas, and the GM adding a player's targets may be
+ * looking at another.
+ */
 export function isGivingOffLight(token: TokenDocument): boolean {
-  const { bright, dim, negative } = token.light;
-  return !negative && Math.max(bright, dim) > 0;
+  const { bright, dim, negative, darkness } = token.light;
+  const level = token.parent?.environment.darknessLevel ?? 0;
+  return (
+    !token.hidden &&
+    !negative &&
+    Math.max(bright, dim) > 0 &&
+    level >= darkness.min &&
+    level <= darkness.max &&
+    !token.hasStatusEffect(CONFIG.specialStatusEffects.BURROW)
+  );
 }
