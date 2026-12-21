@@ -100,6 +100,17 @@ export const generalAbilitySchema = {
     initial: 0,
   }),
   /**
+   * what each point spent adds to a test or an attack: 2 for Fleeing, in Trail
+   * of Cthulhu 2e (PG p. 61)
+   */
+  rollPerPoint: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 1,
+    initial: 1,
+  }),
+  /**
    * the pool its points can restore, usually someone else's: First Aid and
    * Health, say (see `healing/rules.ts`)
    */
@@ -230,6 +241,10 @@ export class GeneralAbilityModel extends AbilityModel<
 
   setActivationCost = async (activationCost: number): Promise<void> => {
     await this.parent.update({ system: { activationCost } });
+  };
+
+  setRollPerPoint = async (rollPerPoint: number): Promise<void> => {
+    await this.parent.update({ system: { rollPerPoint } });
   };
 
   setExhaustsAtZero = async (exhaustsAtZero: boolean): Promise<void> => {

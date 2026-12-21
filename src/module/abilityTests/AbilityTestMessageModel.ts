@@ -53,6 +53,14 @@ export const abilityTestMessageSchema = {
     min: 0,
     initial: 0,
   }),
+  /** what each of them added to the roll (2 for Trail of Cthulhu 2e's Fleeing) */
+  rollPerPoint: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 1,
+    initial: 1,
+  }),
   /**
    * points spent from the ability's pool on an extra die, which don't add to
    * the roll (Mastery: Trail of Cthulhu 2e, PG p. 85)

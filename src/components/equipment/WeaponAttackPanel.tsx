@@ -18,6 +18,7 @@ import type { WeaponItem } from "../../module/items/weapon";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 import { Button, ToolbarButton } from "../inputs/Button";
 import { CheckButtons } from "../inputs/CheckButtons";
+import { RollPerPointHint } from "../abilities/RollPerPointHint";
 import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { InputGrid, inputGridClassName } from "../inputs/InputGrid";
@@ -194,6 +195,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         rating: attackAbility.system.rating,
         zeroRated: attackAbility.system.zeroRated,
       },
+      rollPerPoint: attackAbility?.system.rollPerPoint ?? 1,
       ownerType: actor?.type,
       fullAutoAbilities: needsExtraAbilities
         ? settings.fullAutoSpendAbilities.flatMap((name) => find(name) ?? [])
@@ -509,11 +511,14 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         <GridField
           label={
             ability ? (
-              <EmbeddedItemSheetLink
-                actor={weaponActor}
-                id={ability._id}
-                name={ability.name}
-              />
+              <>
+                <EmbeddedItemSheetLink
+                  actor={weaponActor}
+                  id={ability._id}
+                  name={ability.name}
+                />
+                <RollPerPointHint rollPerPoint={fromActor.rollPerPoint} />
+              </>
             ) : (
               "Spend"
             )
