@@ -1,10 +1,15 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useState } from "react";
 
-import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import { getTranslated } from "../../functions/getTranslated";
+import {
+  useActorAndSettings,
+  useActorSnapshot,
+} from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import * as c from "../../constants";
 import { useRatingCap } from "../../hooks/useRatingCaps";
+import { getRefreshTargetIn } from "../../module/actors/pcDerived";
 import { isActiveCharacterActor } from "../../module/actors/types";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import {
@@ -21,6 +26,7 @@ import { RichTextEditor } from "../inputs/RichTextEditor";
 import { Toggle } from "../inputs/Toggle";
 import { Translate } from "../Translate";
 import { AbilityBadges } from "./AbilityBadges";
+import { RegainPoints } from "./RegainPoints";
 import { SpecialityList } from "./SpecialityList";
 import { css } from "../../styled-system/css";
 
@@ -87,8 +93,20 @@ export const AbilityMainBits = memo(function AbilityMainBits({
     [setRatingAndRefreshPool],
   );
 
-  // the quick shock toggle, or the pool and rating; initiative
-  const fieldRows = (isQuickShock ? 1 : 2) + (isCombatAbility ? 1 : 0);
+  // what it refreshes to, less any points Network contacts hold
+  const refreshTarget = useActorAndSettings(itemActor, (actor, s) =>
+    actor?.type === c.pc
+      ? getRefreshTargetIn(actor, ability, s)
+      : system.rating,
+  );
+  const missing = refreshTarget - system.pool;
+  const [isRegaining, setIsRegaining] = useState(false);
+  const showRegain =
+    isRegaining && missing > 0 && itemActor !== null && !isQuickShock;
+
+  // the quick shock toggle, or the pool and rating; regaining; initiative
+  const fieldRows =
+    (isQuickShock ? 1 : 2) + (showRegain ? 1 : 0) + (isCombatAbility ? 1 : 0);
 
   return (
     <InputGrid
@@ -134,8 +152,33 @@ export const AbilityMainBits = memo(function AbilityMainBits({
               >
                 <Translate>Refresh</Translate>
               </Button>
+              {itemActor !== null && (
+                <Button
+                  className={css({
+                    flexBasis: "min-content",
+                    flex: "[0]",
+                    lineHeight: "inherit",
+                    whiteSpace: "nowrap",
+                  })}
+                  title={getTranslated("Regain some points")}
+                  aria-expanded={showRegain}
+                  disabled={missing <= 0}
+                  onClick={() => setIsRegaining(!showRegain)}
+                >
+                  <Translate>Some…</Translate>
+                </Button>
+              )}
             </div>
           </GridField>
+          {showRegain && (
+            <GridField label="Regain" noLabel>
+              <RegainPoints
+                item={item}
+                missing={missing}
+                onDone={() => setIsRegaining(false)}
+              />
+            </GridField>
+          )}
           <GridField label="Rating">
             <AsyncNumberInput
               min={0}

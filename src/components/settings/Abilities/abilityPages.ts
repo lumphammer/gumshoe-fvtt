@@ -7,6 +7,7 @@ import {
   networkContacts,
   npcAbilityPacks,
   pcAbilityPacks,
+  safeHavens,
   zeroRatedAbilities,
 } from "./directions";
 
@@ -47,6 +48,13 @@ export const abilityPages: SettingsPageDef[] = [
     direction: zeroRatedAbilities,
     label: "Zero-rated General abilities",
     description: "ZeroRatedAbilitiesDescription",
+  },
+  {
+    direction: safeHavens,
+    label: "Safe havens",
+    description: "SafeHavensDescription",
+    summary: (s) =>
+      s.havenRefreshCount > 0 ? s.havenRefreshCount : getTranslated("Off"),
   },
   {
     direction: networkContacts,

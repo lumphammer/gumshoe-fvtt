@@ -69,6 +69,23 @@ undo a card that a GM's client posted: a player could have written any other.
 Left to the GM: only going back to where they were before the scene, any test
 that's needed first, and any lower limit.
 
+### Safe havens, and regaining a few points
+
+A PC can refresh a few General abilities in a safe haven (FoDG p. 126, PG
+p. 115 in Trail of Cthulhu 2e; `src/module/refreshes/`): `havenRefreshCount`
+says how many (0 turns it off), and `havenExcludedAbilities` which can't be. Being
+Exhausted, and adaptations, count as they do for other refreshes. An ability's
+sheet can also regain some of its points ("Some…"), exactly as many as asked
+for.
+
+Both post a `refresh` card, which takes the points back if it's undone (the
+haven wasn't safe). If some have been spent since, the pool stops at its
+minimum. Whoever posted the card has to own the character for it to be undone,
+or a player could write one for the GM to undo about someone else's.
+
+We don't know when a session starts, so once a session is up to the players: the
+panel says when that character last did it, going by the chat log.
+
 ### Lethality (p. 093 + rules summary + Impact rules)
 
 A Lethality rating is `L<rating><asterisks><Hs>`, e.g. `L1`, `L2*`, `L1H`,

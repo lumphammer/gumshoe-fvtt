@@ -4,6 +4,7 @@
 // docs/stability-settings-plan.md). Pure functions: keep Foundry out of this
 // file.
 
+import type { DeepReadonly } from "../snapshots/createSnapshotStore";
 import type { TraumaType } from "@lumphammer/investigator-fvtt-types";
 
 import { getExhaustedRefreshGain } from "../exhaustion/rules";
@@ -58,8 +59,8 @@ export function getAdaptedTypes<
 
 /** What everything an Agent has adapted to does, together */
 export function getAdaptationEffects(
-  types: TraumaType[],
-  progress: AdaptationProgress,
+  types: readonly DeepReadonly<TraumaType>[],
+  progress: Readonly<AdaptationProgress>,
 ): AdaptationEffects {
   const adapted = getAdaptedTypes(types, progress);
   return {

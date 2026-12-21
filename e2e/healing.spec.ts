@@ -457,5 +457,16 @@ test.describe("with the canvas", () => {
     ).toHaveText("Guard gets back 2 Health (-1 → 1)");
     // the token's own copy, not the actor in the sidebar
     expect(await healthOf(page, guardId)).toBe(-1);
+
+    // once it's linked, undoing it would be to the one in the sidebar
+    await page.evaluate(async (tokenId) => {
+      await canvas!.scene!.tokens.get(tokenId)!.update({ actorLink: true });
+    }, tokenId);
+    await lastChatMessage(page).getByRole("button", { name: "Undo" }).click();
+    await expect(
+      page.locator("#notifications", { hasText: "Can't undo healing Guard" }),
+    ).toBeVisible();
+    expect(await healthOf(page, guardId)).toBe(-1);
+    expect(await getPoolOf(page, `Actor.${nurseId}`, "First Aid")).toBe(5);
   });
 });

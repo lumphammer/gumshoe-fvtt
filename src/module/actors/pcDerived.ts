@@ -16,12 +16,14 @@ import type { SettingsView } from "../../settings/settingsView";
 import { liveSettings } from "../../settings/settingsView";
 import {
   adaptedRatingCap,
+  getAdaptationEffects,
   getAdaptedTypes,
   getBondCap,
   isAdapted,
 } from "../bonds/adaptation";
 import { crisisDifficulty } from "../bonds/crisis";
 import { compareBonds, isBondBroken } from "../bonds/rules";
+import { getNetworkRefreshPool } from "../contacts/rules";
 import { exhaustedStatusId } from "../exhaustion/rules";
 import { isHurtFrom } from "../hurt/rules";
 import { findGeneralAbilityIn } from "../items/findGeneralAbility";
@@ -49,6 +51,7 @@ type RuleSystems = {
     | "categoryId"
     | "zeroRated"
     | "isPushPool"
+    | "excludeFromGeneralRefresh"
     | "showTracker"
     | "linkToResource"
     | "resourceId"
@@ -577,6 +580,44 @@ export function getNetworkContactsIn<T extends ItemView>(
       typeof c.networkContact
     >[]
   ).toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * What an ability refreshes to: its rating, except that Network leaves out
+ * what contacts still hold, so its pool and theirs add up to its rating
+ */
+export function getRefreshTargetIn(
+  pc: Pick<PCView, "items">,
+  ability: {
+    readonly _id: string | null;
+    readonly system: { readonly rating?: number };
+  },
+  s: SettingsView = liveSettings,
+): number {
+  const rating = ability.system.rating ?? 0;
+  if (
+    !s.useNetworkContacts ||
+    ability._id !== getNetworkAbilityIn(pc.items, s)?._id
+  ) {
+    return rating;
+  }
+  return getNetworkRefreshPool({
+    rating,
+    contactPools: getNetworkContactsIn(pc.items).map(
+      (contact) => contact.system.pool ?? 0,
+    ),
+  });
+}
+
+/** How many points fewer refreshes give, for what a PC has adapted to */
+export function getRefreshPenaltyIn(
+  pc: PCView,
+  s: SettingsView = liveSettings,
+): number {
+  return getAdaptationEffects(
+    getAdaptableTraumaTypesFrom(s),
+    pc.system.adaptations,
+  ).refreshPenalty;
 }
 
 /** The Network points contacts still hold */

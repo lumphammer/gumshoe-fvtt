@@ -92,6 +92,8 @@ it("should accept an older export without the damage application settings", () =
     "useExhaustion",
     "useHurtPenalties",
     "useMastery",
+    "havenRefreshCount",
+    "havenExcludedAbilities",
     "useConsciousnessTests",
     "initiativeOrder",
     "npcsDieBelowZero",
@@ -181,6 +183,17 @@ it("should reject an unknown ability layout", () => {
 
 it("should preserve the Hurt penalties and Mastery settings through a round trip", () => {
   const exportedSettings = { useHurtPenalties: true, useMastery: true };
+
+  expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
+    exportedSettings,
+  );
+});
+
+it("should preserve the safe haven settings through a round trip", () => {
+  const exportedSettings = {
+    havenRefreshCount: 3,
+    havenExcludedAbilities: ["Health"],
+  };
 
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,

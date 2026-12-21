@@ -59,6 +59,8 @@ const initialState: State = {
     useExhaustion: false,
     useHurtPenalties: false,
     useMastery: false,
+    havenRefreshCount: 0,
+    havenExcludedAbilities: [],
     useConsciousnessTests: false,
     zeroRatedTests: {
       needsRating: false,

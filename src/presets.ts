@@ -91,6 +91,8 @@ export const defaultSettings: Required<PresetV1> = {
   useExhaustion: false,
   useHurtPenalties: false,
   useMastery: false,
+  havenRefreshCount: 0,
+  havenExcludedAbilities: ["Health", "Magic", "Sanity", "Stability"],
   useConsciousnessTests: false,
   zeroRatedTests: forgivingZeroRated,
   zeroRatedAttacks: forgivingZeroRated,
@@ -235,6 +237,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
       refreshPenalty: 0,
     },
   ],
+  havenRefreshCount: 3,
   hitThresholdAbility: "Athletics",
   useConsciousnessTests: true,
 };
@@ -291,6 +294,9 @@ export const niceBlackAgentsPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  // p. 92 (and Cover and Network never refresh)
+  havenRefreshCount: 3,
+  havenExcludedAbilities: ["Cover", "Health", "Network", "Stability"],
   hitThresholdAbility: "Athletics",
   useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
@@ -333,6 +339,8 @@ export const nothingToFearPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  havenRefreshCount: 3,
+  havenExcludedAbilities: ["Health", "Stability"],
   hitThresholdAbility: "Athletics",
   useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
@@ -376,6 +384,9 @@ export const pallidStarsPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  // a time-out
+  havenRefreshCount: 4,
+  havenExcludedAbilities: ["Health"],
   hitThresholdAbility: "Athletics",
   useConsciousnessTests: true,
   equipmentCategories: {
@@ -636,6 +647,15 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   showEmptyInvestigativeCategories: true,
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  // p. 126
+  havenRefreshCount: 3,
+  havenExcludedAbilities: [
+    "Bureaucracy",
+    "Health",
+    "Network",
+    "Sanity",
+    "Stability",
+  ],
   hitThresholdAbility: "Athletics",
   useConsciousnessTests: true,
   useDamageApplication: true,
