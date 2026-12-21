@@ -652,6 +652,13 @@ export interface PresetV1 {
    */
   useWoundStatusEffects?: boolean;
   /**
+   * Do NPCs die when their Health drops below 0 (Trail of Cthulhu 2e's Pulp
+   * mode, PG p. 91; Night's Black Agents), rather than being Hurt, then
+   * Seriously Wounded, then dead at -12? Each NPC can be set to do one or the
+   * other. Defaults to off.
+   */
+  npcsDieBelowZero?: boolean;
+  /**
    * Names of other abilities which can pay part of the cost of walking fire.
    * Defaults to Athletics.
    */

@@ -14,6 +14,10 @@ import {
   getStabilityStateIn,
 } from "../../module/actors/pcDerived";
 import type { WoundState } from "../../module/attacks/rules";
+import {
+  getBelowZeroRuleIn,
+  getDiesBelowZero,
+} from "../../module/attacks/belowZero";
 import { getWoundState } from "../../module/attacks/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import {
@@ -78,6 +82,9 @@ export const AbilityBadges = memo(function AbilityBadges({
         : null,
     isHealth:
       actor !== null && findHealthAbilityIn(actor.items)?._id === ability._id,
+    diesBelowZero:
+      actor !== null &&
+      getDiesBelowZero(getBelowZeroRuleIn(actor), settings.npcsDieBelowZero),
   }));
   const { stabilityState } = fromActor;
   const stabilityStateName = useStabilityStateName(stabilityState);
@@ -85,7 +92,7 @@ export const AbilityBadges = memo(function AbilityBadges({
   // use. From the pool, so it's right even if a status is toggled by hand.
   const woundState =
     useWoundStatusEffects && fromActor.isHealth
-      ? getWoundState(ability.pool)
+      ? getWoundState(ability.pool, fromActor.diesBelowZero)
       : null;
   // the badge's look is on a wrapper: Translate sets its own background
   const spaced = css({ marginInline: "0.24em" });

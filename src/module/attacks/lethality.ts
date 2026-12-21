@@ -109,15 +109,18 @@ export function resolveLethality({
   healthBefore,
   armor,
   immune,
+  diesBelowZero,
 }: {
   lethality: Lethality;
   die: number;
   healthBefore: number;
   armor: number;
   immune: boolean;
+  /** can't be Seriously Wounded: that kills them */
+  diesBelowZero: boolean;
 }): LethalityResult {
   const band = immune ? "damage" : getLethalityBand(lethality, die);
-  const state = getWoundState(healthBefore);
+  const state = getWoundState(healthBefore, diesBelowZero);
   const reduceTo = (health: number) => Math.min(healthBefore, health);
 
   const dies = (): LethalityResult => ({
@@ -127,13 +130,16 @@ export function resolveLethality({
     armorReduction: 0,
     healthAfter: reduceTo(deadHealth),
   });
-  const seriouslyWounded = (): LethalityResult => ({
-    band,
-    outcome: "seriouslyWounded",
-    rolledDamage: 0,
-    armorReduction: 0,
-    healthAfter: reduceTo(seriouslyWoundedHealth),
-  });
+  const seriouslyWounded = (): LethalityResult =>
+    diesBelowZero
+      ? dies()
+      : {
+          band,
+          outcome: "seriouslyWounded",
+          rolledDamage: 0,
+          armorReduction: 0,
+          healthAfter: reduceTo(seriouslyWoundedHealth),
+        };
 
   switch (band) {
     case "kill":

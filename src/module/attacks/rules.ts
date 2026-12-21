@@ -121,7 +121,15 @@ export const gunfireOnHumansExtraDamage = 6;
 /** Standard GUMSHOE Hit Threshold, used when a target has no such stat */
 export const defaultHitThreshold = 3;
 
-export function getWoundState(health: number): WoundState {
+/**
+ * The wound state someone's Health leaves them in. `diesBelowZero` is for most
+ * NPCs in many games (see `belowZero.ts`): at exactly 0 they're still Hurt.
+ */
+export function getWoundState(
+  health: number,
+  diesBelowZero: boolean,
+): WoundState {
+  if (diesBelowZero && health < 0) return "dead";
   if (health <= deadHealth) return "dead";
   if (health <= seriouslyWoundedHealth) return "seriouslyWounded";
   if (health <= hurtHealth) return "hurt";

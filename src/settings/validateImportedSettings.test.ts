@@ -93,6 +93,7 @@ it("should accept an older export without the damage application settings", () =
     "useHurtPenalties",
     "useConsciousnessTests",
     "initiativeOrder",
+    "npcsDieBelowZero",
     "hitThresholdAbility",
     "zeroRatedTests",
     "zeroRatedAttacks",
@@ -185,8 +186,11 @@ it("should preserve the Hurt penalties setting through a round trip", () => {
   );
 });
 
-it("should preserve the consciousness tests setting through a round trip", () => {
-  const exportedSettings = { useConsciousnessTests: true };
+it("should preserve the consciousness tests and NPC death settings through a round trip", () => {
+  const exportedSettings = {
+    useConsciousnessTests: true,
+    npcsDieBelowZero: true,
+  };
 
   expect(validateImportedSettings(JSON.stringify(exportedSettings))).toEqual(
     exportedSettings,

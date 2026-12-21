@@ -115,19 +115,22 @@ export type DamageResult = {
  * positive, so we take its magnitude either way.
  *
  * Gunfire on humans (p. 092): any instance of gunfire which would leave a
- * human Hurt (0 to -5) does an extra 6 points - including a Lethality "Hurt"
- * result.
+ * human Hurt (0 to -5, or only 0 for someone who dies below 0) does an extra 6
+ * points - including a Lethality "Hurt" result.
  */
 export function resolveDamage({
   startingHealth,
   instances,
   armor,
   applyGunfireOnHumans,
+  diesBelowZero,
 }: {
   startingHealth: number;
   instances: DamageInstance[];
   armor: number;
   applyGunfireOnHumans: boolean;
+  /** the target dies below 0 Health (see `belowZero.ts`) */
+  diesBelowZero: boolean;
 }): DamageResult {
   const armorValue = Math.abs(armor);
   let health = startingHealth;
@@ -145,6 +148,7 @@ export function resolveDamage({
         healthBefore,
         armor: armorValue,
         immune: instance.immune,
+        diesBelowZero,
       });
       rolled = lethality.rolledDamage;
       armorReduction = lethality.armorReduction;
@@ -160,7 +164,7 @@ export function resolveDamage({
     if (
       applyGunfireOnHumans &&
       healthAfter < healthBefore &&
-      getWoundState(healthAfter) === "hurt"
+      getWoundState(healthAfter, diesBelowZero) === "hurt"
     ) {
       gunfireExtra = gunfireOnHumansExtraDamage;
       healthAfter -= gunfireExtra;
@@ -176,5 +180,9 @@ export function resolveDamage({
       healthAfter,
     };
   });
-  return { steps, finalHealth: health, woundState: getWoundState(health) };
+  return {
+    steps,
+    finalHealth: health,
+    woundState: getWoundState(health, diesBelowZero),
+  };
 }

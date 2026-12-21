@@ -24,7 +24,13 @@ const resolve = (
     healthBefore = 6,
     armor = 0,
     immune = false,
-  }: { healthBefore?: number; armor?: number; immune?: boolean } = {},
+    diesBelowZero = false,
+  }: {
+    healthBefore?: number;
+    armor?: number;
+    immune?: boolean;
+    diesBelowZero?: boolean;
+  } = {},
 ) =>
   resolveLethality({
     lethality: L(text),
@@ -32,6 +38,7 @@ const resolve = (
     healthBefore,
     armor,
     immune,
+    diesBelowZero,
   });
 
 describe("parseLethality / formatLethality", () => {
@@ -216,9 +223,36 @@ describe("applyCoverToLethality", () => {
       healthBefore: 6,
       armor: 0,
       immune: false,
+      diesBelowZero: false,
     });
     expect(result.outcome).toBe("damage");
     expect(result.rolledDamage).toBe(1);
+  });
+});
+
+describe("resolveLethality for someone who dies below 0", () => {
+  const options = { diesBelowZero: true };
+
+  it("kills rather than Seriously Wounding", () => {
+    // 2 is in the asterisk's band
+    expect(resolve("L1*", 2)).toMatchObject({
+      outcome: "seriouslyWounded",
+      healthAfter: -6,
+    });
+    expect(resolve("L1*", 2, options)).toMatchObject({
+      outcome: "dies",
+      healthAfter: -12,
+    });
+  });
+
+  it("still leaves them Hurt at 0, and kills them if they already were", () => {
+    expect(resolve("L1H", 2, options)).toMatchObject({
+      outcome: "hurt",
+      healthAfter: 0,
+    });
+    expect(resolve("L1H", 2, { ...options, healthBefore: 0 }).outcome).toBe(
+      "dies",
+    );
   });
 });
 
