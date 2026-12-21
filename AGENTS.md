@@ -251,6 +251,13 @@ use foundry v14's combatant translation keys in the combat tracker
 
 ## Pull requests
 
+- With no outside reviewer, a PR adds waiting and replying but not much else.
+  Work locally: branch, commit, get the branch reviewed locally (by Codex),
+  fix what's valid, run `pnpm check` and `pnpm e2e`, and merge into `main` with
+  a merge commit. GitHub asks for a PR on `main`, so pushing it relies on an
+  admin's bypass: leave that to the owner.
+- Open a PR when someone else should review, or when it changes dependencies,
+  the build or the workflows, which CI's clean environment checks properly.
 - Codex, CodeRabbit and Greptile may or may not review PRs. Triage their
   comments: fix the valid ones, reply with reasoning to the rest (they usually
   withdraw).
