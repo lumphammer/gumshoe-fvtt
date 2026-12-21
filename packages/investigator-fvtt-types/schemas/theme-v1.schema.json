@@ -28,7 +28,7 @@
           "type": "string"
         }
       ],
-      "description": "CSS block which will be inserted at the top of the browser document. This is a good place for `@import` directives for loading fonts, e.g.\n\n``` global: css`  import url('https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&display=swap'); `, ```\n\n(That `import` should have an"
+      "description": "CSS block which will be inserted at the top of the browser document. This is a good place for `@import` directives for loading fonts, e.g.\n\n``` global: css`  import url('https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&display=swap'); `, ```\n\n(That `import` should have an @-sign in front of it but it messes with the comment syntax.)"
     },
     "largeSheetRootStyle": {
       "$ref": "#/definitions/CSSObject",
