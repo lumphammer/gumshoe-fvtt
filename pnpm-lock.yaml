@@ -194,7 +194,6 @@ overrides:
   typescript: 7.1.2
   react-dom: ^19.3.1
   happy-dom: ^21.0.4
-  ts-json-schema-generator>typescript: 6.0.3
   '@svgr/plugin-svgo>svgo': ^4.1.0
 
 importers:
@@ -5231,11 +5230,6 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -9541,7 +9535,7 @@ snapshots:
       normalize-path: 3.0.0
       safe-stable-stringify: 2.5.0
       tslib: 2.8.1
-      typescript: 6.0.3
+      typescript: 7.1.2
 
   tslib@2.8.1: {}
 
@@ -9550,8 +9544,6 @@ snapshots:
       esbuild: 0.28.0
     optionalDependencies:
       fsevents: 2.3.3
-
-  typescript@6.0.3: {}
 
   typescript@7.1.2:
     optionalDependencies:

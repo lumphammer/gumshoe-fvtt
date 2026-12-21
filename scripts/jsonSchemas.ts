@@ -346,7 +346,8 @@ export function buildJsonSchemas(
 ): [string, string][] {
   const dir = copyTypes();
   try {
-    const generator = createGenerator({
+    // `using`, to let go of its compiler process when done
+    using generator = createGenerator({
       path: join(dir, "index.ts"),
       tsconfig: join(dir, "tsconfig.json"),
       type: "*",
