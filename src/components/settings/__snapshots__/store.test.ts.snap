@@ -155,10 +155,10 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -85,31 +87,58 @@
-      "migrationLastError": "",
+@@ -86,31 +88,58 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
+      "npcsDieBelowZero": false,
 -     "hitThresholdAbility": "",
 -     "useDamageApplication": false,
 +     "hitThresholdAbility": "Athletics",
@@ -226,7 +226,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -119,34 +148,59 @@
+@@ -120,34 +149,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -692,7 +692,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -96,7 +96,7 @@
+"@@ -97,7 +97,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

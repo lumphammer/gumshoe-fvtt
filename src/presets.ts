@@ -133,6 +133,7 @@ export const defaultSettings: Required<PresetV1> = {
   useNpcCombatBonuses: false,
   useTurnPassingInitiative: false,
   initiativeOrder: "ratingThenPool",
+  npcsDieBelowZero: false,
   hitThresholdAbility: "",
   // on everywhere: it only adds targets to attack cards, and nothing is
   // applied until someone asks
@@ -292,6 +293,7 @@ export const niceBlackAgentsPreset: PresetV1 = {
   hitThresholdAbility: "Athletics",
   useConsciousnessTests: true,
   equipmentCategories: { general: { name: "General", fields: {} } },
+  npcsDieBelowZero: true,
   useWoundStatusEffects: true,
   useHurtPenalties: true,
   useCriticalHits: true,

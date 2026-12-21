@@ -30,7 +30,17 @@ describe("getWoundState", () => {
     [-12, "dead"],
     [-20, "dead"],
   ] as const)("Health %i is %s", (health, state) => {
-    expect(getWoundState(health)).toBe(state);
+    expect(getWoundState(health, false)).toBe(state);
+  });
+
+  it.each([
+    [5, "ok"],
+    [1, "ok"],
+    [0, "hurt"],
+    [-1, "dead"],
+    [-8, "dead"],
+  ] as const)("%i is %s for someone who dies below 0", (health, state) => {
+    expect(getWoundState(health, true)).toBe(state);
   });
 });
 

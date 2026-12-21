@@ -91,6 +91,7 @@ const initialState: State = {
     migrationLastError: "",
     useTurnPassingInitiative: false,
     initiativeOrder: "ratingThenPool",
+    npcsDieBelowZero: false,
     hitThresholdAbility: "",
     useDamageApplication: false,
     useGunfireOnHumans: false,

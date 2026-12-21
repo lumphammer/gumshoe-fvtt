@@ -194,7 +194,7 @@ const AttackTargetRow = ({
       : null;
 
   const woundState = isApplied
-    ? getWoundState(target.applied?.newHealth ?? 0)
+    ? getWoundState(target.applied?.newHealth ?? 0, resolved.diesBelowZero)
     : (damage?.woundState ?? "ok");
 
   const action = !exists ? null : resolved.missingRollCount > 0 ? (

@@ -21,6 +21,12 @@ Derived purely from the Health pool — no separate status field:
 | −6 to −11 | Seriously Wounded |
 | ≤ −12     | Dead              |
 
+NPCs can die below 0 instead (0 is still Hurt): `npcsDieBelowZero` for the
+world, and "Below 0 Health" on each NPC to override it either way
+(`src/module/attacks/belowZero.ts`). A Lethality result which would leave one
+Seriously Wounded kills them. The FoDG preset leaves the setting off, as only
+creatures do there.
+
 "Reduced to X" outcomes set Health to `min(current, X)`. Undo restores the
 stored pre-application value.
 

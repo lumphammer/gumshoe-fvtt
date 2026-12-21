@@ -5,6 +5,7 @@
 import * as c from "../../constants";
 import type { ItemView } from "../actors/pcDerived";
 import { findHealthAbilityIn } from "../actors/pcDerived";
+import { getBelowZeroRuleIn } from "./belowZero";
 import type { TargetActorInfo } from "./resolveAttackTarget";
 
 /** An actor, as a snapshot or the live actor (with its items as a list) */
@@ -18,7 +19,7 @@ const healthResourceId = "health";
 
 /**
  * A target's Hit Threshold, Armor and Health, and whether they're human or
- * immune to Lethality. Only PCs and NPCs have stats; Health comes from the
+ * immune to Lethality, and what happens to them below 0 Health. Only PCs and NPCs have stats; Health comes from the
  * ability linked to it (or called "Health"), or else the Health resource.
  */
 export function getTargetActorInfoIn(
@@ -31,6 +32,7 @@ export function getTargetActorInfoIn(
       health: null,
       isHuman: false,
       immuneToLethality: false,
+      belowZeroRule: null,
     };
   }
   const isCharacter = actor.type === c.pc || actor.type === c.npc;
@@ -56,5 +58,6 @@ export function getTargetActorInfoIn(
     health,
     isHuman: isCharacter && (system.isHuman ?? false),
     immuneToLethality: isCharacter && (system.immuneToLethality ?? false),
+    belowZeroRule: getBelowZeroRuleIn(actor),
   };
 }

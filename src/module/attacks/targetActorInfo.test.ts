@@ -17,6 +17,7 @@ describe("getTargetActorInfoIn", () => {
       health: null,
       isHuman: false,
       immuneToLethality: false,
+      belowZeroRule: null,
     });
   });
 
@@ -37,6 +38,7 @@ describe("getTargetActorInfoIn", () => {
       health: 7,
       isHuman: true,
       immuneToLethality: false,
+      belowZeroRule: "default",
     });
   });
 

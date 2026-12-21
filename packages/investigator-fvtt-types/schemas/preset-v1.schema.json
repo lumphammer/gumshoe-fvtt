@@ -219,6 +219,10 @@
       "type": "boolean",
       "description": "Keep the Hurt, Seriously Wounded and Dead status effects in step with Health: when an actor's wound state changes, the old state's status is removed and the new one's applied."
     },
+    "npcsDieBelowZero": {
+      "type": "boolean",
+      "description": "Do NPCs die when their Health drops below 0 (Trail of Cthulhu 2e's Pulp mode, PG p. 91; Night's Black Agents), rather than being Hurt, then Seriously Wounded, then dead at -12? Each NPC can be set to do one or the other. Defaults to off."
+    },
     "walkingFireSpendAbilities": {
       "type": "array",
       "items": {

@@ -140,9 +140,31 @@ describe("resolveDamage", () => {
   const resolve = (
     startingHealth: number,
     instances: DamageInstance[],
-    { armor = 0, applyGunfireOnHumans = false } = {},
+    { armor = 0, applyGunfireOnHumans = false, diesBelowZero = false } = {},
   ) =>
-    resolveDamage({ startingHealth, instances, armor, applyGunfireOnHumans });
+    resolveDamage({
+      startingHealth,
+      instances,
+      armor,
+      applyGunfireOnHumans,
+      diesBelowZero,
+    });
+
+  it("kills someone who dies below 0, but not at 0", () => {
+    const options = { diesBelowZero: true };
+    expect(resolve(3, [damage(3)], options)).toMatchObject({
+      finalHealth: 0,
+      woundState: "hurt",
+    });
+    expect(resolve(3, [damage(5)], options)).toMatchObject({
+      finalHealth: -2,
+      woundState: "dead",
+    });
+    // gunfire's extra damage takes them from 0 to below it
+    expect(
+      resolve(3, [damage(3)], { ...options, applyGunfireOnHumans: true }),
+    ).toMatchObject({ finalHealth: -6, woundState: "dead" });
+  });
 
   it("subtracts damage from Health (p. 103 example)", () => {
     const result = resolve(7, [damage(3)]);

@@ -5,9 +5,11 @@ import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import { assertNPCActor } from "../../module/actors/npc";
+import type { BelowZeroRule } from "../../module/attacks/belowZero";
 import { ImagePickle } from "../ImagePickle";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 import { Button } from "../inputs/Button";
+import { Select } from "../inputs/Select";
 import { Toggle } from "../inputs/Toggle";
 import { Translate } from "../Translate";
 import { LogoEditable } from "./LogoEditable";
@@ -93,6 +95,7 @@ export const NPCSheetSidebar = memo(function NPCSheetSidebar() {
     damageBonus: system.damageBonus,
     isHuman: system.isHuman,
     immuneToLethality: system.immuneToLethality,
+    belowZeroHealth: system.belowZeroHealth,
     initiativePassingTurns: system.initiativePassingTurns,
   }));
   const s = useSettings((s) => ({
@@ -102,6 +105,8 @@ export const NPCSheetSidebar = memo(function NPCSheetSidebar() {
     npcStats: s.npcStats,
     showIsHuman: s.useDamageApplication && s.useGunfireOnHumans,
     showImmuneToLethality: s.useDamageApplication && s.useLethalityAndAutofire,
+    showBelowZeroHealth: s.useDamageApplication || s.useWoundStatusEffects,
+    npcsDieBelowZero: s.npcsDieBelowZero,
   }));
   const methods = useSystemMethods(actor);
 
@@ -188,6 +193,34 @@ export const NPCSheetSidebar = memo(function NPCSheetSidebar() {
             onChange={methods.setImmuneToLethality}
             label={getTranslated("Immune to Lethality?")}
           />
+        </>
+      )}
+      {s.showBelowZeroHealth && (
+        <>
+          <h3 className={css({ gridColumn: "start / end" })}>
+            <Translate>Below 0 Health</Translate>
+          </h3>
+          <Select
+            aria-label={getTranslated("Below 0 Health")}
+            value={npc.belowZeroHealth}
+            onChange={(e) =>
+              void methods.setBelowZeroHealth(
+                e.currentTarget.value as BelowZeroRule,
+              )
+            }
+          >
+            <option value="default">
+              {getTranslated(
+                s.npcsDieBelowZero
+                  ? "World default (dies)"
+                  : "World default (wounded)",
+              )}
+            </option>
+            <option value="dies">{getTranslated("Dies")}</option>
+            <option value="wounded">
+              {getTranslated("Hurt, then Seriously Wounded")}
+            </option>
+          </Select>
         </>
       )}
     </Region>

@@ -1,3 +1,5 @@
+import type { BelowZeroRule } from "./belowZero";
+import { getDiesBelowZero } from "./belowZero";
 import type { Lethality } from "./lethality";
 import { applyCoverToLethality } from "./lethality";
 import type { DamageInstance, DamageResult } from "./resolveDamage";
@@ -21,12 +23,15 @@ export type TargetActorInfo = {
   health: number | null;
   isHuman: boolean;
   immuneToLethality: boolean;
+  /** null if they aren't an NPC */
+  belowZeroRule: BelowZeroRule | null;
 };
 
 export type ResolveOptions = {
   useCriticalHits: boolean;
   useGunfireOnHumans: boolean;
   useLethality: boolean;
+  npcsDieBelowZero: boolean;
 };
 
 export type ResolvedAttackTarget = {
@@ -46,6 +51,8 @@ export type ResolvedAttackTarget = {
   instances: DamageInstance[];
   /** null for a miss, missing rolls, or a target without Health */
   damage: DamageResult | null;
+  /** whether the target dies below 0 Health, rather than being wounded */
+  diesBelowZero: boolean;
 };
 
 /**
@@ -68,7 +75,12 @@ export function resolveAttackTarget(
   attack: AttackData,
   target: AttackTargetData,
   info: TargetActorInfo,
-  { useCriticalHits, useGunfireOnHumans, useLethality }: ResolveOptions,
+  {
+    useCriticalHits,
+    useGunfireOnHumans,
+    useLethality,
+    npcsDieBelowZero,
+  }: ResolveOptions,
   /** for a burst walked across targets: bullets which hit earlier ones */
   bulletsAlreadyFired = 0,
 ): ResolvedAttackTarget {
@@ -143,6 +155,7 @@ export function resolveAttackTarget(
   // resolve from the Health it was applied to - otherwise the breakdown
   // changes (e.g. the gunfire bonus vanishes) as soon as it is applied
   const startingHealth = target.applied?.previousHealth ?? info.health;
+  const diesBelowZero = getDiesBelowZero(info.belowZeroRule, npcsDieBelowZero);
   const damage =
     instances.length > 0 && startingHealth !== null
       ? resolveDamage({
@@ -151,6 +164,7 @@ export function resolveAttackTarget(
           armor,
           applyGunfireOnHumans:
             useGunfireOnHumans && attack.isGunfire && info.isHuman,
+          diesBelowZero,
         })
       : null;
 
@@ -165,6 +179,7 @@ export function resolveAttackTarget(
     lethality,
     instances,
     damage,
+    diesBelowZero,
   };
 }
 

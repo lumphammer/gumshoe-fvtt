@@ -2,6 +2,7 @@ import * as c from "../../constants";
 import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToString";
 import { migrateValue } from "../../functions/migrateValue";
 import { NumberField, StringField } from "../../fvtt-exports";
+import { type BelowZeroRule, belowZeroRules } from "../attacks/belowZero";
 import { createActiveCharacterSchema } from "../schemaFields";
 import { ActiveCharacterModel } from "./ActiveCharacterModel";
 import { InvestigatorActor } from "./InvestigatorActor";
@@ -10,6 +11,16 @@ export const npcSchema = {
   ...createActiveCharacterSchema(),
   combatBonus: new NumberField({ nullable: false, required: true, initial: 0 }),
   damageBonus: new NumberField({ nullable: false, required: true, initial: 0 }),
+  /**
+   * What happens to them below 0 Health: "default" is up to the world's
+   * settings
+   */
+  belowZeroHealth: new StringField({
+    nullable: false,
+    required: true,
+    choices: belowZeroRules,
+    initial: "default",
+  }),
   gmNotes: new StringField({ nullable: false, required: true }),
   notes: new StringField({ nullable: false, required: true }),
   sheetTheme: new StringField({
@@ -39,6 +50,10 @@ export class NPCModel extends ActiveCharacterModel<typeof npcSchema, NPCActor> {
 
   setCombatBonus = async (combatBonus: number) => {
     await this.parent.update({ system: { combatBonus } });
+  };
+
+  setBelowZeroHealth = async (belowZeroHealth: BelowZeroRule) => {
+    await this.parent.update({ system: { belowZeroHealth } });
   };
 
   setDamageBonus = async (damageBonus: number) => {

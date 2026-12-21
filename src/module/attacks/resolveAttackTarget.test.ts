@@ -49,15 +49,38 @@ const human: TargetActorInfo = {
   health: 6,
   isHuman: true,
   immuneToLethality: false,
+  belowZeroRule: null,
 };
 
 const options = {
   useCriticalHits: true,
   useGunfireOnHumans: true,
   useLethality: true,
+  npcsDieBelowZero: false,
 };
 
 describe("resolveAttackTarget", () => {
+  it.each([
+    // [rule, the world's NPCs die, dies]
+    [null, true, false],
+    ["default", true, true],
+    ["default", false, false],
+    ["dies", false, true],
+    ["wounded", true, false],
+  ] as const)(
+    "a target whose rule is %s, in a world where NPCs dying is %s",
+    (belowZeroRule, npcsDieBelowZero, dies) => {
+      const result = resolveAttackTarget(
+        makeAttack(),
+        makeTarget(),
+        { ...human, health: 4, belowZeroRule },
+        { ...options, useGunfireOnHumans: false, npcsDieBelowZero },
+      );
+      expect(result.diesBelowZero).toBe(dies);
+      expect(result.damage?.woundState).toBe(dies ? "dead" : "hurt");
+    },
+  );
+
   it("resolves a plain hit", () => {
     const result = resolveAttackTarget(
       makeAttack(),

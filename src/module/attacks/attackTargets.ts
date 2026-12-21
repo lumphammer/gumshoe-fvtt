@@ -61,6 +61,7 @@ export function getResolveOptions() {
     useCriticalHits: settings.useCriticalHits.get(),
     useGunfireOnHumans: settings.useGunfireOnHumans.get(),
     useLethality: settings.useLethalityAndAutofire.get(),
+    npcsDieBelowZero: settings.npcsDieBelowZero.get(),
   };
 }
 

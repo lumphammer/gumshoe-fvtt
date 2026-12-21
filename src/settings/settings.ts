@@ -248,6 +248,11 @@ export const settings = {
     name: "Calculate initiative by",
     default: defaultSettings.initiativeOrder,
   }),
+  npcsDieBelowZero: createSettingBoolean({
+    key: "npcsDieBelowZero",
+    name: "Do NPCs die below 0 Health?",
+    default: defaultSettings.npcsDieBelowZero,
+  }),
   hitThresholdAbility: createSettingString({
     key: "hitThresholdAbility",
     name: "Ability which raises Hit Threshold at a rating of 8",

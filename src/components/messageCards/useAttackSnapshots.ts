@@ -70,6 +70,7 @@ export function useResolveOptions(): ResolveOptions {
     useCriticalHits: s.useCriticalHits,
     useGunfireOnHumans: s.useGunfireOnHumans,
     useLethality: s.useLethalityAndAutofire,
+    npcsDieBelowZero: s.npcsDieBelowZero,
   }));
 }
 
