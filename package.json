@@ -37,7 +37,8 @@
     "generate:catalogue": "tsx scripts/generateCatalogueShapes.ts",
     "theme:print": "tsx scripts/printTheme.ts",
     "theme:shots": "playwright test --config e2e/themeShots.config.ts",
-    "check": "pnpm run generate:catalogue --check && pnpm run typecheck && pnpm run test --run && pnpm run lint:check && pnpm run format:check && pnpm run build"
+    "check:generated": "pnpm run generate:catalogue --check",
+    "check": "pnpm run check:generated && pnpm run typecheck && pnpm run test --run && pnpm run lint:check && pnpm run format:check && pnpm run build"
   },
   "author": "",
   "license": "MIT",
