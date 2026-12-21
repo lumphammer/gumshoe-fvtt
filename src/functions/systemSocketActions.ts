@@ -2,6 +2,7 @@ import * as constants from "../constants";
 import type {
   EditAbilityTestArgs,
   EditAttackArgs,
+  RequestHealingArgs,
   RequestTurnPassArgs,
   SystemSocketAction,
 } from "../types";
@@ -11,6 +12,7 @@ export type SystemSocketActionHandlers = {
   requestTurnPass(args: RequestTurnPassArgs, requestingUserId: string): void;
   editAttack(args: EditAttackArgs, requestingUserId: string): void;
   editAbilityTest(args: EditAbilityTestArgs, requestingUserId: string): void;
+  requestHealing(args: RequestHealingArgs, requestingUserId: string): void;
 };
 
 export function dispatchSystemSocketAction(
@@ -34,6 +36,9 @@ export function dispatchSystemSocketAction(
         requestingUserId,
       );
       break;
+    case "requestHealing":
+      handlers.requestHealing({ request: action.request }, requestingUserId);
+      break;
     case "editAbilityTest":
       handlers.editAbilityTest(
         { messageId: action.messageId, edit: action.edit },
@@ -55,5 +60,7 @@ export function dispatchSystemSocketActionToHooks(
       Hooks.call(constants.editAttack, args, userId),
     editAbilityTest: (args, userId) =>
       Hooks.call(constants.editAbilityTest, args, userId),
+    requestHealing: (args, userId) =>
+      Hooks.call(constants.requestHealing, args, userId),
   });
 }

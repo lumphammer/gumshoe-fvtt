@@ -86,6 +86,7 @@ export const runtimeConfigChanged = `${systemId}.runtimeConfigChanged`;
 export const nextTurn = `${systemId}.nextTurn`;
 export const editAttack = `${systemId}.editAttack`;
 export const editAbilityTest = `${systemId}.editAbilityTest`;
+export const requestHealing = `${systemId}.requestHealing`;
 
 // css classes
 export const abilityChatMessageClassName = "investigator-ability-test";

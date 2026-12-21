@@ -29,6 +29,11 @@ system:
   isPushPool: false
   linkToResource: false
   resourceId: ""
+  healing:
+    pool: Stability
+    perPoint: 2
+    perPointSelf: 0
+    steadyCost: 2
   zeroRated:
     useWorldRules: true
     needsRating: false

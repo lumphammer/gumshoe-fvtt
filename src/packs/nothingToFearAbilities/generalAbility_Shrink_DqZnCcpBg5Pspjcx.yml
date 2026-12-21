@@ -24,6 +24,11 @@ system:
   allowPoolToExceedRating: false
   canBeInvestigative: false
   goesFirstInCombat: false
+  healing:
+    pool: Stability
+    perPoint: 1
+    perPointSelf: 0
+    steadyCost: 2
   zeroRated:
     useWorldRules: true
     needsRating: false

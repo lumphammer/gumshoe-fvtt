@@ -2,6 +2,7 @@ import * as constants from "../constants";
 import type {
   EditAbilityTestArgs,
   EditAttackArgs,
+  RequestHealingArgs,
   SystemSocketAction,
 } from "../types";
 import { dispatchSystemSocketActionToHooks } from "./systemSocketActions";
@@ -202,6 +203,13 @@ export function requestEditAttack(args: EditAttackArgs) {
  */
 export function requestEditAbilityTest(args: EditAbilityTestArgs) {
   broadcastSystemSocketAction({ type: "editAbilityTest", ...args });
+}
+
+/**
+ * request the GM's client to heal someone, or undo it
+ */
+export function requestHealing(args: RequestHealingArgs) {
+  broadcastSystemSocketAction({ type: "requestHealing", ...args });
 }
 
 export function requestNextTurn() {

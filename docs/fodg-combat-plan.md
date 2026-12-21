@@ -48,6 +48,27 @@ in a weapon's ability can spend 1 point on an extra die for the hit roll
 of the two. The point doesn't add to the roll, or count towards an autofire
 minimum spend.
 
+### Healing by spending points
+
+A General ability can restore another pool (`healing` on the ability, set up in
+its config; `src/module/healing/`): First Aid and Health (PG p. 90 in Trail of
+Cthulhu 2e), or Psychotherapy and Stability. The rates are on the ability, so a
+character can have better ones. Whoever's Seriously Wounded can be stabilised,
+but not healed.
+
+The buttons go by what the patient needs: Stabilise if they're Seriously
+Wounded, otherwise Restore. Calming someone doesn't depend on their Stability,
+so that's always there. It warns if more's picked than they've lost, but only to
+players who can see the patient's points (OBSERVER), as on the card.
+
+Players can't change each other's characters, so the active GM's client is asked
+over the socket. It checks the request, then moves the points and posts the
+`healing` card in one batch, so it all happens or none of it does. The GM can
+undo a card that a GM's client posted: a player could have written any other.
+
+Left to the GM: only going back to where they were before the scene, any test
+that's needed first, and any lower limit.
+
 ### Lethality (p. 093 + rules summary + Impact rules)
 
 A Lethality rating is `L<rating><asterisks><Hs>`, e.g. `L1`, `L2*`, `L1H`,

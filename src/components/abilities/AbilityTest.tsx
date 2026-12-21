@@ -28,6 +28,8 @@ import {
 import { getPoweringAbilityIn } from "../../module/items/findGeneralAbility";
 import { isBondItem } from "../../module/items/bond";
 import type { AbilityItem } from "../../module/items/exports";
+import { isGeneralAbilityItem } from "../../module/items/generalAbility";
+import { canHeal } from "../../module/healing/rules";
 import {
   areBondsOn,
   getTraumaTypes,
@@ -43,6 +45,7 @@ import {
 } from "../../module/zeroRated/rules";
 import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "./ConditionsWarning";
+import { HealingPanel } from "./HealingPanel";
 import { MasteryField } from "./MasteryField";
 import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
@@ -283,6 +286,11 @@ export const AbilityTest = memo(function AbilityTest({
     onDone?.();
   }, [confirmSpendAbility, spend, onDone]);
 
+  const handleHealed = () => {
+    setSpend(0);
+    onDone?.();
+  };
+
   // alongside Bonds or a powering ability, name the ability being spent (as
   // the weapon sheet does)
   const spendLabel =
@@ -475,6 +483,20 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
+      {isGeneral &&
+        actor !== null &&
+        isGeneralAbilityItem(item) &&
+        canHeal(ability.name, ability.system.healing) && (
+          <HealingPanel
+            item={item}
+            actor={actor}
+            abilityName={ability.name}
+            config={ability.system.healing}
+            pool={ability.system.pool}
+            spend={spend}
+            onDone={handleHealed}
+          />
+        )}
       {needsRating && (
         <GridFieldStacked>
           <div data-testid="needs-a-rating">
