@@ -86,6 +86,43 @@ test("a Hurt character's General tests are at +1 Difficulty, but not Health's", 
   await expect(await testAbility(page, actorId, "Athletics")).toHaveCount(0);
 });
 
+test("a test's card has room for everything affecting its Difficulty", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    ...stabilityRulesOn,
+    useStabilityStates: true,
+    useExhaustion: true,
+  });
+  const actorId = await createHurtActor(page, "Ruin");
+  await updateAbility(page, actorId, "Stability", { rating: 6, pool: -1 });
+  await page.evaluate(async (actorId) => {
+    await game.actors
+      .get(actorId)!
+      .toggleStatusEffect("exhausted", { active: true });
+  }, actorId);
+  await page.evaluate(() => {
+    ui.sidebar.changeTab("chat", "primary");
+  });
+
+  await expect(await testAbility(page, actorId, "Athletics")).toHaveText([
+    "Shaken +1",
+    "Exhausted +1",
+    "Hurt +1",
+  ]);
+  const card = lastChatMessage(page);
+  const sum = card.getByTestId("difficulty-sum");
+  await expect(sum).toContainText("= 7");
+  expect(await sum.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  // they used to squash the GM's dropdown to nothing
+  const dropdown = await card
+    .getByTestId("test-difficulty-input")
+    .boundingBox();
+  expect(dropdown!.width).toBeGreaterThan(60);
+});
+
 test("the dialogue warns about the character's condition before a roll", async ({
   page,
 }) => {

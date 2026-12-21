@@ -63,7 +63,7 @@ test("Shaken adds to the Difficulty of a General test", async ({ page }) => {
   const card = lastChatMessage(page);
   await expect(card.getByTestId("test-difficulty-input")).toHaveValue("4");
   await expect(card.getByTestId("difficulty-modifier")).toHaveText("Shaken +1");
-  await expect(card.getByTestId("test-difficulty")).toContainText("= 5");
+  await expect(card.getByTestId("difficulty-sum")).toContainText("= 5");
   await expect(card.getByTestId("test-outcome")).toHaveText("Failure");
 });
 
