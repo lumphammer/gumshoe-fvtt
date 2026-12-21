@@ -40,6 +40,7 @@ import { installSocketActionHandler } from "./startup/installSocketActionHandler
 import { installTurnPassingHandler } from "./startup/installTurnPassingHandler";
 import { installStabilityStatusHandler } from "./startup/installStabilityStatusHandler";
 import { installExhaustionHandler } from "./startup/installExhaustionHandler";
+import { installHitThresholdHandler } from "./startup/installHitThresholdHandler";
 import { installSanityCapHandler } from "./startup/installSanityCapHandler";
 import { installWoundStatusHandler } from "./startup/installWoundStatusHandler";
 import { loadCustomThemes } from "./startup/loadCustomThemes";
@@ -108,6 +109,7 @@ installNextTurnHandler();
 installWoundStatusHandler();
 installStabilityStatusHandler();
 installExhaustionHandler();
+installHitThresholdHandler();
 installSanityCapHandler();
 
 /**

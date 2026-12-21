@@ -233,6 +233,16 @@ export const settings = {
     name: "Use turn-passing initiative?",
     default: defaultSettings.useTurnPassingInitiative,
   }),
+  usePoolForInitiative: createSettingBoolean({
+    key: "usePoolForInitiative",
+    name: "Order initiative by current pool, then rating?",
+    default: defaultSettings.usePoolForInitiative,
+  }),
+  hitThresholdAbility: createSettingString({
+    key: "hitThresholdAbility",
+    name: "Ability which raises Hit Threshold at a rating of 8",
+    default: defaultSettings.hitThresholdAbility,
+  }),
   useDamageApplication: createSettingBoolean({
     key: "useDamageApplication",
     name: "Use damage application?",

@@ -89,6 +89,8 @@ const initialState: State = {
     migrationAttempts: 0,
     migrationLastError: "",
     useTurnPassingInitiative: false,
+    usePoolForInitiative: false,
+    hitThresholdAbility: "",
     useDamageApplication: false,
     useGunfireOnHumans: false,
     useCriticalHits: false,

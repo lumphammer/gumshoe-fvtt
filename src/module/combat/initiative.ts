@@ -7,6 +7,10 @@
  * breaks ties. The last two are kept on the combatant beside its initiative,
  * rather than folded into it, so the number the GM sees and types stays the
  * rating.
+ *
+ * Trail of Cthulhu 2e (PG p. 92) has it the other way round, as an option: the
+ * pool is the initiative, and the rating breaks ties. Either way they're the
+ * numbers at the time, so spending points mid-fight doesn't change the order.
  */
 
 export interface ClassicInitiative {
@@ -21,11 +25,14 @@ interface InitiativeAbility {
 
 export function initiativeFromAbility(
   ability: InitiativeAbility | undefined,
+  poolFirst: boolean,
 ): ClassicInitiative {
+  const rating = ability?.system.rating ?? 0;
+  const pool = ability?.system.pool ?? 0;
   return {
-    initiative: ability?.system.rating ?? 0,
+    initiative: poolFirst ? pool : rating,
     goesFirst: ability?.system.goesFirstInCombat ?? false,
-    tieBreak: ability?.system.pool ?? 0,
+    tieBreak: poolFirst ? rating : pool,
   };
 }
 
