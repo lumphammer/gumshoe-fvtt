@@ -4,6 +4,7 @@ import { memo, useCallback, useState } from "react";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import { getTranslated } from "../../functions/getTranslated";
 import { useIsEditable } from "../../hooks/useIsEditable";
+import { useIsGM } from "../../hooks/useIsGM";
 import { useSettings } from "../../hooks/useSettings";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
@@ -43,6 +44,7 @@ export const AbilityConfig = memo(function AbilityConfig({
   ability,
 }: AbilityConfigProps) {
   const isEditable = useIsEditable();
+  const isGM = useIsGM();
   const isGeneral = isGeneralAbilitySnapshot(ability);
   const system = ability.system;
   const methods = useSystemMethods(item);
@@ -284,6 +286,17 @@ export const AbilityConfig = memo(function AbilityConfig({
           <Toggle
             checked={ability.system.isPushPool}
             onChange={generalMethods.setIsPushPool}
+          />
+        </GridField>
+      )}
+      {/* Moribund World's tests don't have Difficulties like these */}
+      {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
+        <GridField label="Always secret difficulty?">
+          {/* it keeps something from players, so it's the GM's to change */}
+          <Toggle
+            checked={ability.system.alwaysHideDifficulty}
+            onChange={generalMethods.setAlwaysHideDifficulty}
+            disabled={!isGM}
           />
         </GridField>
       )}

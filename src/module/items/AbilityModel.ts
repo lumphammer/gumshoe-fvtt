@@ -221,10 +221,14 @@ export abstract class AbilityModel<
       rollValues[situationalModifier.id] = situationalModifier.modifier;
     }
 
+    const alwaysHidden = this.isDifficultyAlwaysHidden();
+    // a player can't pick a Difficulty they mustn't know
     const asked =
-      difficulty === undefined
-        ? settings.defaultTestDifficulty.get()
-        : difficulty;
+      alwaysHidden && !game.user.isGM
+        ? null
+        : difficulty === undefined
+          ? settings.defaultTestDifficulty.get()
+          : difficulty;
     // the GM can't ask themselves
     const base = asked === null && game.user.isGM ? standardDifficulty : asked;
     const system = {
@@ -242,7 +246,8 @@ export abstract class AbilityModel<
     };
     // the GM's Difficulty, whether asked for or on their own test
     const hidden =
-      settings.hideTestDifficulty.get() && (base === null || game.user.isGM);
+      (settings.hideTestDifficulty.get() || alwaysHidden) &&
+      (base === null || game.user.isGM);
     const messageData = {
       type: "abilityTest" as const,
       speaker: ChatMessage.getSpeaker({
@@ -321,6 +326,18 @@ export abstract class AbilityModel<
       zeroRated?: AbilityZeroRatedSetting;
     };
     return getZeroRatedRules(system, use, liveSettings);
+  }
+
+  /**
+   * Whether players never see the Difficulty of tests of this ability, even
+   * if the world shows them (Trail of Cthulhu 2e's Sense Trouble, PG p. 66)
+   */
+  isDifficultyAlwaysHidden(): boolean {
+    if (this.parent.type !== constants.generalAbility) return false;
+    return (
+      (this.parent.system as { alwaysHideDifficulty?: boolean })
+        .alwaysHideDifficulty ?? false
+    );
   }
 
   /** What each point spent from this pool adds to a test or an attack */

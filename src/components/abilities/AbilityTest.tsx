@@ -350,21 +350,37 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </>
       )}
-      {isGeneral && trauma === undefined && (
-        <GridField label="Difficulty">
-          <DifficultySelect
-            canAskTheGM={!isGM}
-            value={
-              pickedDifficulty === undefined
-                ? defaultDifficulty
-                : pickedDifficulty
-            }
-            onChange={setPickedDifficulty}
-            className={css({ width: "100%" })}
-            data-testid="test-difficulty-picker"
-          />
-        </GridField>
-      )}
+      {isGeneral &&
+        trauma === undefined &&
+        !isGM &&
+        ability.system.alwaysHideDifficulty && (
+          <GridField label="Difficulty">
+            {/* level with the field's label */}
+            <span
+              data-testid="secret-difficulty"
+              className={css({ paddingTop: "0.2em" })}
+            >
+              <Translate>Secret</Translate>
+            </span>
+          </GridField>
+        )}
+      {isGeneral &&
+        trauma === undefined &&
+        (isGM || !ability.system.alwaysHideDifficulty) && (
+          <GridField label="Difficulty">
+            <DifficultySelect
+              canAskTheGM={!isGM}
+              value={
+                pickedDifficulty === undefined
+                  ? defaultDifficulty
+                  : pickedDifficulty
+              }
+              onChange={setPickedDifficulty}
+              className={css({ width: "100%" })}
+              data-testid="test-difficulty-picker"
+            />
+          </GridField>
+        )}
       <GridField
         label={
           <>
