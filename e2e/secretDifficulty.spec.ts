@@ -30,9 +30,7 @@ test("a player's test asks the GM, who keeps the Difficulty to themselves", asyn
     alwaysHideDifficulty: true,
   });
   await expect(picker).toHaveCount(0);
-  await expect(sheet.getByTestId("secret-difficulty")).toHaveText(
-    "The GM sets it, in secret",
-  );
+  await expect(sheet.getByTestId("secret-difficulty")).toHaveText("Secret");
 
   await sheet.locator("label", { hasText: /^1$/ }).click();
   await sheet.getByRole("button", { name: "Test", exact: true }).click();
@@ -87,9 +85,7 @@ test("it's set on the ability's sheet", async ({ page, joinAs }) => {
   await sheet
     .locator('.window-header [data-action="toggleSheetSettings"]')
     .click();
-  await sheet
-    .getByText("Always hide the Difficulty from players?", { exact: true })
-    .click();
+  await sheet.getByText("Always secret difficulty?", { exact: true }).click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -114,7 +110,7 @@ test("players can't turn it off", async ({ page, joinAs }) => {
     .click();
   await expect(
     sheet.getByRole("switch", {
-      name: "Always hide the Difficulty from players?",
+      name: "Always secret difficulty?",
     }),
   ).toBeDisabled();
   // but they can change the rest

@@ -291,7 +291,7 @@ export const AbilityConfig = memo(function AbilityConfig({
       )}
       {/* Moribund World's tests don't have Difficulties like these */}
       {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
-        <GridField label="Always hide the Difficulty from players?">
+        <GridField label="Always secret difficulty?">
           {/* it keeps something from players, so it's the GM's to change */}
           <Toggle
             checked={ability.system.alwaysHideDifficulty}

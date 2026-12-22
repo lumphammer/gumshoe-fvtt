@@ -360,7 +360,7 @@ export const AbilityTest = memo(function AbilityTest({
               data-testid="secret-difficulty"
               className={css({ paddingTop: "0.2em" })}
             >
-              <Translate>TheGMSetsItInSecret</Translate>
+              <Translate>Secret</Translate>
             </span>
           </GridField>
         )}
