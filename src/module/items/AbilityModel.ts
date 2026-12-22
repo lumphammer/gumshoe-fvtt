@@ -199,7 +199,8 @@ export abstract class AbilityModel<
     });
 
     let rollExpression = `${getTestDice(extraDie)} + @spend`;
-    const rollValues: Record<string, number> = { spend };
+    const rollPerPoint = this.getRollPerPoint();
+    const rollValues: Record<string, number> = { spend: spend * rollPerPoint };
     if (bondsToRoll > 0) {
       rollExpression += " + @bonds";
       rollValues["bonds"] = bondsToRoll;
@@ -233,6 +234,7 @@ export abstract class AbilityModel<
       formula: rollExpression,
       params: rollValues,
       spend,
+      rollPerPoint,
       extraDieSpend,
       draws,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
@@ -319,6 +321,12 @@ export abstract class AbilityModel<
       zeroRated?: AbilityZeroRatedSetting;
     };
     return getZeroRatedRules(system, use, liveSettings);
+  }
+
+  /** What each point spent from this pool adds to a test or an attack */
+  getRollPerPoint(): number {
+    if (this.parent.type !== constants.generalAbility) return 1;
+    return (this.parent.system as { rollPerPoint?: number }).rollPerPoint ?? 1;
   }
 
   /**

@@ -47,6 +47,7 @@ import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "./ConditionsWarning";
 import { HealingPanel } from "./HealingPanel";
 import { MasteryField } from "./MasteryField";
+import { RollPerPointHint } from "./RollPerPointHint";
 import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
 import { standardDifficulty } from "../../module/abilityTests/outcome";
@@ -365,8 +366,15 @@ export const AbilityTest = memo(function AbilityTest({
         </GridField>
       )}
       <GridField
-        label={spendLabel ?? "Spend"}
-        noTranslate={spendLabel !== undefined}
+        label={
+          <>
+            {spendLabel ?? <Translate>Spend</Translate>}
+            {/* a trauma test isn't really a use of the ability */}
+            {isGeneral && trauma === undefined && (
+              <RollPerPointHint rollPerPoint={ability.system.rollPerPoint} />
+            )}
+          </>
+        }
       >
         <SpendButtons
           value={spend}

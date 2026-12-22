@@ -164,6 +164,7 @@ export const installAbilityCardChatWrangler = () => {
           abilityName,
           abilityImg,
           spend,
+          rollPerPoint,
           extraDieSpend,
           draws,
           difficultyModifiers,
@@ -184,6 +185,7 @@ export const installAbilityCardChatWrangler = () => {
               imageUrl={abilityImg}
               status={status}
               spend={spend}
+              rollPerPoint={rollPerPoint}
               extraDieSpend={extraDieSpend}
               draws={draws}
               difficultyModifiers={fromStoredDifficultyModifiers(

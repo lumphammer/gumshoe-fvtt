@@ -299,7 +299,9 @@ export const performAttack =
         const boost = isBoosted ? 1 : 0;
 
         let hitTerm = `${getTestDice(extraDie)} + @spend`;
-        const hitParams: { [name: string]: number } = { spend };
+        const hitParams: { [name: string]: number } = {
+          spend: spend * ability.system.getRollPerPoint(),
+        };
         if (isBoosted) {
           hitTerm += " + @boost";
           hitParams["boost"] = boost;

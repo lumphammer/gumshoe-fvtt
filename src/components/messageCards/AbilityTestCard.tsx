@@ -2,7 +2,10 @@ import React from "react";
 
 import type { Draw } from "../../module/abilityTests/draws";
 import { summariseDraws } from "../../module/abilityTests/draws";
-import { formatAbilityDraw } from "../../module/abilityTests/formatDraws";
+import {
+  formatAbilityDraw,
+  formatSpend,
+} from "../../module/abilityTests/formatDraws";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import type { AbilityTestStatus } from "../../module/abilityTests/AbilityTestMessageModel";
 import type { DifficultyModifier } from "../../module/abilityTests/outcome";
@@ -33,6 +36,8 @@ interface AbilityTestCardProps {
   status?: AbilityTestStatus;
   /** points spent from the ability's pool, shown on a request */
   spend?: number;
+  /** what each of them adds to the roll */
+  rollPerPoint?: number;
   /** points spent from it on an extra die */
   extraDieSpend?: number;
   /** null on cards from before tests had a Difficulty: then the modifiers
@@ -62,6 +67,7 @@ export const AbilityTestCard = React.memo(
     difficultyModifiers = noModifiers,
     status = "rolled",
     spend = 0,
+    rollPerPoint = 1,
     extraDieSpend = 0,
     difficulty = null,
     isGM = false,
@@ -132,15 +138,27 @@ export const AbilityTestCard = React.memo(
             <>
               <Translate>AbilityTest</Translate>
               {": "}
-              {status === "rolled" ? (
+              {status === "rolled" && (
                 <>
                   <DiceTerms terms={msg.rolls?.[0]?.terms} />
                   {" ="}
                 </>
-              ) : (
+              )}
+              {/* once it's rolled, the terms say it, unless each point added
+                  more than 1 */}
+              {status !== "rolled" ? (
                 <span data-testid="test-spend">
-                  <Translate>Spent</Translate> {spend}
+                  <Translate>Spent</Translate>{" "}
+                  {formatSpend(spend, rollPerPoint)}
                 </span>
+              ) : (
+                spend > 0 &&
+                rollPerPoint !== 1 && (
+                  <div data-testid="test-spend">
+                    <Translate>Spent</Translate>{" "}
+                    {formatSpend(spend, rollPerPoint)}
+                  </div>
+                )
               )}
               <MasterySpend spend={extraDieSpend} />
               {abilities.map((ability, i) => (

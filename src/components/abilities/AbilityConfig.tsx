@@ -287,6 +287,16 @@ export const AbilityConfig = memo(function AbilityConfig({
           />
         </GridField>
       )}
+      {/* Moribund World's tests don't spend points on the roll */}
+      {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
+        <GridField label="Each point spent adds">
+          <AsyncNumberInput
+            min={1}
+            value={ability.system.rollPerPoint}
+            onChange={generalMethods.setRollPerPoint}
+          />
+        </GridField>
+      )}
       {isGeneralAbilitySnapshot(ability) && (
         <GridField label="Powered by">
           <OtherableDropDown
