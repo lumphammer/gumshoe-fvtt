@@ -69,7 +69,7 @@ export const DrivePanel = ({ actor, driveName, onDone }: DrivePanelProps) => {
       })}
     >
       <div className={css({ gridColumn: "1 / -1" })}>
-        {stability.name}: {stability.pool}
+        {stability.name}: {stability.pool}/{stability.rating}
       </div>
       {driverKinds.map((kind) => (
         <div key={kind} className={css({ display: "contents" })}>
@@ -90,8 +90,9 @@ export const DrivePanel = ({ actor, driveName, onDone }: DrivePanelProps) => {
                 data-testid={`drive-${choice}-${kind}`}
                 // which driver it's for, which the row says to the eye
                 aria-label={`${getTranslated(kindLabels[kind])}: ${text}`}
-                // obeying with a full pool does nothing
-                disabled={busy || change === 0}
+                // obeying with a full pool gives nothing, but is still
+                // worth recording
+                disabled={busy}
                 onClick={() => onClick(kind, choice)}
               >
                 {text}

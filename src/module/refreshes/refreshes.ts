@@ -47,9 +47,12 @@ async function applyRefresh(
     game.settings.get("core", "messageMode") as ChatMessage.Mode,
   );
   await changeTogether([
-    ...options.flatMap(({ id, after }) => {
+    ...options.flatMap(({ id, before, after }) => {
       const ability = actor.items.get(id);
-      return isAbilityItem(ability) ? [poolUpdate(ability, after)] : [];
+      // an update which changes nothing would count as cancelled
+      return isAbilityItem(ability) && after !== before
+        ? [poolUpdate(ability, after)]
+        : [];
     }),
     {
       action: "create",
@@ -115,7 +118,7 @@ const driveReasons = {
 /**
  * Resist a Drive, losing Stability, or obey it, gaining some back (see
  * `drives/rules.ts`). Obeying never takes the pool past what it refreshes
- * to.
+ * to, but still gets a card.
  */
 export async function followDrive(
   actor: PCActor,
@@ -138,7 +141,7 @@ export async function followDrive(
     pool,
     stability.system.getRefreshTarget(),
   );
-  if (after === pool) return;
+  // even if it changes nothing (obeying with a full pool), it's on the record
   await applyRefresh(
     actor,
     [

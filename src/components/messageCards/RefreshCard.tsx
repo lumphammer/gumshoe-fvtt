@@ -64,6 +64,7 @@ export const RefreshCard = ({ msg, refresh, actor }: RefreshCardProps) => {
             key={id}
             className={cx(
               status === "done" &&
+                after !== before &&
                 nativeStatus({ tone: after < before ? "danger" : "success" }),
             )}
           >

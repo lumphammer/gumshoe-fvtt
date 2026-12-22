@@ -99,12 +99,18 @@ test("obeying gives some back, but not past the rating", async ({ page }) => {
     "Stability +1 (14 → 15)",
   );
 
-  // full: there's nothing to gain
+  // full: there's nothing to gain, but obeying still goes on the record
   await open();
-  await expect(panel.getByTestId("drive-obey-hard")).toBeDisabled();
-  await expect(panel.getByTestId("drive-obey-soft")).toBeDisabled();
-  await expect(panel.getByTestId("drive-resist-soft")).toBeEnabled();
-  await page.keyboard.press("Escape");
+  await expect(panel).toContainText("Stability: 15/15");
+  await expect(panel.getByTestId("drive-obey-soft")).toHaveText("Obey +0");
+  await panel.getByTestId("drive-obey-soft").click();
+  await expect(lastChatMessage(page)).toContainText(
+    "Revenge: obeyed a soft driver",
+  );
+  await expect(lastChatMessage(page).getByTestId("refreshed-pools")).toHaveText(
+    "Stability +0 (15 → 15)",
+  );
+  await expect.poll(() => getStability(page, actorId)).toBe(15);
 
   await updateAbility(page, actorId, "Stability", { pool: 3 });
   await open();
