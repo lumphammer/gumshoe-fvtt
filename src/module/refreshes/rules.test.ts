@@ -136,4 +136,20 @@ describe("getPoolWithoutRefresh", () => {
   ])("%s", (_, pool, min, result) => {
     expect(getPoolWithoutRefresh(pool, refresh, min)).toBe(result);
   });
+
+  describe("a loss", () => {
+    const loss = { before: 8, after: 4 };
+    it.each([
+      ["nothing since", 4, 8],
+      ["some spent since", 2, 6],
+      ["some back since", 6, 8],
+      ["all back since", 8, 8],
+    ])("%s", (_, pool, result) => {
+      expect(getPoolWithoutRefresh(pool, loss, 0, 8)).toBe(result);
+    });
+
+    it("can go back to what it was, over what it refreshes to", () => {
+      expect(getPoolWithoutRefresh(6, { before: 10, after: 6 }, 0, 8)).toBe(10);
+    });
+  });
 });

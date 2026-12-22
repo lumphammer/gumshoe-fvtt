@@ -13,6 +13,9 @@ import type { RefreshMessage } from "./RefreshMessageModel";
 import { getRefreshedActor, isRefreshGenuine } from "./RefreshMessageModel";
 import type { RefreshKind, RefreshOption } from "./rules";
 import { getPoolWithoutRefresh, getPoolWithPoints } from "./rules";
+import { getTranslated } from "../../functions/getTranslated";
+import type { DriveChoice, DriverKind } from "../drives/rules";
+import { getPoolAfterDrive } from "../drives/rules";
 
 /** Put some pools up, and post a card about it */
 async function applyRefresh(
@@ -44,9 +47,12 @@ async function applyRefresh(
     game.settings.get("core", "messageMode") as ChatMessage.Mode,
   );
   await changeTogether([
-    ...options.flatMap(({ id, after }) => {
+    ...options.flatMap(({ id, before, after }) => {
       const ability = actor.items.get(id);
-      return isAbilityItem(ability) ? [poolUpdate(ability, after)] : [];
+      // an update which changes nothing would count as cancelled
+      return isAbilityItem(ability) && after !== before
+        ? [poolUpdate(ability, after)]
+        : [];
     }),
     {
       action: "create",
@@ -103,6 +109,59 @@ export async function regainPoints(
   );
 }
 
+/** The card's line for resisting or obeying a Drive */
+const driveReasons = {
+  resist: { hard: "ResistedHardDriver", soft: "ResistedSoftDriver" },
+  obey: { hard: "ObeyedHardDriver", soft: "ObeyedSoftDriver" },
+} as const;
+
+/**
+ * Resist a Drive, losing Stability, or obey it, gaining some back (see
+ * `drives/rules.ts`). Obeying never takes the pool past what it refreshes
+ * to, but still gets a card.
+ */
+export async function followDrive(
+  actor: PCActor,
+  {
+    driveName,
+    kind,
+    choice,
+  }: {
+    driveName: string;
+    kind: DriverKind;
+    choice: DriveChoice;
+  },
+): Promise<void> {
+  const stability = actor.system.getStabilityAbility();
+  if (stability === undefined) return;
+  const { pool } = stability.system;
+  const after = getPoolAfterDrive(
+    kind,
+    choice,
+    pool,
+    stability.system.getRefreshTarget(),
+  );
+  // even if it changes nothing (obeying with a full pool), it's on the record
+  await applyRefresh(
+    actor,
+    [
+      {
+        id: stability.id ?? "",
+        name: stability.name ?? "",
+        before: pool,
+        after,
+      },
+    ],
+    {
+      kind: "drive",
+      reason: getTranslated(driveReasons[choice][kind], {
+        DriveName: driveName,
+      }),
+      img: actor.img,
+    },
+  );
+}
+
 /** Whether this user can take a refresh back */
 export function canUndoRefresh(message: RefreshMessage): boolean {
   assertGame(game);
@@ -114,7 +173,10 @@ export function canUndoRefresh(message: RefreshMessage): boolean {
   );
 }
 
-/** Take the points back, e.g. because the haven wasn't safe after all */
+/**
+ * Take the points back, e.g. because the haven wasn't safe after all (or give
+ * back what resisting a Drive cost)
+ */
 export async function undoRefresh(message: RefreshMessage): Promise<void> {
   const actor = getRefreshedActor(message);
   if (actor === null || !canUndoRefresh(message)) return;
@@ -124,7 +186,12 @@ export async function undoRefresh(message: RefreshMessage): Promise<void> {
       // one that's gone has nothing to lose
       if (!isAbilityItem(ability)) return [];
       const { pool, min } = ability.system;
-      const after = getPoolWithoutRefresh(pool, refresh, min);
+      const after = getPoolWithoutRefresh(
+        pool,
+        refresh,
+        min,
+        ability.system.getRefreshTarget(),
+      );
       return after === pool ? [] : [poolUpdate(ability, after)];
     }),
     {

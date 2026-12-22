@@ -198,6 +198,8 @@ export const defaultSettings: Required<PresetV1> = {
 export const pathOfCthulhuPreset: Required<PresetV1> = {
   ...defaultSettings,
   displayName: "Trail of Cthulhu (built-in)",
+  // resisting one costs Stability, obeying gives some back
+  personalDetails: [{ name: "Drive", type: "item", drive: true }],
   hideTestDifficulty: true,
   // Player's Guide p. 86, and "Fighting Without Abilities" (p. 100)
   zeroRatedTests: unforgivingZeroRated,

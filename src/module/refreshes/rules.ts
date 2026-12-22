@@ -15,9 +15,11 @@ import { getRefreshedPool } from "../bonds/adaptation";
 
 /**
  * - haven: a few abilities, in a safe haven
- * - points: a few points of one ability, e.g. for following a Drive
+ * - points: a few points of one ability
+ * - drive: Stability, lost or gained for resisting or obeying a Drive (see
+ *   `drives/rules.ts`)
  */
-export const refreshKinds = ["haven", "points"] as const;
+export const refreshKinds = ["haven", "points", "drive"] as const;
 
 export type RefreshKind = (typeof refreshKinds)[number];
 
@@ -76,12 +78,22 @@ export function getPoolWithPoints(
 
 /**
  * A pool once a refresh is taken back. Some of the points may have been spent
- * since: it doesn't go below the ability's minimum for that, or go up.
+ * since: it doesn't go below the ability's minimum for that, or go up. A loss
+ * (from resisting a Drive) is given back, but some points may have come back
+ * since: it doesn't go past what it refreshes to for that (or what it was), or
+ * down.
  */
 export function getPoolWithoutRefresh(
   pool: number,
   { before, after }: Pick<RefreshOption, "before" | "after">,
   min: number,
+  target = Infinity,
 ): number {
+  if (after < before) {
+    return Math.max(
+      pool,
+      Math.min(Math.max(target, before), pool + (before - after)),
+    );
+  }
   return Math.min(pool, Math.max(min, pool - (after - before)));
 }

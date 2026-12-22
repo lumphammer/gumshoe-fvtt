@@ -1,3 +1,4 @@
+import { DriveButton } from "./DriveButton";
 import { memo, useCallback, useRef } from "react";
 
 import * as c from "../../constants";
@@ -181,14 +182,26 @@ export const PCSheetStats = memo(function PCSheetStats() {
       })}
     >
       <InputGrid>
-        {personalDetails.map(({ name, type }, i) =>
+        {personalDetails.map(({ name, type, drive = false }, i) =>
           type === "text" ? (
-            <GridField noTranslate key={`${name}--${i}`} label={name}>
+            <GridField
+              noTranslate
+              key={`${name}--${i}`}
+              label={name}
+              className={css({ display: "flex", gap: "0.3em" })}
+            >
               <IndexedAsyncTextInput
                 value={stats.shortNotes[i]}
                 onChange={updateShortNote}
                 index={i}
+                className={css({ flex: "[1]" })}
               />
+              {drive && (
+                <DriveButton
+                  actor={actor}
+                  driveName={stats.shortNotes[i] || name}
+                />
+              )}
             </GridField>
           ) : (
             <PersonalDetailField
@@ -196,6 +209,7 @@ export const PCSheetStats = memo(function PCSheetStats() {
               name={name}
               actor={actor}
               slotIndex={i}
+              drive={drive}
             />
           ),
         )}

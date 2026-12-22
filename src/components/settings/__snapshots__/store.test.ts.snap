@@ -169,7 +169,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -92,31 +99,58 @@
+@@ -92,31 +99,59 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -235,12 +235,13 @@ exports[`reducer > should apply a preset 1`] = `
 +       Object {
 +         "name": "Drive",
 +         "type": "item",
++         "drive": true,
 +       },
 +     ],
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -126,34 +160,59 @@
+@@ -126,34 +161,59 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],

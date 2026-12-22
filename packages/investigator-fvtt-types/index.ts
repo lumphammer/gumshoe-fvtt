@@ -404,6 +404,12 @@ export type PersonalDetailType = "text" | "item";
 export interface PersonalDetail {
   name: string;
   type: PersonalDetailType;
+  /**
+   * It's a Drive: the character can resist it (losing Stability) or obey it
+   * (gaining some back), as in Trail of Cthulhu 2e (PG p. 109). Defaults to
+   * false.
+   */
+  drive?: boolean;
 }
 
 /**
