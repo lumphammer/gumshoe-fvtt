@@ -11,7 +11,7 @@ import type { DriveChoice, DriverKind } from "../../module/drives/rules";
 import {
   driveChoices,
   driverKinds,
-  getDriveChange,
+  getPoolAfterDrive,
 } from "../../module/drives/rules";
 import { followDrive } from "../../module/refreshes/refreshes";
 import { css, cx } from "../../styled-system/css";
@@ -73,17 +73,30 @@ const DrivePanel = ({ actor, driveName, onDone }: DrivePanelProps) => {
       {driverKinds.map((kind) => (
         <div key={kind} className={css({ display: "contents" })}>
           <Translate>{kindLabels[kind]}</Translate>
-          {driveChoices.map((choice) => (
-            <Button
-              key={choice}
-              data-testid={`drive-${choice}-${kind}`}
-              disabled={busy}
-              onClick={() => onClick(kind, choice)}
-            >
-              <Translate>{choiceLabels[choice]}</Translate>{" "}
-              {signed(getDriveChange(kind, choice, stability.pool))}
-            </Button>
-          ))}
+          {driveChoices.map((choice) => {
+            // what it'll really do: obeying stops at the rating
+            const change =
+              getPoolAfterDrive(
+                kind,
+                choice,
+                stability.pool,
+                stability.rating,
+              ) - stability.pool;
+            const text = `${getTranslated(choiceLabels[choice])} ${signed(change)}`;
+            return (
+              <Button
+                key={choice}
+                data-testid={`drive-${choice}-${kind}`}
+                // which driver it's for, which the row says to the eye
+                aria-label={`${getTranslated(kindLabels[kind])}: ${text}`}
+                // obeying with a full pool does nothing
+                disabled={busy || change === 0}
+                onClick={() => onClick(kind, choice)}
+              >
+                {text}
+              </Button>
+            );
+          })}
         </div>
       ))}
     </div>

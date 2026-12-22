@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getDriveChange } from "./rules";
+import { getDriveChange, getPoolAfterDrive } from "./rules";
 
 describe("getDriveChange", () => {
   it.each([
@@ -23,5 +23,18 @@ describe("getDriveChange", () => {
   it("obeying gives back 2 for a hard driver, 1 for a soft one", () => {
     expect(getDriveChange("hard", "obey", 3)).toBe(2);
     expect(getDriveChange("soft", "obey", 3)).toBe(1);
+  });
+});
+
+describe("getPoolAfterDrive", () => {
+  it("never obeys past the rating", () => {
+    expect(getPoolAfterDrive("hard", "obey", 14, 15)).toBe(15);
+    expect(getPoolAfterDrive("soft", "obey", 15, 15)).toBe(15);
+    // nor brings down a pool that's over it
+    expect(getPoolAfterDrive("hard", "obey", 17, 15)).toBe(17);
+  });
+
+  it("resists below 0", () => {
+    expect(getPoolAfterDrive("hard", "resist", 2, 15)).toBe(-2);
   });
 });

@@ -15,7 +15,7 @@ import type { RefreshKind, RefreshOption } from "./rules";
 import { getPoolWithoutRefresh, getPoolWithPoints } from "./rules";
 import { getTranslated } from "../../functions/getTranslated";
 import type { DriveChoice, DriverKind } from "../drives/rules";
-import { getDriveChange } from "../drives/rules";
+import { getPoolAfterDrive } from "../drives/rules";
 
 /** Put some pools up, and post a card about it */
 async function applyRefresh(
@@ -132,11 +132,12 @@ export async function followDrive(
   const stability = actor.system.getStabilityAbility();
   if (stability === undefined) return;
   const { pool } = stability.system;
-  const change = getDriveChange(kind, choice, pool);
-  const after =
-    change > 0
-      ? getPoolWithPoints(pool, change, stability.system.getRefreshTarget())
-      : pool + change;
+  const after = getPoolAfterDrive(
+    kind,
+    choice,
+    pool,
+    stability.system.getRefreshTarget(),
+  );
   if (after === pool) return;
   await applyRefresh(
     actor,

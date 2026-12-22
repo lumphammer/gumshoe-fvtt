@@ -3,6 +3,8 @@
 // driver (moving the plot along) or a soft one. Pure functions: keep Foundry
 // out of this file.
 
+import { getPoolWithPoints } from "../refreshes/rules";
+
 export const driverKinds = ["hard", "soft"] as const;
 
 export type DriverKind = (typeof driverKinds)[number];
@@ -24,4 +26,18 @@ export function getDriveChange(
 ): number {
   if (choice === "obey") return kind === "hard" ? 2 : 1;
   return kind === "hard" ? -Math.max(4, Math.floor(pool / 3)) : -2;
+}
+
+/**
+ * The Stability pool after resisting or obeying: what obeying gives back
+ * never takes it past what it refreshes to (its rating), or brings it down
+ */
+export function getPoolAfterDrive(
+  kind: DriverKind,
+  choice: DriveChoice,
+  pool: number,
+  target: number,
+): number {
+  const change = getDriveChange(kind, choice, pool);
+  return change > 0 ? getPoolWithPoints(pool, change, target) : pool + change;
 }
