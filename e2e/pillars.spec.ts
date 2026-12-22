@@ -251,12 +251,15 @@ test("on the ability's sheet: edit one, link someone, lose and delete it", async
     ]);
   await expect(list.getByRole("button", { name: /^Add/ })).toHaveCount(0);
 
-  // and gone for good
+  // full again, so it can't come back
   await list.getByRole("button", { name: "Human decency (lost)" }).click();
-  await page
-    .getByRole("dialog", { name: "Human decency" })
-    .getByRole("button", { name: "Delete" })
-    .click();
+  const lostEditor = page.getByRole("dialog", { name: "Human decency" });
+  await expect(
+    lostEditor.getByRole("button", { name: "Not lost after all" }),
+  ).toBeDisabled();
+
+  // and gone for good
+  await lostEditor.getByRole("button", { name: "Delete" }).click();
   await expect
     .poll(async () => (await getEntries(page, actorId)).length)
     .toBe(3);
@@ -299,6 +302,23 @@ test("its settings say what the rating supports", async ({ page }) => {
   await expect(
     sheet.getByText("Sources of Stability", { exact: true }),
   ).toBeVisible();
+});
+
+test("with no trauma types, a smashed one's test is made by hand", async ({
+  page,
+}) => {
+  await setSettings(page, { traumaTypes: [] });
+  const { actorId } = await setUpProfessor(page);
+  await updateAbility(page, actorId, "Sanity", { rating: 7 });
+  const card = lastChatMessage(page).getByTestId("detail-loss-card");
+  await card
+    .getByRole("button", { name: "Boston University: Smashed" })
+    .click();
+  await expect(
+    card.getByRole("button", { name: "6-point Stability test" }),
+  ).toHaveCount(0);
+  await card.getByRole("button", { name: "It's made" }).click();
+  await expect(card.getByTestId("detail-loss-test-by-hand")).toHaveCount(0);
 });
 
 test("Sanity lost to a shock asks too", async ({ page }) => {

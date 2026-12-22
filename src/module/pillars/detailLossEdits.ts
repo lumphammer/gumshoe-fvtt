@@ -1,4 +1,4 @@
-// The changes a card about losing personal details can ask for (see
+// The changes a card about losing what a rating supports can ask for (see
 // `detailLoss.ts`). Pure: keep Foundry out of this file.
 
 /** one of them goes, crumbling or smashed; or a smashed one's test is made */

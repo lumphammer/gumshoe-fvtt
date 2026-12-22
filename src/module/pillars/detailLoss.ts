@@ -226,7 +226,7 @@ async function recordSmashedTest(message: DetailLossMessage): Promise<void> {
   });
 }
 
-// one at a time for each card
+// one at a time for each ability: two cards about it both write its list
 const runExclusive = createKeyedQueue();
 
 /** Make the change, checking it against the card as it is by then */
@@ -235,7 +235,8 @@ export function performDetailLossEdit(
   edit: DetailLossEdit,
 ): Promise<void> {
   const id = message.id ?? "";
-  return runExclusive(id, async () => {
+  const { actorUuid, abilityId } = message.system;
+  return runExclusive(`${actorUuid}.${abilityId}`, async () => {
     assertGame(game);
     const live = game.messages.get(id);
     if (live === undefined || !isDetailLossMessage(live)) return;

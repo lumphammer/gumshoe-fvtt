@@ -35,6 +35,7 @@ import {
   getTraumaTypes,
   getTraumaTypesFrom,
 } from "../../module/stability/settings";
+import { systemLogger } from "../../functions/utilities";
 import { traumaTest } from "../../module/stability/traumaTest";
 import { Callout } from "../Callout";
 import { Button } from "../inputs/Button";
@@ -264,13 +265,19 @@ export const AbilityTest = memo(function AbilityTest({
     const liveTrauma =
       trauma && getTraumaTypes().find(({ id }) => id === trauma.id);
     if (canTestTrauma && liveTrauma !== undefined && isPCActor(actor)) {
-      void traumaTest(actor, {
+      // only once it's made: it isn't if the pool's been spent elsewhere
+      traumaTest(actor, {
         trauma: liveTrauma,
         potentialLoss,
         spend,
         bondSpends: spends,
-      });
-      onTraumaTest?.();
+      })
+        .then((made) => {
+          if (made) onTraumaTest?.();
+        })
+        .catch((error: unknown) => {
+          systemLogger.error("Failed to make a Stability test", error);
+        });
     } else {
       void methods.testAbility(
         spend,

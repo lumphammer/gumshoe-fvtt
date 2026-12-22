@@ -12,6 +12,7 @@ import type { SupportEntry } from "../../module/pillars/rules";
 import {
   getDetailPlaces,
   getStandingEntries,
+  getSupportedCount,
   moveEntry,
 } from "../../module/pillars/rules";
 import { getWorldActorsStore } from "../../module/snapshots/documentStores";
@@ -31,6 +32,22 @@ const dragType = "application/x-investigator-support-entry";
 /** The live list, so a change made from a stale render keeps the others' */
 function liveEntries(ability: GeneralAbilityItem): SupportEntry[] {
   return ability.system.supports.entries.map((entry) => ({ ...entry }));
+}
+
+/** As shown: the standing ones, then the lost */
+function inShownOrder<T extends { lost: boolean }>(entries: readonly T[]): T[] {
+  return [
+    ...getStandingEntries(entries),
+    ...entries.filter(({ lost }) => lost),
+  ];
+}
+
+/** Whether the rating has room for another standing one, live */
+function hasRoom(ability: GeneralAbilityItem): boolean {
+  return (
+    getStandingEntries(ability.system.supports.entries).length <
+    getSupportedCount(ability.system.rating)
+  );
 }
 
 function save(ability: GeneralAbilityItem, entries: readonly SupportEntry[]) {
@@ -164,6 +181,14 @@ const EntryEditor = ({
   close: () => void;
 }) => {
   const isEditable = useIsEditable();
+  // back from lost only if the rating has room for it
+  const canRestore = useItemSelector(
+    ability,
+    (snapshot) =>
+      getStandingEntries(snapshot.system.supports.entries).length <
+      getSupportedCount(snapshot.system.rating),
+  );
+  const noRoom = entry.lost && !canRestore;
   return (
     <div
       className={css({
@@ -192,7 +217,10 @@ const EntryEditor = ({
       {isEditable && (
         // it moves to the other end of the list, so this closes
         <Button
+          disabled={noRoom}
+          title={noRoom ? getTranslated("NoRoomForIt") : undefined}
           onClick={() => {
+            if (entry.lost && !hasRoom(ability)) return;
             close();
             void changeEntry(ability, entry.id, { lost: !entry.lost });
           }}
@@ -230,6 +258,8 @@ const AddEntry = ({
     const trimmed = name.trim();
     if (trimmed === "") return;
     close();
+    // filled up meanwhile
+    if (!hasRoom(ability)) return;
     void save(ability, [
       ...liveEntries(ability),
       {
@@ -295,11 +325,15 @@ type SupportsListProps = {
  * says which needs which. Nothing if the ability doesn't support any.
  */
 export const SupportsList = ({ ability, className }: SupportsListProps) => {
-  const { label, entries, rating } = useItemSelector(ability, (snapshot) => ({
-    label: snapshot.system.supports.label,
-    entries: snapshot.system.supports.entries,
-    rating: snapshot.system.rating,
-  }));
+  const { label, entries, rating, loseOnRatingDrop } = useItemSelector(
+    ability,
+    (snapshot) => ({
+      label: snapshot.system.supports.label,
+      loseOnRatingDrop: snapshot.system.supports.loseOnRatingDrop,
+      entries: snapshot.system.supports.entries,
+      rating: snapshot.system.rating,
+    }),
+  );
   const isEditable = useIsEditable();
   const [dragging, setDragging] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -318,13 +352,17 @@ export const SupportsList = ({ ability, className }: SupportsListProps) => {
   if (label === "") return null;
 
   const standing = getStandingEntries(entries);
-  const shown = [...standing, ...entries.filter(({ lost }) => lost)];
+  const shown = inShownOrder(entries);
   const places = getDetailPlaces(rating, standing.length);
-  // the one on the highest place: it goes once the rating drops below it
-  const nextToGo = standing[Math.min(standing.length, places.length) - 1]?.id;
+  // the one on the highest place, when a drop below it costs one: the player
+  // still picks which goes, but this is the one the order says
+  const nextToGo = loseOnRatingDrop
+    ? standing[Math.min(standing.length, places.length) - 1]?.id
+    : undefined;
 
+  // from the live list, so it keeps a change made since this render
   const move = (id: string, to: number) => {
-    void save(ability, moveEntry(shown, id, to));
+    void save(ability, moveEntry(inShownOrder(liveEntries(ability)), id, to));
   };
 
   const onKeyDown = (event: KeyboardEvent, id: string, index: number) => {
@@ -332,8 +370,11 @@ export const SupportsList = ({ ability, className }: SupportsListProps) => {
     const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
     if (step === undefined) return;
     event.preventDefault();
+    const to = index + step;
+    // already at the end: nothing would change, or put focus back
+    if (to < 0 || to >= shown.length) return;
     refocus.current = id;
-    move(id, index + step);
+    move(id, to);
   };
 
   const onDrop = (event: DragEvent, index: number) => {

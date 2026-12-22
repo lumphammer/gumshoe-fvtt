@@ -3,6 +3,7 @@ import { useState } from "react";
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import { useSettings } from "../../hooks/useSettings";
 import { isPCActor } from "../../module/actors/pc";
 import type { DetailLossMessage } from "../../module/pillars/DetailLossMessageModel";
 import {
@@ -14,6 +15,7 @@ import {
 } from "../../module/pillars/detailLoss";
 import type { SupportEntry } from "../../module/pillars/rules";
 import { getStandingEntries } from "../../module/pillars/rules";
+import { getTraumaTypesFrom } from "../../module/stability/settings";
 import { css } from "../../styled-system/css";
 import { AbilityRollPanel } from "../characters/AbilityRollPanel";
 import { RollPopover } from "../characters/RollPopover";
@@ -57,12 +59,19 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
     setBusy(true);
     editDetailLoss(msg, { kind: "lose", entryId, smashed })
       .catch((error: unknown) => {
-        systemLogger.error("Failed to lose a personal detail", error);
+        systemLogger.error("Failed to lose one", error);
         ui.notifications?.error(getTranslated("DetailLossFailed"));
       })
       .finally(() => setBusy(false));
   };
 
+  // the test's against trauma: without any, it's made by hand
+  const canTestTrauma = useSettings((s) => getTraumaTypesFrom(s).length > 0);
+  const recordTest = () => {
+    editDetailLoss(msg, { kind: "testMade" }).catch((error: unknown) => {
+      systemLogger.error("Failed to record a test", error);
+    });
+  };
   const testLabel = getTranslated("StabilityTestN", {
     Loss: String(smashedTestLoss),
   });
@@ -136,7 +145,7 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
             </span>
           </div>
         ))}
-      {testsOwed > 0 && canAct && stability !== undefined && (
+      {testsOwed > 0 && canAct && stability !== undefined && canTestTrauma && (
         <div className={css({ marginTop: "0.3em" })}>
           <RollPopover
             trigger={testLabel}
@@ -150,16 +159,23 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
                 ability={stability}
                 onClose={close}
                 initialPotentialLoss={smashedTestLoss}
-                onTraumaTest={() => {
-                  editDetailLoss(msg, { kind: "testMade" }).catch(
-                    (error: unknown) => {
-                      systemLogger.error("Failed to record a test", error);
-                    },
-                  );
-                }}
+                onTraumaTest={recordTest}
               />
             )}
           </RollPopover>
+        </div>
+      )}
+      {testsOwed > 0 && canAct && !canTestTrauma && (
+        <div
+          data-testid="detail-loss-test-by-hand"
+          className={css({ marginTop: "0.3em" })}
+        >
+          <Translate values={{ Loss: String(smashedTestLoss) }}>
+            MakeStabilityTestByHand
+          </Translate>{" "}
+          <button type="button" onClick={recordTest}>
+            <Translate>ItsMade</Translate>
+          </button>
         </div>
       )}
     </CardFrame>

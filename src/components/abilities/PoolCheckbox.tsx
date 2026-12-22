@@ -13,8 +13,8 @@ type PoolCheckboxProps = {
   tabStop: boolean;
   onClick: (value: number) => void;
   /**
-   * a personal detail which needs this rating (a Pillar of Sanity on 3, 6 or
-   * 9), by name, or null for room for one
+   * what the ability's rating supports which needs this rating (a Pillar of
+   * Sanity on 3, 6 or 9), by name, or null for room for one
    */
   marker?: { name: string | null };
 };
