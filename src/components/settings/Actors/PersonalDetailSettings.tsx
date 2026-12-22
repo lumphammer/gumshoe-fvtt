@@ -52,36 +52,6 @@ export const PersonalDetailSettings = () => {
     [index, modify],
   );
 
-  const { value: pcStats } = useStateSelector((s) => s.settings.pcStats);
-
-  const handleCountedByChange = useCallback(
-    (countedBy: string) => {
-      modify((s) => {
-        s.personalDetails[index].countedBy = countedBy.trim() || undefined;
-      });
-    },
-    [index, modify],
-  );
-
-  const handleLoseOnRatingDropChange = useCallback(
-    (loseOnRatingDrop: boolean) => {
-      modify((s) => {
-        s.personalDetails[index].loseOnRatingDrop = loseOnRatingDrop;
-      });
-    },
-    [index, modify],
-  );
-
-  const handleLossStatChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const lossStat = e.currentTarget.value;
-      modify((s) => {
-        s.personalDetails[index].lossStat = lossStat || undefined;
-      });
-    },
-    [index, modify],
-  );
-
   const handleClickDelete = useCallback(async () => {
     const aye = await confirmADoodleDo({
       message: "DeletePersonalDetailName",
@@ -128,51 +98,6 @@ export const PersonalDetailSettings = () => {
           </div>
         </div>
       </SettingsGridField>
-      {detail?.type === "item" && (
-        <>
-          <SettingsGridField label="CountedBy">
-            <div>
-              <AsyncTextInput
-                value={detail.countedBy ?? ""}
-                onChange={handleCountedByChange}
-              />
-              <div className={css({ fontSize: "0.85em" })}>
-                <Translate>CountedByHint</Translate>
-              </div>
-            </div>
-          </SettingsGridField>
-          {(detail.countedBy ?? "") !== "" && (
-            <>
-              <SettingsGridField label="LostWhenTheRatingDrops">
-                <div>
-                  <Toggle
-                    checked={detail.loseOnRatingDrop ?? false}
-                    onChange={handleLoseOnRatingDropChange}
-                  />
-                  <div className={css({ fontSize: "0.85em" })}>
-                    <Translate>LostWhenTheRatingDropsHint</Translate>
-                  </div>
-                </div>
-              </SettingsGridField>
-              <SettingsGridField label="StatRaisedForEachLost">
-                <Select
-                  value={detail.lossStat ?? ""}
-                  onChange={handleLossStatChange}
-                >
-                  <option value="">
-                    <Translate>None</Translate>
-                  </option>
-                  {Object.entries(pcStats ?? {}).map(([id, stat]) => (
-                    <option key={id} value={id}>
-                      {stat.name}
-                    </option>
-                  ))}
-                </Select>
-              </SettingsGridField>
-            </>
-          )}
-        </>
-      )}
       <SettingsGridField label="Delete">
         <Button className={css({ width: "auto" })} onClick={handleClickDelete}>
           <i className="fas fa-trash" /> <Translate>Delete</Translate>

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { getDetailPlaces, getLossCount, getSupportedCount } from "./rules";
+import {
+  getDetailPlaces,
+  getLossCount,
+  getSupportedCount,
+  moveEntry,
+} from "./rules";
 
 describe("getSupportedCount", () => {
   it.each([
@@ -57,5 +62,21 @@ describe("getDetailPlaces", () => {
 
   it("has none below 3", () => {
     expect(getDetailPlaces(2, 1)).toEqual([]);
+  });
+});
+
+describe("moveEntry", () => {
+  const entries = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const ids = (list: { id: string }[]) => list.map(({ id }) => id);
+
+  it.each([
+    ["a", 1, ["b", "a", "c"]],
+    ["a", 2, ["b", "c", "a"]],
+    ["c", 0, ["c", "a", "b"]],
+    ["b", -1, ["b", "a", "c"]],
+    ["b", 9, ["a", "c", "b"]],
+    ["x", 0, ["a", "b", "c"]],
+  ])("%s to %i: %j", (id, to, expected) => {
+    expect(ids(moveEntry(entries, id, to))).toEqual(expected);
   });
 });

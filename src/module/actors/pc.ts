@@ -996,23 +996,12 @@ export class PCModel extends ActiveCharacterModel<
       slotIndex === c.occupationSlotIndex
         ? settings.genericOccupation.get() || settings.occupationLabel.get()
         : `New ${settings.personalDetails.get()[slotIndex]?.name ?? "detail"}`;
-    // after the others in the slot, whose order can matter (Pillars of
-    // Sanity: `CountedDetailsList`)
-    const sort =
-      Math.max(
-        0,
-        ...getPersonalDetailsInSlotIn(
-          this.parent.items.contents,
-          slotIndex,
-        ).map((item) => item.sort),
-      ) + 100_000;
     await this.parent.createEmbeddedDocuments(
       "Item",
       [
         {
           type: c.personalDetail,
           name,
-          sort,
           system: {
             slotIndex,
           },

@@ -28,6 +28,8 @@ import { Translate } from "../Translate";
 import { AbilityBadges } from "./AbilityBadges";
 import { RegainPoints } from "./RegainPoints";
 import { SpecialityList } from "./SpecialityList";
+import { isGeneralAbilityItem } from "../../module/items/generalAbility";
+import { SupportsList } from "./SupportsList";
 import { css } from "../../styled-system/css";
 
 interface AbilityMainBitsProps {
@@ -249,6 +251,9 @@ export const AbilityMainBits = memo(function AbilityMainBits({
             <SpecialityList ability={item} />
           </div>
         </GridFieldStacked>
+      )}
+      {isGeneralAbilityItem(item) && (
+        <SupportsList ability={item} className={css({ gridColumn: "1/-1" })} />
       )}
       {settings.useBoost && (
         <GridField label="Boost?">

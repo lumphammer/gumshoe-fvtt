@@ -3,7 +3,7 @@
 
 /** one of them goes, crumbling or smashed; or a smashed one's test is made */
 export type DetailLossEdit =
-  | { kind: "lose"; itemId: string; smashed: boolean }
+  | { kind: "lose"; entryId: string; smashed: boolean }
   | { kind: "testMade" };
 
 /** Whether something from the socket is one */
@@ -14,8 +14,8 @@ export function isDetailLossEdit(x: unknown): x is DetailLossEdit {
   return (
     edit["kind"] === "lose" &&
     Object.keys(edit).length === 3 &&
-    typeof edit["itemId"] === "string" &&
-    edit["itemId"].length > 0 &&
+    typeof edit["entryId"] === "string" &&
+    edit["entryId"].length > 0 &&
     typeof edit["smashed"] === "boolean"
   );
 }

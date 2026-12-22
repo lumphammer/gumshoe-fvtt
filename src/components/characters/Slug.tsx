@@ -10,10 +10,9 @@ interface SlugProps {
   /** the item it stands for (e.g. from a snapshot): its id, for dragging, and its image */
   item?: { id: string | null; img: string | null };
   children?: React.ReactNode;
-  className?: string;
 }
 
-export const Slug = ({ onClick, item, children, className }: SlugProps) => {
+export const Slug = ({ onClick, item, children }: SlugProps) => {
   const onDragStart = useDragStart();
 
   return (
@@ -39,7 +38,6 @@ export const Slug = ({ onClick, item, children, className }: SlugProps) => {
           flex: "[1]",
           minWidth: "max-content",
         }),
-        className,
       )}
     >
       {item && (

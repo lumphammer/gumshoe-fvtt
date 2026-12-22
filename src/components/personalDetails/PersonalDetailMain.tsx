@@ -14,7 +14,6 @@ import { GridField } from "../inputs/GridField";
 import { InputGrid } from "../inputs/InputGrid";
 import { RichTextEditor } from "../inputs/RichTextEditor";
 import { Select } from "../inputs/Select";
-import { Toggle } from "../inputs/Toggle";
 import { css } from "../../styled-system/css";
 
 type PersonalDetailMainProps = {
@@ -28,8 +27,6 @@ type PersonalDetailMainProps = {
   name: string;
   /** the PC, if it's their Drive, to resist or obey it here */
   driveActor: PCActor | null;
-  /** it's counted by a rating, so it can be lost (e.g. a Pillar of Sanity) */
-  canBeLost: boolean;
 };
 
 export const PersonalDetailMain = ({
@@ -39,7 +36,6 @@ export const PersonalDetailMain = ({
   occupationLabel,
   name,
   driveActor,
-  canBeLost,
 }: PersonalDetailMainProps) => {
   const isEditable = useIsEditable();
   const showDrive = driveActor !== null && isEditable;
@@ -53,12 +49,10 @@ export const PersonalDetailMain = ({
 
   return (
     <InputGrid
-      className={css({ ...absoluteCover })}
-      // the fields, then the notes taking the rest (inline, as it depends
-      // on which fields there are, which Panda can't see at build time)
-      style={{
-        gridTemplateRows: `repeat(${2 + Number(showDrive) + Number(canBeLost)}, auto) 1fr`,
-      }}
+      className={css({
+        ...absoluteCover,
+        gridTemplateRows: showDrive ? "auto auto auto 1fr" : "auto auto 1fr",
+      })}
     >
       <GridField label="Slot">
         <Select
@@ -100,14 +94,6 @@ export const PersonalDetailMain = ({
           ))}
         </Select>
       </GridField>
-      {canBeLost && (
-        <GridField label="Lost">
-          <Toggle
-            checked={system.lost}
-            onChange={(lost) => void methods.setLost(lost)}
-          />
-        </GridField>
-      )}
       {showDrive && (
         <GridField label="ResistOrObey" noLabel>
           <DrivePanel actor={driveActor} driveName={name} />

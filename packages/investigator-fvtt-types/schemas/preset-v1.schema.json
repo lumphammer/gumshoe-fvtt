@@ -381,18 +381,6 @@
         "drive": {
           "type": "boolean",
           "description": "It's a Drive: the character can resist it (losing Stability) or obey it (gaining some back), as in Trail of Cthulhu 2e (PG p. 109). Defaults to false."
-        },
-        "countedBy": {
-          "type": "string",
-          "description": "The general ability whose rating supports them: there's one for each 3 full points of its rating, as with Pillars of Sanity (Sanity) and Sources of Stability (Stability) in Trail of Cthulhu 2e (PG p. 69). The sheet shows how many there should be, and each can be marked lost. Only for the item type. Defaults to none."
-        },
-        "loseOnRatingDrop": {
-          "type": "boolean",
-          "description": "When `countedBy`'s rating drops below a multiple of 3, one has to go, and a card asks which: it crumbles, or is smashed and the character makes a 6-point Stability test (Pillars of Sanity: Trail of Cthulhu 2e, PG pp. 110–111). Defaults to false."
-        },
-        "lossStat": {
-          "type": "string",
-          "description": "The id of a PC stat (see `pcStats`) which goes up by 1 for each one lost that way, e.g. Cthulhu Mythos Potential (PG p. 111). Defaults to none."
         }
       },
       "required": ["name", "type"],

@@ -29,10 +29,6 @@ export const PersonalDetailSheet = memo(function PersonalDetailSheet() {
   const isDrive = useSettings(
     (s) => s.personalDetails[view.system.slotIndex]?.drive ?? false,
   );
-  // one of those counted by a rating, which can be lost (Pillars of Sanity)
-  const canBeLost = useSettings(
-    (s) => (s.personalDetails[view.system.slotIndex]?.countedBy ?? "") !== "",
-  );
   // a Drive can only be followed by the PC who has it
   const driveActor = isDrive && isPCActor(item.actor) ? item.actor : null;
 
@@ -46,7 +42,6 @@ export const PersonalDetailSheet = memo(function PersonalDetailSheet() {
           occupationLabel={occupationLabel}
           name={view.name}
           driveActor={driveActor}
-          canBeLost={canBeLost}
         />
       </ModeSelect>
       <ModeSelect mode={ItemSheetMode.Config}>

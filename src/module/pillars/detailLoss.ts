@@ -1,8 +1,5 @@
-// Foundry glue for losing personal details counted by a rating, e.g. Pillars
-// of Sanity (Trail of Cthulhu 2e, PG pp. 110–111). The rules are in
-// `rules.ts`.
-
-import type { PersonalDetail } from "@lumphammer/investigator-fvtt-types";
+// Foundry glue for losing what a rating supports, e.g. Pillars of Sanity
+// (Trail of Cthulhu 2e, PG pp. 110–111). The rules are in `rules.ts`.
 
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import type { BatchOperation } from "../../functions/changeTogether";
@@ -13,40 +10,27 @@ import { assertGame } from "../../functions/isGame";
 import { requestEditDetailLoss, systemLogger } from "../../functions/utilities";
 import { settings } from "../../settings/settings";
 import type { PCActor } from "../actors/pc";
-import { getPersonalDetailsInSlotIn } from "../actors/pcDerived";
-import type { AbilityItem } from "../items/exports";
+import type { GeneralAbilityItem } from "../items/generalAbility";
+import { isGeneralAbilityItem } from "../items/generalAbility";
 import type { DetailLossMessage } from "./DetailLossMessageModel";
 import {
   getDetailLossActor,
   isDetailLossMessage,
 } from "./DetailLossMessageModel";
 import type { DetailLossEdit } from "./detailLossEdits";
-import { getLossCount } from "./rules";
+import { getLossCount, getStandingEntries } from "./rules";
 
 /** the Stability test for a smashed Pillar (PG p. 111) */
 export const smashedTestLoss = 6;
 
-/** The personal details which go when this ability's rating drops */
-function getDetailsLostWith(
-  abilityName: string,
-): { detail: PersonalDetail; slotIndex: number }[] {
-  return settings.personalDetails
-    .get()
-    .map((detail, slotIndex) => ({ detail, slotIndex }))
-    .filter(
-      ({ detail }) =>
-        detail.type === "item" &&
-        detail.loseOnRatingDrop === true &&
-        (detail.countedBy ?? "") !== "" &&
-        detail.countedBy === abilityName,
-    );
-}
-
-/** The ones in a slot which haven't been lost yet */
-export function getStandingDetails(actor: Actor, slotIndex: number) {
-  return getPersonalDetailsInSlotIn(actor.items.contents, slotIndex).filter(
-    (item) => !item.system.lost,
+/** The card's ability, if it's still on the character */
+export function getDetailLossAbility(
+  message: DetailLossMessage,
+): GeneralAbilityItem | undefined {
+  const ability = getDetailLossActor(message)?.items.get(
+    message.system.abilityId,
   );
+  return isGeneralAbilityItem(ability) ? ability : undefined;
 }
 
 /**
@@ -64,49 +48,54 @@ function getCardAuthorId(actor: PCActor): string | null {
 }
 
 /**
- * A card for each kind of personal detail which has to go now that this
- * ability's rating has fallen, if there are any left to lose
+ * A card asking which goes, now that this ability's rating has fallen below
+ * a multiple of 3, if it supports any and there are some left to lose
  */
 export async function postDetailLosses(
   actor: PCActor,
-  ability: AbilityItem,
+  ability: GeneralAbilityItem,
   before: number,
   after: number,
 ): Promise<void> {
   assertGame(game);
+  const { label, loseOnRatingDrop, lossStat, entries } =
+    ability.system.supports;
   const count = getLossCount(before, after);
-  if (count === 0) return;
-  for (const { detail, slotIndex } of getDetailsLostWith(ability.name ?? "")) {
-    const standing = getStandingDetails(actor, slotIndex);
-    if (standing.length === 0) continue;
-    const message = new ChatMessage.implementation({
-      type: "detailLoss",
-      author: getCardAuthorId(actor),
-      speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
-      content: buildAbilityCardContent({}),
-      system: {
-        actorUuid: actor.uuid ?? "",
-        actorName:
-          (actor.isToken ? actor.token?.name : null) ?? actor.name ?? "",
-        img: actor.img ?? "",
-        detailName: detail.name,
-        slotIndex,
-        abilityName: ability.name ?? "",
-        before,
-        after,
-        count: Math.min(count, standing.length),
-        lossStat: detail.lossStat ?? "",
-        lost: [],
-        testsMade: 0,
-      },
-    });
-    message.applyMode(
-      game.settings.get("core", "messageMode") as ChatMessage.Mode,
-    );
-    await ChatMessage.implementation.create(message.toObject(), {
-      keepId: false,
-    });
+  const standing = getStandingEntries(entries);
+  if (
+    count === 0 ||
+    label === "" ||
+    !loseOnRatingDrop ||
+    standing.length === 0
+  ) {
+    return;
   }
+  const message = new ChatMessage.implementation({
+    type: "detailLoss",
+    author: getCardAuthorId(actor),
+    speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
+    content: buildAbilityCardContent({}),
+    system: {
+      actorUuid: actor.uuid ?? "",
+      actorName: (actor.isToken ? actor.token?.name : null) ?? actor.name ?? "",
+      img: actor.img ?? "",
+      abilityId: ability.id ?? "",
+      abilityName: ability.name ?? "",
+      label,
+      before,
+      after,
+      count: Math.min(count, standing.length),
+      lossStat,
+      lost: [],
+      testsMade: 0,
+    },
+  });
+  message.applyMode(
+    game.settings.get("core", "messageMode") as ChatMessage.Mode,
+  );
+  await ChatMessage.implementation.create(message.toObject(), {
+    keepId: false,
+  });
 }
 
 /** How many more have to go */
@@ -149,18 +138,18 @@ export function canActOnDetailLoss(message: DetailLossMessage): boolean {
  */
 async function loseDetail(
   message: DetailLossMessage,
-  itemId: string,
+  entryId: string,
   smashed: boolean,
 ): Promise<void> {
   const actor = getDetailLossActor(message);
-  const item = actor?.items.get(itemId);
+  const ability = getDetailLossAbility(message);
+  const { entries } = ability?.system.supports ?? { entries: [] };
+  const entry = getStandingEntries(entries).find(({ id }) => id === entryId);
   if (
     actor === null ||
-    item === undefined ||
-    getRemainingLosses(message) === 0 ||
-    !getStandingDetails(actor, message.system.slotIndex).some(
-      ({ id }) => id === itemId,
-    )
+    ability === undefined ||
+    entry === undefined ||
+    getRemainingLosses(message) === 0
   ) {
     return;
   }
@@ -171,7 +160,18 @@ async function loseDetail(
     {
       action: "update",
       documentName: "Item",
-      updates: [{ _id: item.id, system: { lost: true } }],
+      updates: [
+        {
+          _id: ability.id,
+          system: {
+            supports: {
+              entries: entries.map((other) =>
+                other.id === entryId ? { ...other, lost: true } : other,
+              ),
+            },
+          },
+        },
+      ],
       parent: actor,
     },
     {
@@ -181,7 +181,7 @@ async function loseDetail(
         {
           _id: message.id,
           system: {
-            lost: [...lost, { id: item.id ?? "", name: item.name, smashed }],
+            lost: [...lost, { id: entry.id, name: entry.name, smashed }],
           },
         },
       ],
@@ -240,7 +240,7 @@ export function performDetailLossEdit(
     const live = game.messages.get(id);
     if (live === undefined || !isDetailLossMessage(live)) return;
     if (edit.kind === "lose") {
-      await loseDetail(live, edit.itemId, edit.smashed);
+      await loseDetail(live, edit.entryId, edit.smashed);
     } else {
       await recordSmashedTest(live);
     }

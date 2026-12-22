@@ -1,8 +1,5 @@
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { getPersonalDetailsInSlotIn } from "../../module/actors/pcDerived";
-import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
-import { getSupportedCount } from "../../module/pillars/rules";
-import { getTranslated } from "../../functions/getTranslated";
 import { useIsEditable } from "../../hooks/useIsEditable";
 import type { PCActor } from "../../module/actors/pc";
 import { GridField } from "../inputs/GridField";
@@ -16,50 +13,21 @@ export const PersonalDetailField = ({
   name,
   slotIndex,
   drive = false,
-  countedBy = "",
 }: {
   actor: PCActor;
   name: string;
   slotIndex: number;
   /** it's a Drive, which can be resisted or obeyed */
   drive?: boolean;
-  /** the ability whose rating supports them, one for each 3 points */
-  countedBy?: string;
 }) => {
-  const { personalDetails, supported, onTracker } = useActorSnapshot(
-    actor,
-    (snapshot) => ({
-      personalDetails: getPersonalDetailsInSlotIn(
-        snapshot.items,
-        slotIndex,
-      ).map((item) => ({
-        id: item._id ?? "",
-        name: item.name,
-        img: item.img,
-        lost: item.system.lost ?? false,
-      })),
-      // listed under the ability's tracker instead (`CountedDetailsList`)
-      onTracker:
-        countedBy !== "" &&
-        Boolean(
-          findGeneralAbilityIn(snapshot.items, countedBy)?.system.showTracker,
-        ),
-      // how many the rating supports, if it's that sort of detail
-      supported:
-        countedBy === ""
-          ? null
-          : getSupportedCount(
-              findGeneralAbilityIn(snapshot.items, countedBy)?.system.rating ??
-                0,
-            ),
-    }),
+  const personalDetails = useActorSnapshot(actor, (snapshot) =>
+    getPersonalDetailsInSlotIn(snapshot.items, slotIndex).map((item) => ({
+      id: item._id ?? "",
+      name: item.name,
+      img: item.img,
+    })),
   );
-  const standing = personalDetails.filter(({ lost }) => !lost).length;
-  // room for another: there's none yet, or the rating supports more
-  const canCreate =
-    supported === null ? personalDetails.length === 0 : standing < supported;
   const isEditable = useIsEditable();
-  if (onTracker) return null;
 
   return (
     <GridField
@@ -84,22 +52,7 @@ export const PersonalDetailField = ({
           driveName={personalDetails[0]?.name ?? name}
         />
       )}
-      {supported !== null && (
-        <span
-          data-testid="detail-count"
-          title={getTranslated("DetailCountHint", {
-            AbilityName: countedBy,
-          })}
-          className={css({
-            alignSelf: "center",
-            marginInline: "0.3em",
-            opacity: "0.8",
-          })}
-        >
-          {standing}/{supported}
-        </span>
-      )}
-      {canCreate && isEditable && (
+      {personalDetails.length === 0 && isEditable && (
         <Slug
           onClick={() => {
             void actor.system.createPersonalDetail(slotIndex); //

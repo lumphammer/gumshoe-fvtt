@@ -138,7 +138,7 @@ it("accepts a well-formed loss card edit, and nothing else", () => {
     isSystemSocketAction({
       type: "editDetailLoss",
       messageId: "message-id",
-      edit: { kind: "lose", itemId: "item-id", smashed: true },
+      edit: { kind: "lose", entryId: "item-id", smashed: true },
     }),
   ).toBe(true);
   expect(
@@ -152,7 +152,7 @@ it("accepts a well-formed loss card edit, and nothing else", () => {
     isSystemSocketAction({
       type: "editDetailLoss",
       messageId: "message-id",
-      edit: { kind: "lose", itemId: "item-id" },
+      edit: { kind: "lose", entryId: "item-id" },
     }),
   ).toBe(false);
 });

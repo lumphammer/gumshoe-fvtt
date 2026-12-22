@@ -124,9 +124,6 @@ export const PCSheetHeader = memo(function PCSheetHeader() {
         img={header.img}
         className={css({
           gridArea: "image",
-          // it spans the header, but a header full of details shouldn't
-          // stretch it into a tall, thin strip
-          maxHeight: "16em",
           // at the top of the root, under the titlebar's strip in the
           // full-frame layout, past its padding
           "--inv-image-pickle-clearance":
@@ -185,7 +182,7 @@ export const PCSheetStats = memo(function PCSheetStats() {
       })}
     >
       <InputGrid>
-        {personalDetails.map(({ name, type, drive = false, countedBy }, i) =>
+        {personalDetails.map(({ name, type, drive = false }, i) =>
           type === "text" ? (
             <GridField
               noTranslate
@@ -213,7 +210,6 @@ export const PCSheetStats = memo(function PCSheetStats() {
               actor={actor}
               slotIndex={i}
               drive={drive}
-              countedBy={countedBy}
             />
           ),
         )}

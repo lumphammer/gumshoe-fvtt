@@ -8,11 +8,12 @@ import type { DetailLossMessage } from "../../module/pillars/DetailLossMessageMo
 import {
   canActOnDetailLoss,
   getRemainingLosses,
-  getStandingDetails,
   getTestsOwed,
   editDetailLoss,
   smashedTestLoss,
 } from "../../module/pillars/detailLoss";
+import type { SupportEntry } from "../../module/pillars/rules";
+import { getStandingEntries } from "../../module/pillars/rules";
 import { css } from "../../styled-system/css";
 import { AbilityRollPanel } from "../characters/AbilityRollPanel";
 import { RollPopover } from "../characters/RollPopover";
@@ -35,13 +36,13 @@ type DetailLossCardProps = {
 export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
   const { standing, canAct } = useActorSnapshot(actor, (snapshot) => ({
     // the live ones, which may have changed since the card was posted
-    standing:
-      snapshot === null || actor === null
-        ? []
-        : getStandingDetails(actor, loss.slotIndex).map((item) => ({
-            id: item.id ?? "",
-            name: item.name,
-          })),
+    standing: getStandingEntries(
+      (
+        snapshot?.items.find((item) => item._id === loss.abilityId)?.system as
+          | { supports?: { entries?: readonly SupportEntry[] } }
+          | undefined
+      )?.supports?.entries ?? [],
+    ).map(({ id, name }) => ({ id, name })),
     // (who owns them can change, so it's worked out here)
     canAct: snapshot !== null && canActOnDetailLoss(msg),
   }));
@@ -52,9 +53,9 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
     ? actor.system.getStabilityAbility()
     : undefined;
 
-  const onLose = (itemId: string, smashed: boolean) => {
+  const onLose = (entryId: string, smashed: boolean) => {
     setBusy(true);
-    editDetailLoss(msg, { kind: "lose", itemId, smashed })
+    editDetailLoss(msg, { kind: "lose", entryId, smashed })
       .catch((error: unknown) => {
         systemLogger.error("Failed to lose a personal detail", error);
         ui.notifications?.error(getTranslated("DetailLossFailed"));
@@ -77,7 +78,7 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
       </div>
       <div data-testid="detail-loss-remaining">
         <Translate
-          values={{ DetailName: loss.detailName, Count: String(remaining) }}
+          values={{ DetailName: loss.label, Count: String(remaining) }}
         >
           DetailNameToLose
         </Translate>
