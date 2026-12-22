@@ -100,6 +100,16 @@ export const generalAbilitySchema = {
     initial: 0,
   }),
   /**
+   * players never see the Difficulty of its tests, even when the world shows
+   * them: they always ask the GM for it, and the card keeps it from them.
+   * Trail of Cthulhu 2e's Sense Trouble (PG p. 66).
+   */
+  alwaysHideDifficulty: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
+  /**
    * what each point spent adds to a test or an attack: 2 for Fleeing, in Trail
    * of Cthulhu 2e (PG p. 61)
    */
@@ -241,6 +251,12 @@ export class GeneralAbilityModel extends AbilityModel<
 
   setActivationCost = async (activationCost: number): Promise<void> => {
     await this.parent.update({ system: { activationCost } });
+  };
+
+  setAlwaysHideDifficulty = async (
+    alwaysHideDifficulty: boolean,
+  ): Promise<void> => {
+    await this.parent.update({ system: { alwaysHideDifficulty } });
   };
 
   setRollPerPoint = async (rollPerPoint: number): Promise<void> => {

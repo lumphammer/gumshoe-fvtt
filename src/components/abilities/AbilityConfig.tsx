@@ -287,6 +287,15 @@ export const AbilityConfig = memo(function AbilityConfig({
           />
         </GridField>
       )}
+      {/* Moribund World's tests don't have Difficulties like these */}
+      {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
+        <GridField label="Always hide the Difficulty from players?">
+          <Toggle
+            checked={ability.system.alwaysHideDifficulty}
+            onChange={generalMethods.setAlwaysHideDifficulty}
+          />
+        </GridField>
+      )}
       {/* Moribund World's tests don't spend points on the roll */}
       {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
         <GridField label="Each point spent adds">
