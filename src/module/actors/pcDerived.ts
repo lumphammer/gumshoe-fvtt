@@ -558,16 +558,28 @@ export function getAdaptationProgressIn(
   return adaptationsOf(pc)[traumaTypeId] ?? 0;
 }
 
-/** The personal details in a slot (e.g. the occupation's), in order */
+/** The order an item has been put in (Foundry's `sort`), if it has one */
+const sortOf = (item: ItemView): number =>
+  (item as { readonly sort?: number }).sort ?? 0;
+
+/**
+ * The personal details in a slot (e.g. the occupation's), in the order
+ * they've been put in
+ */
 export function getPersonalDetailsInSlotIn<T extends ItemView>(
   items: readonly T[],
   slotIndex: number,
 ): OfType<T, typeof c.personalDetail>[] {
-  return items.filter(
-    (item) =>
-      item.type === c.personalDetail &&
-      (item.system.slotIndex ?? 0) === slotIndex,
-  ) as OfType<T, typeof c.personalDetail>[];
+  return items
+    .filter(
+      (item) =>
+        item.type === c.personalDetail &&
+        (item.system.slotIndex ?? 0) === slotIndex,
+    )
+    .toSorted((a, b) => sortOf(a) - sortOf(b)) as OfType<
+    T,
+    typeof c.personalDetail
+  >[];
 }
 
 /** The Network ability, which contacts' points come from */

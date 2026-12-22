@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getLossCount, getSupportedCount } from "./rules";
+import { getDetailPlaces, getLossCount, getSupportedCount } from "./rules";
 
 describe("getSupportedCount", () => {
   it.each([
@@ -32,5 +32,30 @@ describe("getLossCount", () => {
     [7, 7, 0],
   ])("%i → %i loses %i", (before, after, expected) => {
     expect(getLossCount(before, after)).toBe(expected);
+  });
+});
+
+describe("getDetailPlaces", () => {
+  it("puts the standing ones on 3, 6, 9", () => {
+    expect(getDetailPlaces(10, 3)).toEqual([
+      { value: 3, index: 0 },
+      { value: 6, index: 1 },
+      { value: 9, index: 2 },
+    ]);
+  });
+
+  it("leaves room where there are too few", () => {
+    expect(getDetailPlaces(8, 1)).toEqual([
+      { value: 3, index: 0 },
+      { value: 6, index: null },
+    ]);
+  });
+
+  it("has no place for ones past what the rating supports", () => {
+    expect(getDetailPlaces(5, 3)).toEqual([{ value: 3, index: 0 }]);
+  });
+
+  it("has none below 3", () => {
+    expect(getDetailPlaces(2, 1)).toEqual([]);
   });
 });

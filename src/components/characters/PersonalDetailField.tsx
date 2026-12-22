@@ -26,7 +26,7 @@ export const PersonalDetailField = ({
   /** the ability whose rating supports them, one for each 3 points */
   countedBy?: string;
 }) => {
-  const { personalDetails, supported } = useActorSnapshot(
+  const { personalDetails, supported, onTracker } = useActorSnapshot(
     actor,
     (snapshot) => ({
       personalDetails: getPersonalDetailsInSlotIn(
@@ -38,6 +38,12 @@ export const PersonalDetailField = ({
         img: item.img,
         lost: item.system.lost ?? false,
       })),
+      // listed under the ability's tracker instead (`CountedDetailsList`)
+      onTracker:
+        countedBy !== "" &&
+        Boolean(
+          findGeneralAbilityIn(snapshot.items, countedBy)?.system.showTracker,
+        ),
       // how many the rating supports, if it's that sort of detail
       supported:
         countedBy === ""
@@ -53,6 +59,7 @@ export const PersonalDetailField = ({
   const canCreate =
     supported === null ? personalDetails.length === 0 : standing < supported;
   const isEditable = useIsEditable();
+  if (onTracker) return null;
 
   return (
     <GridField

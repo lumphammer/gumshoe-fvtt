@@ -57,16 +57,23 @@ async function getLost(page: Page, actorId: string) {
 /** Professor Nicholls, with his three Pillars (PG p. 110) */
 async function setUpProfessor(page: Page, sanity = 10) {
   const actorId = await createActor(page, { name: "Nicholls", type: "pc" });
+  // in the header, unless a test puts it on the tracker
   await updateAbility(page, actorId, "Sanity", {
     rating: sanity,
     pool: sanity,
+    showTracker: false,
   });
   await updateAbility(page, actorId, "Stability", { rating: 10, pool: 10 });
   await page.evaluate(async (actorId) => {
     await game.actors.get(actorId)!.createEmbeddedDocuments(
       "Item",
       ["Scientific progress", "Human dignity", "Boston University"].map(
-        (name) => ({ type: "personalDetail", name, system: { slotIndex: 0 } }),
+        (name, i) => ({
+          type: "personalDetail",
+          name,
+          sort: (i + 1) * 100_000,
+          system: { slotIndex: 0 },
+        }),
       ),
     );
   }, actorId);
@@ -245,4 +252,81 @@ test("the player says which goes, when the GM drops Sanity", async ({
       .getByRole("button", { name: /Crumbles/ }),
   ).toHaveCount(0);
   await expect.poll(() => getLost(page, actorId)).toEqual(["Human dignity"]);
+});
+
+test("on Sanity's tracker: markers, a list in order, and room", async ({
+  page,
+}) => {
+  const { actorId, sheet } = await setUpProfessor(page);
+  await updateAbility(page, actorId, "Sanity", {
+    showTracker: true,
+    rating: 8,
+    pool: 4,
+  });
+  // not in the header as well
+  await expect(sheet.getByTestId("detail-count")).toHaveCount(0);
+  const list = sheet.getByRole("list", { name: "Pillars of Sanity" });
+  const names = () =>
+    list.getByTestId("counted-detail").locator("a").allTextContents();
+  // 8 supports two: the third is past it, with no number
+  await expect(
+    list.getByRole("button", { name: "Scientific progress (needs 3)" }),
+  ).toBeVisible();
+  await expect(
+    list.getByRole("button", { name: "Human dignity (needs 6)" }),
+  ).toBeVisible();
+  await expect(
+    list.getByRole("button", { name: "Boston University", exact: true }),
+  ).toBeVisible();
+  const tracker = sheet.getByRole("radiogroup", { name: "Sanity" });
+  await expect(tracker.getByTestId("detail-marker")).toHaveCount(2);
+  await expect(tracker.getByRole("radio", { name: "3" })).toHaveAttribute(
+    "title",
+    "Scientific progress",
+  );
+
+  // Alt and the arrow keys move one, keeping it focused
+  const first = list.getByRole("button", { name: /Scientific progress/ });
+  await first.focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect
+    .poll(names)
+    .toEqual(["Human dignity", "Scientific progress", "Boston University"]);
+  await expect(first).toBeFocused();
+  await expect(tracker.getByRole("radio", { name: "3" })).toHaveAttribute(
+    "title",
+    "Human dignity",
+  );
+
+  // and so does dragging
+  await list
+    .getByTestId("counted-detail")
+    .filter({ hasText: "Boston University" })
+    .dragTo(list.getByTestId("counted-detail").first());
+  await expect
+    .poll(names)
+    .toEqual(["Boston University", "Human dignity", "Scientific progress"]);
+
+  // a lost one goes to the end, crossed out, and leaves room
+  await page.evaluate(async (actorId) => {
+    await game.actors
+      .get(actorId)!
+      .items.getName("Human dignity")!
+      .update({ system: { lost: true } });
+  }, actorId);
+  await expect(
+    list.getByRole("button", { name: "Human dignity (lost)" }),
+  ).toBeVisible();
+  await expect
+    .poll(names)
+    .toEqual(["Boston University", "Scientific progress", "Human dignity"]);
+  await expect(list.getByText("Add")).toHaveCount(0);
+  await updateAbility(page, actorId, "Sanity", { rating: 9 });
+  await expect(tracker.getByTestId("detail-marker")).toHaveCount(3);
+  await expect(
+    tracker.locator('[data-testid="detail-marker"][data-empty]'),
+  ).toHaveCount(1);
+  await list.getByText("Add").click();
+  await expect(list.getByTestId("counted-detail")).toHaveCount(4);
+  await expect(list.getByText("Add")).toHaveCount(0);
 });

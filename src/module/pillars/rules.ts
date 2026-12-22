@@ -18,3 +18,27 @@ export function getSupportedCount(rating: number): number {
 export function getLossCount(before: number, after: number): number {
   return Math.max(0, getSupportedCount(before) - getSupportedCount(after));
 }
+
+/** What sits on one of a tracker's values */
+export type DetailPlace = {
+  /** the rating it needs, a multiple of 3 */
+  value: number;
+  /** the standing one there, by its index among them; null if there's room */
+  index: number | null;
+};
+
+/**
+ * Where they sit on the tracker: one on each multiple of 3 the rating
+ * reaches, filled by the standing ones in order (so with a rating of 8 and
+ * one standing, 3 holds it and 6 has room). Standing ones past what the
+ * rating supports have no place.
+ */
+export function getDetailPlaces(
+  rating: number,
+  standingCount: number,
+): DetailPlace[] {
+  return Array.from({ length: getSupportedCount(rating) }, (_, i) => ({
+    value: (i + 1) * ratingPerDetail,
+    index: i < standingCount ? i : null,
+  }));
+}
