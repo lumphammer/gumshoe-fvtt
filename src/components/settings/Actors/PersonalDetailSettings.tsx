@@ -7,6 +7,7 @@ import { confirmADoodleDo } from "../../../functions/confirmADoodleDo";
 import { AsyncTextInput } from "../../inputs/AsyncTextInput";
 import { Button } from "../../inputs/Button";
 import { Select } from "../../inputs/Select";
+import { Toggle } from "../../inputs/Toggle";
 import { SettingsGridField } from "../SettingsGridField";
 import { InputGrid } from "../../inputs/InputGrid";
 import { Translate } from "../../Translate";
@@ -37,6 +38,15 @@ export const PersonalDetailSettings = () => {
       const type = e.currentTarget.value as PersonalDetailType;
       modify((s) => {
         s.personalDetails[index].type = type;
+      });
+    },
+    [index, modify],
+  );
+
+  const handleDriveChange = useCallback(
+    (drive: boolean) => {
+      modify((s) => {
+        s.personalDetails[index].drive = drive;
       });
     },
     [index, modify],
@@ -76,6 +86,17 @@ export const PersonalDetailSettings = () => {
             <Translate>Item</Translate>
           </option>
         </Select>
+      </SettingsGridField>
+      <SettingsGridField label="IsADrive">
+        <div>
+          <Toggle
+            checked={detail?.drive ?? false}
+            onChange={handleDriveChange}
+          />
+          <div className={css({ fontSize: "0.85em" })}>
+            <Translate>IsADriveHint</Translate>
+          </div>
+        </div>
       </SettingsGridField>
       <SettingsGridField label="Delete">
         <Button className={css({ width: "auto" })} onClick={handleClickDelete}>

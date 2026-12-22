@@ -8,6 +8,7 @@ import { canUndoRefresh, undoRefresh } from "../../module/refreshes/refreshes";
 import type { RefreshMessage } from "../../module/refreshes/RefreshMessageModel";
 import { css, cx } from "../../styled-system/css";
 import { nativeStatus } from "../native/nativeStatus";
+import { signed } from "../../functions/signed";
 import { Translate } from "../Translate";
 import { CardFrame } from "./CardFrame";
 
@@ -55,14 +56,18 @@ export const RefreshCard = ({ msg, refresh, actor }: RefreshCardProps) => {
       <div
         data-testid="refreshed-pools"
         className={cx(
-          status === "done"
-            ? nativeStatus({ tone: "success" })
-            : css({ textDecoration: "line-through" }),
+          status !== "done" && css({ textDecoration: "line-through" }),
         )}
       >
         {abilities.map(({ id, name, before, after }) => (
-          <div key={id}>
-            {name} +{after - before}
+          <div
+            key={id}
+            className={cx(
+              status === "done" &&
+                nativeStatus({ tone: after < before ? "danger" : "success" }),
+            )}
+          >
+            {name} {signed(after - before)}
             {canSeePools && ` (${before} → ${after})`}
           </div>
         ))}

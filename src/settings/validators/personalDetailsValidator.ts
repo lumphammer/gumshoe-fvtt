@@ -5,6 +5,7 @@ export const personalDetailsValidator = z
     z.object({
       name: z.string(),
       type: z.enum(["text", "item"]),
+      drive: z.boolean().optional(),
     }),
   )
   .optional();
