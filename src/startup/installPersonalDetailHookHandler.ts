@@ -15,6 +15,7 @@ import { isActiveCharacterActor } from "../module/actors/types";
 import type { InvestigatorItem } from "../module/items/InvestigatorItem";
 import type { personalDetailSchema } from "../module/items/personalDetail";
 import { isPersonalDetailItem } from "../module/items/personalDetail";
+import { getSupportedCount } from "../module/pillars/rules";
 import { settings } from "../settings/settings";
 
 type PersonalDetailItemCreateData = {
@@ -207,12 +208,33 @@ export function installPersonalDetailHookHandler() {
           isPersonalDetailItem(other) &&
           other.system.slotIndex === createData.system?.slotIndex,
       );
+      // a slot counted by a rating (Pillars of Sanity) with room for another
+      // is added to: there's nothing to replace
+      const countedBy =
+        settings.personalDetails.get()[createData.system?.slotIndex ?? 0]
+          ?.countedBy ?? "";
+      const rating =
+        countedBy === ""
+          ? 0
+          : ((
+              actor.items.find(
+                (other) =>
+                  other.type === generalAbility && other.name === countedBy,
+              )?.system as { rating?: number } | undefined
+            )?.rating ?? 0);
+      const standing = itemsAlreadyInSlot.filter(
+        (other) => !(other.system as { lost?: boolean }).lost,
+      ).length;
+      const toReplace =
+        countedBy !== "" && standing < getSupportedCount(rating)
+          ? []
+          : itemsAlreadyInSlot;
       const pack = isNullOrEmptyString(createData.system?.compendiumPackId)
         ? undefined
         : game.packs?.find(
             (p) => p.collection === createData.system?.compendiumPackId,
           );
-      if (itemsAlreadyInSlot.length === 0 && pack === undefined) {
+      if (toReplace.length === 0 && pack === undefined) {
         return;
       }
       // creation has been cancelled by the time this runs, so a failure here
@@ -221,7 +243,7 @@ export function installPersonalDetailHookHandler() {
         actor,
         item.toObject(),
         createData,
-        itemsAlreadyInSlot,
+        toReplace,
         pack,
       ).catch((error: unknown) => {
         systemLogger.error("Failed to add personal detail", error);

@@ -183,6 +183,10 @@ test("a Pillar can be marked lost on its sheet, and another made", async ({
   await expect.poll(() => getLost(page, actorId)).toEqual(["Human dignity"]);
   await expect(sheet.getByTestId("detail-count")).toHaveText("2/3");
   await expect(sheet.getByText("Create")).toBeVisible();
+  // there's room, so it's added without asking whether to replace
+  await sheet.getByText("Create").click();
+  await expect(sheet.getByTestId("detail-count")).toHaveText("3/3");
+  await expect(page.getByText("Replace or add?")).toHaveCount(0);
 
   // other personal details have no such thing
   await setSettings(page, {

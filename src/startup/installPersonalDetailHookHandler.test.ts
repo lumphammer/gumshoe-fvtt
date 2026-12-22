@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   confirmADoodleDo: vi.fn(),
   isPersonalDetailItem: vi.fn(() => true),
   isActiveCharacterActor: vi.fn(() => true),
+  personalDetails: [{ name: "Drive" }] as object[],
 }));
 
 vi.mock("../fvtt-exports", () => ({ DialogV2: { wait: mocks.wait } }));
@@ -25,7 +26,7 @@ vi.mock("../module/actors/types", () => ({
 vi.mock("../settings/settings", () => ({
   settings: {
     occupationLabel: { get: () => "Occupation" },
-    personalDetails: { get: () => [{ name: "Drive" }] },
+    personalDetails: { get: () => mocks.personalDetails },
   },
 }));
 vi.mock("../functions/utilities", async (importOriginal) => ({
@@ -83,6 +84,37 @@ describe("installPersonalDetailHookHandler", () => {
     vi.clearAllMocks();
     mocks.isPersonalDetailItem.mockReturnValue(true);
     mocks.isActiveCharacterActor.mockReturnValue(true);
+    mocks.personalDetails = [{ name: "Drive" }];
+  });
+
+  it("adds to a slot counted by a rating which has room, without asking", () => {
+    mocks.personalDetails = [{ name: "Pillars", countedBy: "Sanity" }];
+    const { handler, actor, item, createData } = setUp();
+    actor.items.push({
+      type: "generalAbility",
+      name: "Sanity",
+      system: { rating: 6 },
+    } as any);
+    actor.items.find = Array.prototype.find.bind(actor.items) as any;
+
+    // one Pillar, and a rating of 6 supports two
+    expect(handler(item, createData, {}, "user1")).toBeUndefined();
+    expect(mocks.wait).not.toHaveBeenCalled();
+  });
+
+  it("still asks when a counted slot is full", () => {
+    mocks.personalDetails = [{ name: "Pillars", countedBy: "Sanity" }];
+    mocks.wait.mockResolvedValue("add");
+    const { handler, actor, item, createData } = setUp();
+    actor.items.push({
+      type: "generalAbility",
+      name: "Sanity",
+      system: { rating: 5 },
+    } as any);
+    actor.items.find = Array.prototype.find.bind(actor.items) as any;
+
+    expect(handler(item, createData, {}, "user1")).toBe(false);
+    expect(mocks.wait).toHaveBeenCalled();
   });
 
   it("cancels creation and does not create anything until the user answers", async () => {
