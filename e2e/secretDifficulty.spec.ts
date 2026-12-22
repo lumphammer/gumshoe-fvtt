@@ -103,3 +103,22 @@ test("it's set on the ability's sheet", async ({ page, joinAs }) => {
     )
     .toBe(true);
 });
+
+test("players can't turn it off", async ({ page, joinAs }) => {
+  const { actorId, sheet } = await setUpPlayerTest(page, joinAs, "Cheat");
+  await updateAbility(page, actorId, "Athletics", {
+    alwaysHideDifficulty: true,
+  });
+  await sheet
+    .locator('.window-header [data-action="toggleSheetSettings"]')
+    .click();
+  await expect(
+    sheet.getByRole("switch", {
+      name: "Always hide the Difficulty from players?",
+    }),
+  ).toBeDisabled();
+  // but they can change the rest
+  await expect(
+    sheet.getByRole("switch", { name: "Occupational?" }),
+  ).toBeEnabled();
+});
