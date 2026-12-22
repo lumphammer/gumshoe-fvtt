@@ -5,10 +5,10 @@ import type { AbilityItem } from "../module/items/exports";
 /** The bits of a batch's operations we look at. Preparing one can empty it. */
 export interface BatchOperation {
   action: "create" | "update";
-  documentName: "Item" | "ChatMessage";
+  documentName: "Actor" | "Item" | "ChatMessage";
   updates?: object[];
   data?: object[];
-  parent?: Actor | null;
+  parent?: Actor | TokenDocument | null;
   dryRun?: boolean;
   noHook?: boolean;
 }

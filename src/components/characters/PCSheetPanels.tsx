@@ -182,7 +182,7 @@ export const PCSheetStats = memo(function PCSheetStats() {
       })}
     >
       <InputGrid>
-        {personalDetails.map(({ name, type, drive = false }, i) =>
+        {personalDetails.map(({ name, type, drive = false, countedBy }, i) =>
           type === "text" ? (
             <GridField
               noTranslate
@@ -210,6 +210,7 @@ export const PCSheetStats = memo(function PCSheetStats() {
               actor={actor}
               slotIndex={i}
               drive={drive}
+              countedBy={countedBy}
             />
           ),
         )}

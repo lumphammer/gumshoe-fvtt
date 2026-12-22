@@ -1,0 +1,57 @@
+import { getTranslated } from "../functions/getTranslated";
+import { assertGame } from "../functions/isGame";
+import { systemLogger } from "../functions/utilities";
+import { isPCActor } from "../module/actors/pc";
+import { isAbilityItem } from "../module/items/exports";
+import { postDetailLosses } from "../module/pillars/detailLoss";
+
+const ratingsBeforeKey = "investigatorRatingsBefore";
+
+type StashOptions = {
+  [ratingsBeforeKey]?: Record<string, number>;
+};
+
+type RatingChanges = { system?: { rating?: unknown } };
+
+/**
+ * When a PC's rating drops below a multiple of 3, ask which of the personal
+ * details it supports has to go, e.g. a Pillar of Sanity (see
+ * `module/pillars`). However the rating's changed: a test, the sheet, a
+ * script.
+ */
+export function installDetailLossHandler(): void {
+  Hooks.on("preUpdateItem", (item, changes, options) => {
+    if (
+      !isPCActor(item.actor) ||
+      !isAbilityItem(item) ||
+      item.uuid === null ||
+      typeof (changes as RatingChanges).system?.rating !== "number"
+    ) {
+      return;
+    }
+    const stashOptions = options as StashOptions;
+    stashOptions[ratingsBeforeKey] ??= {};
+    stashOptions[ratingsBeforeKey][item.uuid] = item.system.rating;
+  });
+
+  Hooks.on("updateItem", (item, _changes, options, userId) => {
+    assertGame(game);
+    const actor = item.actor;
+    if (
+      game.userId !== userId ||
+      !isPCActor(actor) ||
+      !isAbilityItem(item) ||
+      item.uuid === null
+    ) {
+      return;
+    }
+    const before = (options as StashOptions)[ratingsBeforeKey]?.[item.uuid];
+    if (before === undefined) return;
+    postDetailLosses(actor, item, before, item.system.rating).catch(
+      (error: unknown) => {
+        systemLogger.error("Failed to post a loss card", error);
+        ui.notifications?.error(getTranslated("DetailLossFailed"));
+      },
+    );
+  });
+}

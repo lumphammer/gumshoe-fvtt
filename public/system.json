@@ -330,7 +330,8 @@
       "attack": {},
       "abilityTest": {},
       "healing": {},
-      "refresh": {}
+      "refresh": {},
+      "detailLoss": {}
     }
   }
 }

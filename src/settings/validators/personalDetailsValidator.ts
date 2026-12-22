@@ -6,6 +6,9 @@ export const personalDetailsValidator = z
       name: z.string(),
       type: z.enum(["text", "item"]),
       drive: z.boolean().optional(),
+      countedBy: z.string().optional(),
+      loseOnRatingDrop: z.boolean().optional(),
+      lossStat: z.string().optional(),
     }),
   )
   .optional();

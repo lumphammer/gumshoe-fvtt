@@ -1,7 +1,12 @@
 import type { SourceData } from "../../fvtt-exports";
 import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToString";
 import { migrateValue } from "../../functions/migrateValue";
-import { NumberField, StringField, TypeDataModel } from "../../fvtt-exports";
+import {
+  BooleanField,
+  NumberField,
+  StringField,
+  TypeDataModel,
+} from "../../fvtt-exports";
 import { InvestigatorItem } from "./InvestigatorItem";
 
 export const personalDetailSchema = {
@@ -11,6 +16,11 @@ export const personalDetailSchema = {
   slotIndex: new NumberField({ nullable: false, required: true, initial: 0 }),
   // compendiumPackId: string | null;
   compendiumPackId: new StringField({ nullable: true, required: true }),
+  /**
+   * gone, e.g. a Pillar of Sanity which crumbled (see `countedBy` in the
+   * personal details settings): it stays on the sheet, crossed out
+   */
+  lost: new BooleanField({ nullable: false, required: true, initial: false }),
 };
 
 export class PersonalDetailModel extends TypeDataModel<
@@ -36,6 +46,10 @@ export class PersonalDetailModel extends TypeDataModel<
         slotIndex,
       },
     });
+  };
+
+  setLost = async (lost: boolean): Promise<void> => {
+    await this.parent.update({ system: { lost } });
   };
 
   setCompendiumPack = async (id: string | null): Promise<void> => {
