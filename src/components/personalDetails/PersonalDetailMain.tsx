@@ -53,11 +53,12 @@ export const PersonalDetailMain = ({
 
   return (
     <InputGrid
-      className={css({
-        ...absoluteCover,
-        // the fields, then the notes taking the rest
+      className={css({ ...absoluteCover })}
+      // the fields, then the notes taking the rest (inline, as it depends
+      // on which fields there are, which Panda can't see at build time)
+      style={{
         gridTemplateRows: `repeat(${2 + Number(showDrive) + Number(canBeLost)}, auto) 1fr`,
-      })}
+      }}
     >
       <GridField label="Slot">
         <Select
