@@ -1,12 +1,15 @@
 import { occupationSlotIndex } from "../../constants";
 import { padLength } from "../../functions/utilities";
 import { useItemPacks } from "../../hooks/useItemPacks";
+import { useIsEditable } from "../../hooks/useIsEditable";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
+import type { PCActor } from "../../module/actors/pc";
 import type {
   PersonalDetailItem,
   PersonalDetailSystemData,
 } from "../../module/items/personalDetail";
 import { absoluteCover } from "../absoluteCover";
+import { DrivePanel } from "../characters/DriveButton";
 import { GridField } from "../inputs/GridField";
 import { InputGrid } from "../inputs/InputGrid";
 import { RichTextEditor } from "../inputs/RichTextEditor";
@@ -20,6 +23,10 @@ type PersonalDetailMainProps = {
   /** the personal details' names, from the settings */
   detailNames: readonly string[];
   occupationLabel: string;
+  /** the item's name, which the card gives the Drive */
+  name: string;
+  /** the PC, if it's their Drive, to resist or obey it here */
+  driveActor: PCActor | null;
 };
 
 export const PersonalDetailMain = ({
@@ -27,7 +34,11 @@ export const PersonalDetailMain = ({
   system,
   detailNames,
   occupationLabel,
+  name,
+  driveActor,
 }: PersonalDetailMainProps) => {
+  const isEditable = useIsEditable();
+  const showDrive = driveActor !== null && isEditable;
   const methods = useSystemMethods(item);
   const options = padLength(
     [...detailNames],
@@ -40,7 +51,7 @@ export const PersonalDetailMain = ({
     <InputGrid
       className={css({
         ...absoluteCover,
-        gridTemplateRows: "auto auto 1fr",
+        gridTemplateRows: showDrive ? "auto auto auto 1fr" : "auto auto 1fr",
       })}
     >
       <GridField label="Slot">
@@ -83,6 +94,11 @@ export const PersonalDetailMain = ({
           ))}
         </Select>
       </GridField>
+      {showDrive && (
+        <GridField label="ResistOrObey" noLabel>
+          <DrivePanel actor={driveActor} driveName={name} />
+        </GridField>
+      )}
       <div
         className={css({
           flex: "[1]",

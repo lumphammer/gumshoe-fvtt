@@ -761,6 +761,7 @@
   "investigator.Regain": "Regain",
   "investigator.IsADrive": "Is a Drive?",
   "investigator.IsADriveHint": "Resisting it costs Stability, and obeying it gives some back (Trail of Cthulhu 2e, PG p. 109)",
+  "investigator.ResistOrObey": "Resist or obey",
   "investigator.ResistOrObeyDriveName": "Resist or obey {DriveName}",
   "investigator.HardDriver": "Hard driver",
   "investigator.SoftDriver": "Soft driver",

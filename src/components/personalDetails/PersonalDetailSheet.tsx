@@ -3,6 +3,7 @@ import { memo } from "react";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useItemSheetContext } from "../../hooks/useSheetContexts";
+import { isPCActor } from "../../module/actors/pc";
 import { assertPersonalDetailItem } from "../../module/items/personalDetail";
 import { ModeSelect } from "../ItemSheetFramework/ModeSelect";
 import { ItemSheetFramework } from "../ItemSheetFramework/SheetFramework";
@@ -25,6 +26,11 @@ export const PersonalDetailSheet = memo(function PersonalDetailSheet() {
     s.personalDetails.map((detail) => detail.name),
   );
   const occupationLabel = useSettings((s) => s.occupationLabel);
+  const isDrive = useSettings(
+    (s) => s.personalDetails[view.system.slotIndex]?.drive ?? false,
+  );
+  // a Drive can only be followed by the PC who has it
+  const driveActor = isDrive && isPCActor(item.actor) ? item.actor : null;
 
   return (
     <ItemSheetFramework>
@@ -34,6 +40,8 @@ export const PersonalDetailSheet = memo(function PersonalDetailSheet() {
           system={view.system}
           detailNames={detailNames}
           occupationLabel={occupationLabel}
+          name={view.name}
+          driveActor={driveActor}
         />
       </ModeSelect>
       <ModeSelect mode={ItemSheetMode.Config}>

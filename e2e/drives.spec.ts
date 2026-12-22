@@ -134,3 +134,26 @@ test("only Drives have it", async ({ page }) => {
     sheet.getByRole("button", { name: "Resist or obey Drive" }),
   ).toBeVisible();
 });
+
+test("a Drive's own sheet can resist or obey it", async ({ page }) => {
+  const { actorId } = await setUpDrive(page, 15);
+  const itemUuid = await page.evaluate(
+    (actorId) => game.actors.get(actorId)!.items.getName("Revenge")!.uuid,
+    actorId,
+  );
+  const itemSheet = await openSheet(page, itemUuid);
+  await expect(itemSheet.getByText("Resist or obey")).toBeVisible();
+  await itemSheet.getByTestId("drive-resist-soft").click();
+  await expect.poll(() => getStability(page, actorId)).toBe(13);
+  await expect(lastChatMessage(page)).toContainText(
+    "Revenge: resisted a soft driver",
+  );
+  // the panel stays, and keeps up
+  await expect(itemSheet.getByTestId("drive-obey-hard")).toHaveText("Obey +2");
+
+  // not for other personal details
+  await setSettings(page, {
+    personalDetails: [{ name: "Drive", type: "item" }],
+  });
+  await expect(itemSheet.getByTestId("drive-resist-soft")).toBeHidden();
+});

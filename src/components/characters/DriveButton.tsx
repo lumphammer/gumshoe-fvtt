@@ -26,14 +26,15 @@ const choiceLabels = { resist: "Resist", obey: "Obey" } as const;
 type DrivePanelProps = {
   actor: PCActor;
   driveName: string;
-  onDone: () => void;
+  /** once it's been followed, e.g. to close a popover */
+  onDone?: () => void;
 };
 
 /**
  * Resisting or obeying a Drive, hard or soft, as the GM says (Trail of
  * Cthulhu 2e, PG p. 109), with what each does to Stability
  */
-const DrivePanel = ({ actor, driveName, onDone }: DrivePanelProps) => {
+export const DrivePanel = ({ actor, driveName, onDone }: DrivePanelProps) => {
   const stability = useActorAndSettings(actor, (snapshot, settings) =>
     snapshot === null ? null : getStabilityViewIn(snapshot.items, settings),
   );
@@ -50,7 +51,7 @@ const DrivePanel = ({ actor, driveName, onDone }: DrivePanelProps) => {
   const onClick = (kind: DriverKind, choice: DriveChoice) => {
     setBusy(true);
     followDrive(actor, { driveName, kind, choice })
-      .then(onDone)
+      .then(() => onDone?.())
       .catch((error: unknown) => {
         systemLogger.error("Failed to follow a Drive", error);
         ui.notifications?.error(getTranslated("RefreshFailed"));
