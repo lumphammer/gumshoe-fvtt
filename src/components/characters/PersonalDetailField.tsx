@@ -51,8 +51,7 @@ export const PersonalDetailField = ({
   const standing = personalDetails.filter(({ lost }) => !lost).length;
   // room for another: there's none yet, or the rating supports more
   const canCreate =
-    personalDetails.length === 0 ||
-    (supported !== null && standing < supported);
+    supported === null ? personalDetails.length === 0 : standing < supported;
   const isEditable = useIsEditable();
 
   return (

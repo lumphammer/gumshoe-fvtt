@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 import {
   createActor,
+  createPlayer,
+  giveOwnership,
   expect,
   forceDice,
   lastChatMessage,
@@ -129,6 +131,8 @@ test("dropping below a multiple of 3 asks which Pillar crumbles", async ({
     .click();
   await expect.poll(() => getPotential(page, actorId)).toBe(3);
   await expect(sheet.getByTestId("detail-count")).toHaveText("0/0");
+  // and no room for a new one
+  await expect(sheet.getByText("Create")).toHaveCount(0);
 
   // with none left, there's nothing to ask
   await updateAbility(page, actorId, "Sanity", { rating: 0 });
@@ -211,4 +215,30 @@ test("Sanity lost to a shock asks too", async ({ page }) => {
   await expect(card.getByTestId("detail-loss-remaining")).toHaveText(
     "Pillars of Sanity to lose: 1",
   );
+});
+
+test("the player says which goes, when the GM drops Sanity", async ({
+  page,
+  joinAs,
+}) => {
+  const { actorId } = await setUpProfessor(page);
+  const playerId = await createPlayer(page, "Edith");
+  await giveOwnership(page, actorId, playerId);
+  const player = await joinAs("Edith");
+
+  // the GM changes it, but the card's the player's to settle
+  await updateAbility(page, actorId, "Sanity", { rating: 8 });
+  const card = lastChatMessage(player).getByTestId("detail-loss-card");
+  await card.getByRole("button", { name: "Human dignity: Crumbles" }).click();
+  await expect(card.getByTestId("detail-lost")).toHaveText(
+    "Human dignity: crumbled",
+  );
+  await expect.poll(() => getPotential(page, actorId)).toBe(1);
+  // and only one goes, whoever else clicks
+  await expect(
+    lastChatMessage(page)
+      .getByTestId("detail-loss-card")
+      .getByRole("button", { name: /Crumbles/ }),
+  ).toHaveCount(0);
+  await expect.poll(() => getLost(page, actorId)).toEqual(["Human dignity"]);
 });

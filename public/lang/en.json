@@ -786,6 +786,7 @@
   "investigator.SmashedHint": "What cost the rating was bound up with it: a 6-point Stability test (PG p. 111)",
   "investigator.StabilityTestN": "{Loss}-point Stability test",
   "investigator.DetailLossFailed": "Couldn't record what was lost",
+  "investigator.RaiseStatByHand": "Couldn't raise {ActorName}'s {StatName}: add 1 to it by hand",
   "investigator.RegainSomePoints": "Regain some points",
   "investigator.WhatForOptional": "What for? (optional)",
   "investigator.NetworkContacts": "Network contacts",

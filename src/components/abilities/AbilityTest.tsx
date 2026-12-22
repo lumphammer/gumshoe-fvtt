@@ -75,6 +75,8 @@ interface AbilityTestProps {
    * (e.g. for a smashed Pillar of Sanity), against the first trauma type
    */
   initialPotentialLoss?: number;
+  /** Called once a Stability test against trauma has been made */
+  onTraumaTest?: () => void;
 }
 
 export const AbilityTest = memo(function AbilityTest({
@@ -82,6 +84,7 @@ export const AbilityTest = memo(function AbilityTest({
   ability,
   onDone,
   initialPotentialLoss,
+  onTraumaTest,
 }: AbilityTestProps) {
   const methods = useSystemMethods(item);
   const [spend, setSpend] = useState(0);
@@ -267,6 +270,7 @@ export const AbilityTest = memo(function AbilityTest({
         spend,
         bondSpends: spends,
       });
+      onTraumaTest?.();
     } else {
       void methods.testAbility(
         spend,

@@ -10,8 +10,7 @@ import {
   getRemainingLosses,
   getStandingDetails,
   getTestsOwed,
-  loseDetail,
-  recordSmashedTest,
+  editDetailLoss,
   smashedTestLoss,
 } from "../../module/pillars/detailLoss";
 import { css } from "../../styled-system/css";
@@ -55,7 +54,7 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
 
   const onLose = (itemId: string, smashed: boolean) => {
     setBusy(true);
-    loseDetail(msg, itemId, smashed)
+    editDetailLoss(msg, { kind: "lose", itemId, smashed })
       .catch((error: unknown) => {
         systemLogger.error("Failed to lose a personal detail", error);
         ui.notifications?.error(getTranslated("DetailLossFailed"));
@@ -150,10 +149,12 @@ export const DetailLossCard = ({ msg, loss, actor }: DetailLossCardProps) => {
                 ability={stability}
                 onClose={close}
                 initialPotentialLoss={smashedTestLoss}
-                onDone={() => {
-                  recordSmashedTest(msg).catch((error: unknown) => {
-                    systemLogger.error("Failed to record a test", error);
-                  });
+                onTraumaTest={() => {
+                  editDetailLoss(msg, { kind: "testMade" }).catch(
+                    (error: unknown) => {
+                      systemLogger.error("Failed to record a test", error);
+                    },
+                  );
                 }}
               />
             )}

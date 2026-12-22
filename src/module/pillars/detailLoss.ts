@@ -7,14 +7,20 @@ import type { PersonalDetail } from "@lumphammer/investigator-fvtt-types";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import type { BatchOperation } from "../../functions/changeTogether";
 import { changeTogether } from "../../functions/changeTogether";
+import { createKeyedQueue } from "../../functions/createKeyedQueue";
+import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
+import { requestEditDetailLoss, systemLogger } from "../../functions/utilities";
 import { settings } from "../../settings/settings";
 import type { PCActor } from "../actors/pc";
 import { getPersonalDetailsInSlotIn } from "../actors/pcDerived";
 import type { AbilityItem } from "../items/exports";
-import { canUser } from "../permissions";
 import type { DetailLossMessage } from "./DetailLossMessageModel";
-import { getDetailLossActor } from "./DetailLossMessageModel";
+import {
+  getDetailLossActor,
+  isDetailLossMessage,
+} from "./DetailLossMessageModel";
+import type { DetailLossEdit } from "./detailLossEdits";
 import { getLossCount } from "./rules";
 
 /** the Stability test for a smashed Pillar (PG p. 111) */
@@ -114,12 +120,25 @@ export function getTestsOwed(message: DetailLossMessage): number {
   return Math.max(0, smashed - message.system.testsMade);
 }
 
-/** Whether this user can say which goes */
+/** Whether this user may say which goes: they own the character */
+export function canUserEditDetailLoss(
+  user: User,
+  message: DetailLossMessage,
+): boolean {
+  return (
+    getDetailLossActor(message)?.testUserPermission(user, "OWNER") ?? false
+  );
+}
+
+/**
+ * Whether this user can settle the card now: the active GM makes the change
+ * for them, or with no GM about, they make it themselves if they can
+ */
 export function canActOnDetailLoss(message: DetailLossMessage): boolean {
   assertGame(game);
   return (
-    canUser(getDetailLossActor(message), "OWNER") &&
-    message.canUserModify(game.user, "update")
+    canUserEditDetailLoss(game.user, message) &&
+    (game.users.activeGM !== null || message.canUserModify(game.user, "update"))
   );
 }
 
@@ -128,7 +147,7 @@ export function canActOnDetailLoss(message: DetailLossMessage): boolean {
  * Potential) goes up by 1. Smashed rather than crumbling, it wants a
  * Stability test too, which the card offers.
  */
-export async function loseDetail(
+async function loseDetail(
   message: DetailLossMessage,
   itemId: string,
   smashed: boolean,
@@ -147,7 +166,7 @@ export async function loseDetail(
   }
   const { lossStat, lost } = message.system;
   const stats = (actor.system as { stats?: Record<string, number> }).stats;
-  const statDefault = settings.pcStats.get()[lossStat]?.default ?? 0;
+  const stat = settings.pcStats.get()[lossStat];
   const operations: BatchOperation[] = [
     {
       action: "update",
@@ -168,32 +187,80 @@ export async function loseDetail(
       ],
     },
   ];
-  if (lossStat !== "" && stats !== undefined) {
-    const value = Number(stats[lossStat] ?? statDefault);
-    const statUpdate = {
-      system: { stats: { ...stats, [lossStat]: value + 1 } },
-    };
-    if (actor.isToken) {
-      // an unlinked token's actor can't go in a batch
-      await changeTogether(operations);
-      await actor.update(statUpdate);
-      return;
-    }
+  if (lossStat === "" || stats === undefined) {
+    await changeTogether(operations);
+    return;
+  }
+  const value = Number(stats[lossStat] ?? stat?.default ?? 0);
+  const statUpdate = { system: { stats: { ...stats, [lossStat]: value + 1 } } };
+  if (!actor.isToken) {
     operations.push({
       action: "update",
       documentName: "Actor",
       updates: [{ _id: actor.id, ...statUpdate }],
     });
+    await changeTogether(operations);
+    return;
   }
+  // an unlinked token's actor can't go in a batch: if its stat can't be
+  // changed, someone has to do it by hand
   await changeTogether(operations);
+  try {
+    await actor.update(statUpdate);
+  } catch (error: unknown) {
+    systemLogger.error("Failed to raise a stat", error);
+    ui.notifications?.error(
+      getTranslated("RaiseStatByHand", {
+        ActorName: actor.name ?? "",
+        StatName: stat?.name ?? lossStat,
+      }),
+    );
+  }
 }
 
 /** A smashed one's Stability test has been made, from the card */
-export async function recordSmashedTest(
-  message: DetailLossMessage,
-): Promise<void> {
+async function recordSmashedTest(message: DetailLossMessage): Promise<void> {
   if (getTestsOwed(message) === 0) return;
   await message.update({
     system: { testsMade: message.system.testsMade + 1 },
   });
+}
+
+// one at a time for each card
+const runExclusive = createKeyedQueue();
+
+/** Make the change, checking it against the card as it is by then */
+export function performDetailLossEdit(
+  message: DetailLossMessage,
+  edit: DetailLossEdit,
+): Promise<void> {
+  const id = message.id ?? "";
+  return runExclusive(id, async () => {
+    assertGame(game);
+    const live = game.messages.get(id);
+    if (live === undefined || !isDetailLossMessage(live)) return;
+    if (edit.kind === "lose") {
+      await loseDetail(live, edit.itemId, edit.smashed);
+    } else {
+      await recordSmashedTest(live);
+    }
+  });
+}
+
+/**
+ * Settle a card: on the active GM's client, so two people can't each pick
+ * one when only one has to go. With no GM about, whoever can update the card
+ * does it.
+ */
+export async function editDetailLoss(
+  message: DetailLossMessage,
+  edit: DetailLossEdit,
+): Promise<void> {
+  assertGame(game);
+  if (!canUserEditDetailLoss(game.user, message)) return;
+  if (game.users.activeGM && !game.user.isActiveGM) {
+    requestEditDetailLoss({ messageId: message.id ?? "", edit });
+    return;
+  }
+  await performDetailLossEdit(message, edit);
 }

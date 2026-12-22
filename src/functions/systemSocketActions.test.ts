@@ -59,6 +59,7 @@ it("dispatches only the requested command with the authenticated user ID", () =>
     editAttack: vi.fn(),
     editAbilityTest: vi.fn(),
     requestHealing: vi.fn(),
+    editDetailLoss: vi.fn(),
   };
 
   dispatchSystemSocketAction(
@@ -81,6 +82,7 @@ it("dispatches an attack edit without extra properties", () => {
     editAttack: vi.fn(),
     editAbilityTest: vi.fn(),
     requestHealing: vi.fn(),
+    editDetailLoss: vi.fn(),
   };
   const edit = {
     kind: "applyDamage" as const,
@@ -129,4 +131,28 @@ it("rejects an unknown combatant for a player", () => {
   expect(canUserRequestCombatAction({ id: "player", isGM: false }, null)).toBe(
     false,
   );
+});
+
+it("accepts a well-formed loss card edit, and nothing else", () => {
+  expect(
+    isSystemSocketAction({
+      type: "editDetailLoss",
+      messageId: "message-id",
+      edit: { kind: "lose", itemId: "item-id", smashed: true },
+    }),
+  ).toBe(true);
+  expect(
+    isSystemSocketAction({
+      type: "editDetailLoss",
+      messageId: "",
+      edit: { kind: "testMade" },
+    }),
+  ).toBe(false);
+  expect(
+    isSystemSocketAction({
+      type: "editDetailLoss",
+      messageId: "message-id",
+      edit: { kind: "lose", itemId: "item-id" },
+    }),
+  ).toBe(false);
 });

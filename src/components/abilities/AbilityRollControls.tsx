@@ -20,6 +20,8 @@ interface AbilityRollControlsProps {
   onDone?: () => void;
   /** A Stability test against trauma to start with, at this potential loss */
   initialPotentialLoss?: number;
+  /** Called once a Stability test against trauma has been made */
+  onTraumaTest?: () => void;
 }
 
 /**
@@ -33,6 +35,7 @@ export const AbilityRollControls = memo(function AbilityRollControls({
   ability,
   onDone,
   initialPotentialLoss,
+  onTraumaTest,
 }: AbilityRollControlsProps) {
   const settings = useSettings((s) => ({
     useMwStyleAbilities: s.useMwStyleAbilities,
@@ -61,6 +64,7 @@ export const AbilityRollControls = memo(function AbilityRollControls({
       ability={ability}
       onDone={onDone}
       initialPotentialLoss={initialPotentialLoss}
+      onTraumaTest={onTraumaTest}
     />
   );
 });
