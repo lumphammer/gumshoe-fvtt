@@ -351,3 +351,55 @@ test("the player says which goes, when the GM drops Sanity", async ({
   ).toHaveCount(0);
   await expect.poll(() => getLost(page, actorId)).toEqual(["Human dignity"]);
 });
+
+test("notes fields the Psyche tab replaces are hidden once they're empty", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    longNotes: ["Notes", "Pillars of Sanity", "Sources of Stability"],
+  });
+  const actorId = await createActor(page, { name: "Nicholls", type: "pc" });
+  const uuid = `Actor.${actorId}`;
+  const setNotes = (longNotes: string[]) =>
+    page.evaluate(
+      async ({ actorId, longNotes }) => {
+        await game.actors.get(actorId)!.update({ system: { longNotes } });
+      },
+      { actorId, longNotes },
+    );
+  const sheet = await openSheet(page, uuid);
+  const openTab = (name: string) =>
+    sheet.locator(".tab-strip > label", { hasText: name }).click();
+  const headings = sheet.locator("h3", {
+    hasText: /^(Notes|Pillars of Sanity|Sources of Stability)$/,
+  });
+  await openTab("Notes");
+  // Sources are off, so that's still where they go
+  await expect(headings).toHaveText(["Notes", "Sources of Stability"]);
+
+  await setNotes(["", "<p>Human dignity</p>", ""]);
+  const all = ["Notes", "Pillars of Sanity", "Sources of Stability"];
+  await expect(headings).toHaveText(all);
+  await expect(sheet.getByTestId("replaced-notes-hint")).toHaveCount(1);
+  await expect(sheet).toContainText("Human dignity");
+
+  // emptied, it stays put, even after a look at another tab
+  await setNotes(["", "<p></p>", ""]);
+  await expect(sheet).not.toContainText("Human dignity");
+  await expect(headings).toHaveText(all);
+  await openTab("Psyche");
+  await openTab("Notes");
+  await expect(headings).toHaveText(all);
+
+  // but not once the sheet's been closed
+  await page.evaluate(async (actorId) => {
+    await game.actors.get(actorId)!.sheet!.close();
+  }, actorId);
+  await openSheet(page, uuid);
+  await openTab("Notes");
+  await expect(headings).toHaveText(["Notes", "Sources of Stability"]);
+
+  // with Pillars off, it's back
+  await setSettings(page, { usePillarsOfSanity: false });
+  await expect(headings).toHaveText(all);
+});

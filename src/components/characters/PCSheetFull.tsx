@@ -40,6 +40,9 @@ export const PCSheetFull = memo(function PCSheetFull() {
   const { actor } = useActorSheetContext();
   // kept here, not in the tab, so it lasts while you look at other tabs
   const [editMode, setEditMode] = useState(false);
+  const [usedReplacedNotes, setUsedReplacedNotes] = useState<readonly number[]>(
+    [],
+  );
   const [showHaven, setShowHaven] = useState(false);
   const [selectedTab, setSelectedTab] = useState("abilities");
   useSettingsTabButton(selectedTab, setSelectedTab, "settings");
@@ -176,7 +179,12 @@ export const PCSheetFull = memo(function PCSheetFull() {
             {
               id: "notes",
               label: "Notes",
-              content: <NotesArea />,
+              content: (
+                <NotesArea
+                  usedReplacedNotes={usedReplacedNotes}
+                  setUsedReplacedNotes={setUsedReplacedNotes}
+                />
+              ),
             },
             {
               id: "settings",

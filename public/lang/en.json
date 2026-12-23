@@ -786,6 +786,7 @@
   "investigator.PillarsNote": "One for each 3 full points of the {Sanity} rating. When it drops below a multiple of 3, one has to go: a chat card asks which.",
   "investigator.StabilityPerSource": "{Stability} rating points for each",
   "investigator.SourcesNote": "This is only for the count shown beside them. Set it to 0 if they don't go by the {Stability} rating.",
+  "investigator.ReplacedNotesHint": "These are on the Psyche tab now. Clear this field, and it’ll be hidden next time you open the sheet.",
   "investigator.AddPillar": "Add Pillar",
   "investigator.AddSource": "Add Source",
   "investigator.NoPillarsYet": "No Pillars yet!",
