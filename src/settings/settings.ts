@@ -522,6 +522,16 @@ export const settings = {
     name: "Stability rating points for each Source",
     default: defaultSettings.stabilityPerSource,
   }),
+  useSourceTests: createSettingBoolean({
+    key: "useSourceTests",
+    name: "Regain Stability by testing it with a Source?",
+    default: defaultSettings.useSourceTests,
+  }),
+  sourceTestSpendCategory: createSettingString({
+    key: "sourceTestSpendCategory",
+    name: "Category spent on tests with Sources",
+    default: defaultSettings.sourceTestSpendCategory,
+  }),
   useTrauma: createSettingBoolean({
     key: "useTrauma",
     name: "Use trauma?",

@@ -533,6 +533,24 @@ export function getReformableBondsIn<T extends ItemView>(
 }
 
 /**
+ * Investigative abilities in a category that the character has, by name. Some
+ * may have no points left.
+ */
+export function getRatedAbilitiesInCategory<T extends ItemView>(
+  items: readonly T[],
+  categoryId: string,
+): OfType<T, typeof c.investigativeAbility>[] {
+  return (
+    items.filter(
+      (item) =>
+        item.type === c.investigativeAbility &&
+        item.system.categoryId === categoryId &&
+        (item.system.rating ?? 0) >= 1,
+    ) as OfType<T, typeof c.investigativeAbility>[]
+  ).toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
  * Abilities whose points can go on the test to rebuild or establish a Bond
  * (p. 128): Interpersonal ones by default, that the character has. Some may
  * have no points left.
@@ -541,14 +559,7 @@ export function getRebuildSpendAbilitiesIn<T extends ItemView>(
   items: readonly T[],
   s: SettingsView = liveSettings,
 ): OfType<T, typeof c.investigativeAbility>[] {
-  return (
-    items.filter(
-      (item) =>
-        item.type === c.investigativeAbility &&
-        item.system.categoryId === s.bondRebuildSpendCategory &&
-        (item.system.rating ?? 0) >= 1,
-    ) as OfType<T, typeof c.investigativeAbility>[]
-  ).toSorted((a, b) => a.name.localeCompare(b.name));
+  return getRatedAbilitiesInCategory(items, s.bondRebuildSpendCategory);
 }
 
 /** The Difficulty of a Stability test against this trauma */

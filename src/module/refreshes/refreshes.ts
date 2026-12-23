@@ -25,7 +25,14 @@ async function applyRefresh(
     kind,
     reason = "",
     img,
-  }: { kind: RefreshKind; reason?: string; img: string | null },
+    roll = null,
+  }: {
+    kind: RefreshKind;
+    reason?: string;
+    img: string | null;
+    /** the die which said how many points, if one did */
+    roll?: Roll | null;
+  },
 ): Promise<void> {
   assertGame(game);
   if (options.length === 0) return;
@@ -34,12 +41,17 @@ async function applyRefresh(
     speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
     // a bare marker for the card to render into
     content: buildAbilityCardContent({}),
+    ...(roll && {
+      rolls: [JSON.stringify(roll)],
+      sound: CONFIG.sounds.dice,
+    }),
     system: {
       kind,
       actorUuid: actor.uuid ?? "",
       actorName: (actor.isToken ? actor.token?.name : null) ?? actor.name ?? "",
       img: img ?? "",
       reason: reason.trim(),
+      die: roll?.total ?? null,
       abilities: [...options],
     },
   });
@@ -86,6 +98,7 @@ export async function regainPoints(
   ability: AbilityItem,
   points: number,
   reason: string,
+  roll: Roll | null = null,
 ): Promise<void> {
   const { actor } = ability;
   const { pool } = ability.system;
@@ -105,8 +118,21 @@ export async function regainPoints(
         after,
       },
     ],
-    { kind: "points", reason, img: ability.img },
+    { kind: "points", reason, img: ability.img, roll },
   );
+}
+
+/**
+ * Roll a die, and give an ability that many points back, up to its rating:
+ * e.g. for a boost of confidence (Trail of Cthulhu 2e, PG p. 116)
+ */
+export async function regainDie(
+  ability: AbilityItem,
+  reason: string,
+): Promise<void> {
+  const roll = new Roll("1d6");
+  await roll.evaluate();
+  await regainPoints(ability, roll.total ?? 0, reason, roll);
 }
 
 /** The card's line for resisting or obeying a Drive */

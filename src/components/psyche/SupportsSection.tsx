@@ -9,6 +9,7 @@ import type { PCActor } from "../../module/actors/pc";
 import { getSupportsIn } from "../../module/actors/pcDerived";
 import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
 import { getSupportedCount, ratingPerPillar } from "../../module/pillars/rules";
+import { areSourceTestsOn } from "../../module/stability/settings";
 import { css, cx } from "../../styled-system/css";
 import { tableHeader } from "../../styled-system/recipes";
 import { Button } from "../inputs/Button";
@@ -41,7 +42,7 @@ export const SupportsSection = memo(function SupportsSection({
   type: SupportItem["type"];
 }) {
   const isPillars = type === constants.pillarOfSanity;
-  const { ids, standing, supported, ratingPerEach, abilityName } =
+  const { ids, standing, supported, ratingPerEach, abilityName, offersTest } =
     useActorAndSettings(actor, ({ items }, s) => {
       const supports = getSupportsIn(items, type);
       const abilityName = isPillars ? s.sanityAbility : s.stabilityAbility;
@@ -57,6 +58,7 @@ export const SupportsSection = memo(function SupportsSection({
             : getSupportedCount(ability.system.rating, ratingPerEach),
         ratingPerEach,
         abilityName,
+        offersTest: !isPillars && areSourceTestsOn(s),
       };
     });
   const supports = liveItems(actor, ids, isSupportItem);
@@ -112,11 +114,13 @@ export const SupportsSection = memo(function SupportsSection({
           className={css({
             marginTop: "0.5em",
             display: "grid",
-            // name, lost, delete
-            gridTemplateColumns: "minmax(0, 1fr) max-content max-content",
             gridAutoRows: "min-content",
             columnGap: "0.5em",
           })}
+          style={{
+            // name, (test,) lost, delete
+            gridTemplateColumns: `minmax(0, 1fr) repeat(${offersTest ? 3 : 2}, max-content)`,
+          }}
         >
           <div
             className={cx(
@@ -129,7 +133,11 @@ export const SupportsSection = memo(function SupportsSection({
             </div>
           </div>
           {supports.map((support) => (
-            <SupportRow key={support.id} support={support} />
+            <SupportRow
+              key={support.id}
+              support={support}
+              offersTest={offersTest}
+            />
           ))}
         </div>
       )}

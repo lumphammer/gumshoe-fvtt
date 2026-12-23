@@ -1,6 +1,7 @@
 import { useContext } from "react";
 
 import { AsyncNumberInput } from "../../inputs/AsyncNumberInput";
+import { AsyncTextInput } from "../../inputs/AsyncTextInput";
 import { InputGrid } from "../../inputs/InputGrid";
 import { Toggle } from "../../inputs/Toggle";
 import { StateContext } from "../contexts";
@@ -34,9 +35,34 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
         )}
       </InputGrid>
       {settings.useSourcesOfStability && (
-        <SettingsNote>
-          <NamedTranslate>SourcesNote</NamedTranslate>
-        </SettingsNote>
+        <>
+          <SettingsNote>
+            <NamedTranslate>SourcesNote</NamedTranslate>
+          </SettingsNote>
+          <InputGrid>
+            <SettingsGridField
+              label={<NamedTranslate>UseSourceTests</NamedTranslate>}
+            >
+              <Toggle
+                checked={settings.useSourceTests}
+                onChange={setters.useSourceTests}
+              />
+            </SettingsGridField>
+            {settings.useSourceTests && (
+              <SettingsGridField label="Category spent on the test">
+                <AsyncTextInput
+                  value={settings.sourceTestSpendCategory}
+                  onChange={setters.sourceTestSpendCategory}
+                />
+              </SettingsGridField>
+            )}
+          </InputGrid>
+          {settings.useSourceTests && (
+            <SettingsNote>
+              <NamedTranslate>SourceTestsNote</NamedTranslate>
+            </SettingsNote>
+          )}
+        </>
       )}
     </>
   );

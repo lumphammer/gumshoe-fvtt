@@ -40,6 +40,11 @@ export function areSourcesOn(s: SettingsView = liveSettings): boolean {
   return isStabilityOn(s) && s.useSourcesOfStability;
 }
 
+/** Whether Stability can be regained by testing it with a Source */
+export function areSourceTestsOn(s: SettingsView = liveSettings): boolean {
+  return areSourcesOn(s) && s.useSourceTests;
+}
+
 /** The highest pool in each state, or null if states are off */
 export function getStabilityThresholds(
   s: SettingsView = liveSettings,

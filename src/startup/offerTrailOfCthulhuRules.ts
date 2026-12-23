@@ -23,6 +23,8 @@ const sanityAndStabilityKeys = [
   "pillarLossStat",
   "useSourcesOfStability",
   "stabilityPerSource",
+  "useSourceTests",
+  "sourceTestSpendCategory",
   "useTrauma",
   "traumaTypes",
 ] as const satisfies readonly (keyof PresetV1)[];

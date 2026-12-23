@@ -87,6 +87,8 @@ it("should accept an older export without the damage application settings", () =
     "pillarLossStat",
     "useSourcesOfStability",
     "stabilityPerSource",
+    "useSourceTests",
+    "sourceTestSpendCategory",
     "useTrauma",
     "traumaTypes",
     "useNetworkContacts",
@@ -156,6 +158,8 @@ it("should preserve the Sanity & Stability settings through a round trip", () =>
     pillarLossStat: "potential",
     useSourcesOfStability: true,
     stabilityPerSource: 0,
+    useSourceTests: true,
+    sourceTestSpendCategory: "Social",
     useTrauma: true,
     traumaTypes: [
       {

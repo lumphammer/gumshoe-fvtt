@@ -42,6 +42,8 @@ import {
   getStabilityStateIn,
   isAdaptedToIn,
 } from "./pcDerived";
+import type { SourceTest } from "../sources/sourceTest";
+import { getSourceTestIn } from "../sources/sourceTest";
 import {
   adaptationThreshold,
   adaptedRatingCap,
@@ -657,6 +659,11 @@ export class PCModel extends ActiveCharacterModel<
     return getRebuildSpendAbilitiesIn(this.parent.items.contents).filter(
       (item) => isInvestigativeAbilityItem(item),
     );
+  }
+
+  /** What a Stability test with a Source would be (see `sources/rules.ts`) */
+  getSourceTest(): SourceTest | null {
+    return getSourceTestIn({ ...this.view(), type: c.pc });
   }
 
   /**

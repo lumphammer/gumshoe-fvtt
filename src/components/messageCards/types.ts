@@ -9,6 +9,7 @@ export type AbilityCardMode =
   | typeof constants.htmlDataModeMwWallop
   | typeof constants.htmlDataModePush
   | typeof constants.htmlDataModeBondRebuild
+  | typeof constants.htmlDataModeSourceTest
   | typeof constants.htmlDataModeBondEstablish
   | typeof constants.htmlDataModeBondCrisis
   | typeof constants.htmlDataModeBondCrisisCall
@@ -29,6 +30,7 @@ export const isAbilityCardMode = (
     candidate === constants.htmlDataModeMwWallop ||
     candidate === constants.htmlDataModePush ||
     candidate === constants.htmlDataModeBondRebuild ||
+    candidate === constants.htmlDataModeSourceTest ||
     candidate === constants.htmlDataModeBondEstablish ||
     candidate === constants.htmlDataModeBondCrisis ||
     candidate === constants.htmlDataModeBondCrisisCall ||
