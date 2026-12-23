@@ -791,6 +791,7 @@
   "investigator.SourceTestsNote": "For a scene with a Source: spend a point from that category, and test {Stability} at Difficulty 2. A success regains the margin; a failure loses the Source.",
   "investigator.TimeWithName": "Time with {Name}",
   "investigator.RegainAbilityName": "Regain {AbilityName}",
+  "investigator.RegainAbilityNameWithName": "Regain {AbilityName} with {Name}",
   "investigator.SourceTestHint": "In a scene together, spend a point and make a {AbilityName} test at Difficulty {Difficulty}. A success regains the margin; a failure loses the Source.",
   "investigator.Spend1From": "Spend 1 from",
   "investigator.NamePoolLeft": "{Name} ({Pool} left)",

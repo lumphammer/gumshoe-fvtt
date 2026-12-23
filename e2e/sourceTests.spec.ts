@@ -150,3 +150,68 @@ test("a die says how many points come back", async ({ page }) => {
     "Stability +1 (7 → 8)",
   );
 });
+
+test("two tests at once can't spend the same point", async ({ page }) => {
+  const { actorId, sourceId } = await setUpNicholls(page);
+  await updateAbility(page, actorId, "Reassurance", { pool: 1 });
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  await sheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
+  const source = await openSheet(page, `Actor.${actorId}.Item.${sourceId}`);
+  await forceDice(page, 5);
+  await source.getByRole("button", { name: "Regain Stability" }).click();
+  // before the first has got anywhere
+  await source
+    .getByTestId("source-test-panel")
+    .getByRole("button", { name: "Test" })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(
+    page.locator("#notifications", { hasText: "with those points" }),
+  ).toBeVisible();
+  expect(await getState(page, actorId)).toEqual({
+    stability: 6,
+    reassurance: 0,
+    isLost: false,
+  });
+  expect(await page.evaluate(() => game.messages.size)).toBe(1);
+});
+
+for (const cancelled of ["Reassurance", "Stability", "card"]) {
+  test(`if something cancels the ${cancelled} change, nothing happens`, async ({
+    page,
+    pageErrors,
+  }) => {
+    const { actorId, sourceId } = await setUpNicholls(page);
+    // (the page is shared with the next test, so they come off again)
+    const hookIds = await page.evaluate(
+      (cancelled) => ({
+        item: Hooks.on("preUpdateItem", (item) => item.name !== cancelled),
+        card: Hooks.on("preCreateChatMessage", () => cancelled !== "card"),
+      }),
+      cancelled,
+    );
+    await forceDice(page, 5);
+    const source = await openSheet(page, `Actor.${actorId}.Item.${sourceId}`);
+    await source.getByRole("button", { name: "Regain Stability" }).click();
+    await source
+      .getByTestId("source-test-panel")
+      .getByRole("button", { name: "Test" })
+      .click();
+    await expect(
+      page.locator("#notifications", { hasText: "Couldn't make the test" }),
+    ).toBeVisible();
+    await page.evaluate(({ item, card }) => {
+      Hooks.off("preUpdateItem", item);
+      Hooks.off("preCreateChatMessage", card);
+    }, hookIds);
+    expect(await getState(page, actorId)).toEqual({
+      stability: 3,
+      reassurance: 2,
+      isLost: false,
+    });
+    expect(await page.evaluate(() => game.messages.size)).toBe(0);
+    pageErrors.length = 0;
+  });
+}

@@ -6,6 +6,7 @@ import { systemLogger } from "../../functions/utilities";
 import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useIsEditable } from "../../hooks/useIsEditable";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
+import { useSettings } from "../../hooks/useSettings";
 import type { SourceOfStabilityItem } from "../../module/items/sourceOfStability";
 import { sourceTestCost } from "../../module/sources/rules";
 import { getSourceTestIn } from "../../module/sources/sourceTest";
@@ -127,6 +128,7 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
               onChange={setPickedSpend}
               max={maxSpend}
               disabled={maxSpend === 0}
+              overflowToMax
             />
           </GridField>
         </InputGrid>
@@ -174,11 +176,13 @@ export const SourceTestButton = ({
   compact?: boolean;
 }) => {
   const isEditable = useIsEditable();
-  const label = useActorAndSettings(source.actor, (_, settings) =>
-    getTranslated("RegainAbilityName", {
-      AbilityName: settings.stabilityAbility,
-    }),
-  );
+  const name = useItemSelector(source, (snapshot) => snapshot.name);
+  const abilityName = useSettings((s) => s.stabilityAbility);
+  // there may be several Sources
+  const label = getTranslated("RegainAbilityNameWithName", {
+    AbilityName: abilityName,
+    Name: name,
+  });
   if (!isEditable) return null;
   return (
     <RollPopover
@@ -187,7 +191,10 @@ export const SourceTestButton = ({
           <i className="fa fa-hand-holding-heart" aria-hidden />
         ) : (
           <>
-            <i className="fa fa-hand-holding-heart" aria-hidden /> {label}
+            <i className="fa fa-hand-holding-heart" aria-hidden />{" "}
+            <Translate values={{ AbilityName: abilityName }}>
+              RegainAbilityName
+            </Translate>
           </>
         )
       }
