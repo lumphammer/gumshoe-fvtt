@@ -17,6 +17,8 @@ import type { InvestigativeAbilitySystemData } from "../items/investigativeAbili
 import type { MwItemSystemData } from "../items/mwItem";
 import type { NetworkContactSystemData } from "../items/networkContact";
 import type { PersonalDetailSystemData } from "../items/personalDetail";
+import type { PillarOfSanitySystemData } from "../items/pillarOfSanity";
+import type { SourceOfStabilitySystemData } from "../items/sourceOfStability";
 import type { WeaponSystemData } from "../items/weapon";
 import type { DeepReadonly } from "./createSnapshotStore";
 
@@ -31,6 +33,8 @@ export type ItemSystems = {
   card: SourceData<typeof cardSchema>;
   bond: BondSystemData;
   networkContact: NetworkContactSystemData;
+  pillarOfSanity: PillarOfSanitySystemData;
+  sourceOfStability: SourceOfStabilitySystemData;
 };
 export type ItemType = keyof ItemSystems;
 

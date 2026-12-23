@@ -828,6 +828,22 @@ export class PCModel extends ActiveCharacterModel<
     );
   };
 
+  createPillarOfSanity = async (): Promise<void> => {
+    await this.parent.createEmbeddedDocuments(
+      "Item",
+      [{ type: c.pillarOfSanity, name: getTranslated("New Pillar") }],
+      { renderSheet: true },
+    );
+  };
+
+  createSourceOfStability = async (): Promise<void> => {
+    await this.parent.createEmbeddedDocuments(
+      "Item",
+      [{ type: c.sourceOfStability, name: getTranslated("New Source") }],
+      { renderSheet: true },
+    );
+  };
+
   /** The Network ability, which contacts' points come from */
   getNetworkAbility(): GeneralAbilityItem | undefined {
     const ability = getNetworkAbilityIn(this.parent.items.contents);

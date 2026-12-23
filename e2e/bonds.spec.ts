@@ -50,12 +50,14 @@ test.beforeEach(async ({ page }) => {
   await setSettings(page, stabilityRulesOn);
 });
 
-test("the Bonds tab only shows when Bonds are on", async ({ page }) => {
-  await setSettings(page, { useBonds: false });
+test("the Psyche tab only shows when there's something on it", async ({
+  page,
+}) => {
+  await setSettings(page, { useBonds: false, traumaTypes: [] });
   const actorId = await createActor(page, { name: "Unbonded", type: "pc" });
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
   await expect(
-    actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }),
+    actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }),
   ).toHaveCount(0);
 
   await setSettings(page, { useBonds: true });
@@ -64,7 +66,7 @@ test("the Bonds tab only shows when Bonds are on", async ({ page }) => {
     await game.actors.get(actorId)!.sheet!.render();
   }, actorId);
   await expect(
-    actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }),
+    actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }),
   ).toHaveCount(1);
 });
 
@@ -78,7 +80,7 @@ test("adding, editing and breaking a Bond", async ({ page }) => {
   });
 
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   await expect(actorSheet.getByText("DELTA GREEN")).toBeVisible();
 
   // adding one opens its sheet
@@ -95,7 +97,7 @@ test("adding, editing and breaking a Bond", async ({ page }) => {
     .toContainEqual({ name: "Mom", points: 1, isDeltaGreen: false });
 
   // ordinary Bonds come before DELTA GREEN ones, with their ratings
-  const area = actorSheet.getByTestId("bonds-area");
+  const area = actorSheet.getByTestId("psyche-area");
   await expect(area.getByTestId("bond-name")).toHaveText(["Mom", "Bob"]);
   await expect(area.getByTestId("bond-rating")).toHaveText(["1", "2"]);
   // just the table: editing and burning are on the Bond's sheet
@@ -215,9 +217,9 @@ test("burning a Bond for Stability", async ({ page }) => {
 
   // clicking anywhere on the row opens the Bond's sheet
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   await actorSheet
-    .getByTestId("bonds-area")
+    .getByTestId("psyche-area")
     .getByTestId("bond-rating")
     .filter({ hasText: "3" })
     .click();
@@ -439,10 +441,10 @@ test("DELTA GREEN and broken Bonds can't be rebuilt", async ({ page }) => {
   }
 });
 
-/** Open the Bonds tab, and the panel to establish a new Bond */
+/** Open the Psyche tab, and the panel to establish a new Bond */
 async function openEstablishPanel(page: Page, actorId: string) {
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   const button = actorSheet.getByTestId("open-establish-bond");
   // the tooltip shows wherever on the button you hover
   for (const title of await button
@@ -529,7 +531,7 @@ test("the Establish Bond panel follows the spend category setting", async ({
   const button = panel.getByRole("button", { name: "Establish Bond" });
   await expect(button).toBeEnabled();
 
-  // the Bonds tab is memoised: the panel subscribes to the settings itself
+  // the Psyche tab is memoised: the panel subscribes to the settings itself
   await setSettings(page, { bondRebuildSpendCategory: "Academic" });
   await expect(panel).toContainText("No Academic points left to spend");
   await expect(button).toBeDisabled();
@@ -552,7 +554,7 @@ test("the Establish Bond panel follows changes made elsewhere", async ({
   const neglect = panel.getByLabel("Neglect").locator("option");
   await expect(neglect).toHaveText(["Mom (3 → 2)"]);
 
-  // the Bonds tab is memoised: the panel reads the actor's snapshot itself
+  // the Psyche tab is memoised: the panel reads the actor's snapshot itself
   await page.evaluate(
     async ({ actorId, momId }) => {
       await game.actors
@@ -726,7 +728,7 @@ test("linking a Bond to an actor", async ({ page }) => {
 
   // any Bond can have one, DELTA GREEN or not
   const bondSheet = await openSheet(page, `Actor.${actorId}.Item.${bondId}`);
-  const actorRow = bondSheet.getByTestId("bond-actor");
+  const actorRow = bondSheet.getByTestId("linked-actor");
   await expect(actorRow).toHaveText("Drag an actor here");
 
   // not the Agent themself
@@ -796,7 +798,7 @@ async function createTeam(page: Page, agent: string, teammates: string[]) {
 
 async function openTeamCrisisPanel(page: Page, actorId: string) {
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   await actorSheet.getByTestId("open-team-crisis").click();
   const panel = actorSheet.getByTestId("team-crisis-panel");
   await expect(panel).toBeVisible();
@@ -1251,7 +1253,7 @@ async function getAdaptations(page: Page, actorId: string) {
   );
 }
 
-/** A box on the Bonds tab's adaptation tracker (1-based) */
+/** A box on the Psyche tab's adaptation tracker (1-based) */
 function adaptationBox(sheet: Locator, adaptation: string, box: number) {
   return sheet
     .getByTestId(`adaptation-${adaptation}`)
@@ -1277,7 +1279,7 @@ test("Adapted to Violence caps Interpersonal ratings and Bonds", async ({
   });
 
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   // ticking the last box ticks them all, and asks first
   await adaptationBox(actorSheet, "violence", 3).click();
   const dialog = page.locator(".application.dialog");
@@ -1374,7 +1376,7 @@ test("Adapted to Helplessness: refreshes give a point fewer", async ({
   });
 
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   // boxes tick up to the one clicked, and clicking a ticked one clears it
   await adaptationBox(actorSheet, "helplessness", 2).click();
   await expect
@@ -1440,7 +1442,7 @@ test("adapting to a trauma type which caps only Bonds", async ({ page }) => {
   await updateAbility(page, actorId, "Reassurance", { rating: 3, pool: 3 });
 
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   await adaptationBox(actorSheet, "violence", 3).click();
   const dialog = page.locator(".application.dialog");
   await expect(dialog).toContainText("No Bond can be raised above 2");
@@ -1455,20 +1457,18 @@ test("adapting to a trauma type which caps only Bonds", async ({ page }) => {
   });
 });
 
-test("adaptation shows without Bonds, on its own tab", async ({ page }) => {
+test("adaptation shows without Bonds", async ({ page }) => {
   await setSettings(page, { useBonds: false });
   const actorId = await createActor(page, { name: "Loner", type: "pc" });
   const actorSheet = await openSheet(page, `Actor.${actorId}`);
-  await actorSheet
-    .locator(".tab-strip > label", { hasText: "Adapted to" })
-    .click();
+  await actorSheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   await expect(actorSheet.getByTestId("adaptation-violence")).toBeVisible();
   await expect(
     actorSheet.getByRole("button", { name: "Add Bond" }),
   ).toHaveCount(0);
 });
 
-test("the Bonds tab follows Bonds and adaptations changed elsewhere", async ({
+test("the Psyche tab follows Bonds and adaptations changed elsewhere", async ({
   page,
 }) => {
   await setSettings(page, {
@@ -1483,8 +1483,8 @@ test("the Bonds tab follows Bonds and adaptations changed elsewhere", async ({
     system: { points: 4 },
   });
   const sheet = await openSheet(page, `Actor.${actorId}`);
-  await sheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
-  const area = sheet.getByTestId("bonds-area");
+  await sheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
+  const area = sheet.getByTestId("psyche-area");
   await expect(area.getByTestId("bond-name")).toHaveText("Sister");
   await expect(area.getByTestId("bond-rating")).toHaveText("4");
 

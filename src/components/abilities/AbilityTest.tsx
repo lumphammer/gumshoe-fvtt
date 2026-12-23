@@ -35,6 +35,7 @@ import {
   getTraumaTypes,
   getTraumaTypesFrom,
 } from "../../module/stability/settings";
+import { systemLogger } from "../../functions/utilities";
 import { traumaTest } from "../../module/stability/traumaTest";
 import { Callout } from "../Callout";
 import { Button } from "../inputs/Button";
@@ -70,12 +71,21 @@ interface AbilityTestProps {
   ability: AbilitySnapshot;
   /** Called once a test or spend has been made (not if it was cancelled) */
   onDone?: () => void;
+  /**
+   * A Stability test against trauma to start with, fixed at this potential loss
+   * (e.g. for a smashed Pillar of Sanity), against the first trauma type
+   */
+  initialPotentialLoss?: number;
+  /** Called once a Stability test against trauma has been made */
+  onTraumaTest?: () => void;
 }
 
 export const AbilityTest = memo(function AbilityTest({
   item,
   ability,
   onDone,
+  initialPotentialLoss,
+  onTraumaTest,
 }: AbilityTestProps) {
   const methods = useSystemMethods(item);
   const [spend, setSpend] = useState(0);
@@ -89,8 +99,11 @@ export const AbilityTest = memo(function AbilityTest({
   const [poweringSpend, setPoweringSpend] = useState(0);
   // a Stability test against trauma, or an ordinary test
   // by trauma type id
-  const [traumaId, setTraumaId] = useState("");
-  const [potentialLoss, setPotentialLoss] = useState(1);
+  // undefined: the first type, until another's picked
+  const [traumaId, setTraumaId] = useState<string | undefined>(
+    initialPotentialLoss === undefined ? "" : undefined,
+  );
+  const [potentialLoss, setPotentialLoss] = useState(initialPotentialLoss ?? 1);
   // a number, null to ask the GM, or undefined for the default
   const [pickedDifficulty, setPickedDifficulty] = useState<number | null>();
   const isGM = useIsGM();
@@ -111,7 +124,9 @@ export const AbilityTest = memo(function AbilityTest({
   // Fall of DELTA GREEN: Stability tests against trauma (pp. 115–121)
   const traumaTypes = useSettings((s) => getTraumaTypesFrom(s));
   // the type may have gone from settings since it was picked
-  const pickedTrauma = traumaTypes.find(({ id }) => id === traumaId);
+  const pickedTrauma = traumaTypes.find(
+    ({ id }) => id === (traumaId ?? traumaTypes[0]?.id),
+  );
 
   // Bonds live on the actor, not this item
   const fromActor = useActorAndSettings(actor, (snapshot, settings) => {
@@ -250,12 +265,19 @@ export const AbilityTest = memo(function AbilityTest({
     const liveTrauma =
       trauma && getTraumaTypes().find(({ id }) => id === trauma.id);
     if (canTestTrauma && liveTrauma !== undefined && isPCActor(actor)) {
-      void traumaTest(actor, {
+      // only once it's made: it isn't if the pool's been spent elsewhere
+      traumaTest(actor, {
         trauma: liveTrauma,
         potentialLoss,
         spend,
         bondSpends: spends,
-      });
+      })
+        .then((made) => {
+          if (made) onTraumaTest?.();
+        })
+        .catch((error: unknown) => {
+          systemLogger.error("Failed to make a Stability test", error);
+        });
     } else {
       void methods.testAbility(
         spend,
@@ -326,6 +348,8 @@ export const AbilityTest = memo(function AbilityTest({
               >
                 <Select
                   value={potentialLoss}
+                  // whatever asked for the test says what's at stake
+                  disabled={initialPotentialLoss !== undefined}
                   onChange={(e) =>
                     setPotentialLoss(Number(e.currentTarget.value))
                   }

@@ -2,6 +2,7 @@ import * as constants from "../constants";
 import type {
   EditAbilityTestArgs,
   EditAttackArgs,
+  EditPillarLossArgs,
   RequestHealingArgs,
   SystemSocketAction,
 } from "../types";
@@ -203,6 +204,11 @@ export function requestEditAttack(args: EditAttackArgs) {
  */
 export function requestEditAbilityTest(args: EditAbilityTestArgs) {
   broadcastSystemSocketAction({ type: "editAbilityTest", ...args });
+}
+
+/** request the GM's client to settle a card about losing Pillars of Sanity */
+export function requestEditPillarLoss(args: EditPillarLossArgs) {
+  broadcastSystemSocketAction({ type: "editPillarLoss", ...args });
 }
 
 /**

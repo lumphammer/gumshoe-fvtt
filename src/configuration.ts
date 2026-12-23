@@ -14,6 +14,7 @@ import { InvestigatorActor } from "./module/actors/InvestigatorActor";
 import { AttackMessageModel } from "./module/attacks/AttackMessageModel";
 import { AbilityTestMessageModel } from "./module/abilityTests/AbilityTestMessageModel";
 import { HealingMessageModel } from "./module/healing/HealingMessageModel";
+import { PillarLossMessageModel } from "./module/pillars/PillarLossMessageModel";
 import { RefreshMessageModel } from "./module/refreshes/RefreshMessageModel";
 import { NPCModel } from "./module/actors/npc";
 import { NPCSheetClass } from "./module/actors/NPCSheetClass";
@@ -35,6 +36,8 @@ import { InvestigatorToken } from "./module/InvestigatorToken";
 import { InvestigatorTokenDocument } from "./module/InvestigatorTokenDocument";
 import { BondModel } from "./module/items/bond";
 import { NetworkContactModel } from "./module/items/networkContact";
+import { PillarOfSanityModel } from "./module/items/pillarOfSanity";
+import { SourceOfStabilityModel } from "./module/items/sourceOfStability";
 import { CardModel } from "./module/items/card";
 import { EquipmentModel } from "./module/items/equipment";
 import { GeneralAbilityModel } from "./module/items/generalAbility";
@@ -47,6 +50,7 @@ import { WeaponModel } from "./module/items/weapon";
 import { JournalEntryHTMLEditorSheetClass } from "./module/JournalEditorSheetClass";
 import type {
   EditAbilityTestArgs,
+  EditPillarLossArgs,
   RequestHealingArgs,
   EditAttackArgs,
   RequestTurnPassArgs,
@@ -101,6 +105,10 @@ declare module "fvtt-types/configuration" {
         args: RequestHealingArgs,
         requestingUserId: string,
       ) => void;
+      [constants.editPillarLoss]: (
+        args: EditPillarLossArgs,
+        requestingUserId: string,
+      ) => void;
 
       // third-party hooks
       devModeReady: () => void;
@@ -131,12 +139,15 @@ declare module "fvtt-types/configuration" {
       card: typeof CardModel;
       bond: typeof BondModel;
       networkContact: typeof NetworkContactModel;
+      pillarOfSanity: typeof PillarOfSanityModel;
+      sourceOfStability: typeof SourceOfStabilityModel;
     };
     ChatMessage: {
       attack: typeof AttackMessageModel;
       abilityTest: typeof AbilityTestMessageModel;
       healing: typeof HealingMessageModel;
       refresh: typeof RefreshMessageModel;
+      pillarLoss: typeof PillarLossMessageModel;
     };
     Combat: {
       classic: typeof ClassicCombatModel;
@@ -237,11 +248,14 @@ Hooks.once("init", function () {
   CONFIG.Item.dataModels.card = CardModel;
   CONFIG.Item.dataModels.bond = BondModel;
   CONFIG.Item.dataModels.networkContact = NetworkContactModel;
+  CONFIG.Item.dataModels.pillarOfSanity = PillarOfSanityModel;
+  CONFIG.Item.dataModels.sourceOfStability = SourceOfStabilityModel;
 
   CONFIG.ChatMessage.dataModels.attack = AttackMessageModel;
   CONFIG.ChatMessage.dataModels.abilityTest = AbilityTestMessageModel;
   CONFIG.ChatMessage.dataModels.healing = HealingMessageModel;
   CONFIG.ChatMessage.dataModels.refresh = RefreshMessageModel;
+  CONFIG.ChatMessage.dataModels.pillarLoss = PillarLossMessageModel;
 
   CONFIG.Combat.dataModels.classic = ClassicCombatModel;
   CONFIG.Combat.dataModels.turnPassing = TurnPassingCombatModel;
@@ -280,6 +294,8 @@ Hooks.once("init", function () {
       constants.card,
       constants.bond,
       constants.networkContact,
+      constants.pillarOfSanity,
+      constants.sourceOfStability,
     ],
   });
 

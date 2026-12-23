@@ -18,9 +18,9 @@ import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { InputGrid } from "../inputs/InputGrid";
 import { RichTextEditor } from "../inputs/RichTextEditor";
 import { Toggle } from "../inputs/Toggle";
+import { LinkedActor } from "../LinkedActor";
 import { Translate } from "../Translate";
 import { BondBadges } from "./BondBadges";
-import { BondActor } from "./BondActor";
 import { BurnBondButton } from "./BurnBondButton";
 import { rebuild } from "./directions";
 import { css } from "../../styled-system/css";
@@ -87,7 +87,7 @@ export const BondMain = ({ item, system, owner }: BondMainProps) => {
         />
       </GridField>
       <GridField label="Actor">
-        <BondActor bond={item} actorUuid={system.actorUuid ?? null} />
+        <LinkedActor item={item} actorUuid={system.actorUuid ?? null} />
       </GridField>
       {/* on its own row, so the points above don't read as "how many to burn" */}
       {canHaveBurn && (

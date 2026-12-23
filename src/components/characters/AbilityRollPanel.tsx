@@ -16,6 +16,10 @@ interface AbilityRollPanelProps {
   ability: AbilityItem;
   /** Close the popover it's in */
   onClose: () => void;
+  /** Once a Stability test against trauma has been made */
+  onTraumaTest?: () => void;
+  /** A Stability test against trauma to start with, at this potential loss */
+  initialPotentialLoss?: number;
 }
 
 /**
@@ -26,6 +30,8 @@ interface AbilityRollPanelProps {
 export const AbilityRollPanel = memo(function AbilityRollPanel({
   ability: item,
   onClose,
+  onTraumaTest,
+  initialPotentialLoss,
 }: AbilityRollPanelProps) {
   const ability = useItemSnapshot(item);
   const { name, system } = ability;
@@ -90,7 +96,13 @@ export const AbilityRollPanel = memo(function AbilityRollPanel({
         ability={item}
         className={css({ justifyContent: "start", marginBottom: "0.5em" })}
       />
-      <AbilityRollControls item={item} ability={ability} onDone={onClose} />
+      <AbilityRollControls
+        item={item}
+        ability={ability}
+        initialPotentialLoss={initialPotentialLoss}
+        onTraumaTest={onTraumaTest}
+        onDone={onClose}
+      />
     </div>
   );
 });

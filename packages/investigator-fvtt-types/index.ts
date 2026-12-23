@@ -756,7 +756,7 @@ export interface PresetV1 {
   stabilityStates?: StabilityStatesSettings;
   /**
    * Should PCs have Bonds (Fall of DELTA GREEN)? If so, they appear (and
-   * they can spend on Stability), on their own tab.
+   * they can spend on Stability), on the Psyche tab.
    */
   useBonds?: boolean;
   /**
@@ -764,6 +764,26 @@ export interface PresetV1 {
    * rebuilding a Bond between operations. Defaults to Interpersonal.
    */
   bondRebuildSpendCategory?: string;
+  /**
+   * Should PCs have Pillars of Sanity (Trail of Cthulhu)? If so, they're on
+   * the Psyche tab, and one is lost each time the Sanity ability's rating
+   * drops below a multiple of 3. Needs `useSanityRules`.
+   */
+  usePillarsOfSanity?: boolean;
+  /**
+   * The id of a PC stat (see `pcStats`) which goes up by 1 for each Pillar
+   * lost, e.g. Cthulhu Mythos Potential. Empty (the default) for none.
+   */
+  pillarLossStat?: string;
+  /**
+   * Should PCs have Sources of Stability? If so, they're on the Psyche tab.
+   */
+  useSourcesOfStability?: boolean;
+  /**
+   * How many points of the Stability ability's rating it takes to have each
+   * Source. Defaults to 3; 0 means they don't go by the rating.
+   */
+  stabilityPerSource?: number;
   /**
    * Stability tests against trauma.
    */

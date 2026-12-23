@@ -50,11 +50,14 @@ export type TraumaTestChoices = {
  * Make a Stability test against trauma, and apply what it does: the loss,
  * a rating point on becoming Shattered, Sanity for a shock, and progress
  * towards adapting. One chat card shows the lot.
+ *
+ * Resolves to whether it was made: not if the choices no longer stand (the pool spent
+ * elsewhere, say).
  */
 export async function traumaTest(
   actor: PCActor,
   { trauma, potentialLoss, spend, bondSpends }: TraumaTestChoices,
-): Promise<void> {
+): Promise<boolean> {
   const stability = actor.system.getStabilityAbility();
   const bonds = actor.system.getBonds();
   const usedBondSpends = bondSpends.filter((bondSpend) => bondSpend.spend > 0);
@@ -71,7 +74,7 @@ export async function traumaTest(
     )
   ) {
     ui.notifications?.warn(getTranslated("CantMakeTraumaTestLikeThat"));
-    return;
+    return false;
   }
 
   const thresholds = getStabilityThresholds();
@@ -227,4 +230,5 @@ export async function traumaTest(
       [constants.htmlDataStabilityTest]: serializeTraumaTestRecord(record),
     }),
   });
+  return true;
 }

@@ -32,6 +32,14 @@ export function isSanityOn(s: SettingsView = liveSettings): boolean {
   return isStabilityOn(s) && s.useSanityRules;
 }
 
+export function arePillarsOn(s: SettingsView = liveSettings): boolean {
+  return isSanityOn(s) && s.usePillarsOfSanity;
+}
+
+export function areSourcesOn(s: SettingsView = liveSettings): boolean {
+  return isStabilityOn(s) && s.useSourcesOfStability;
+}
+
 /** The highest pool in each state, or null if states are off */
 export function getStabilityThresholds(
   s: SettingsView = liveSettings,
@@ -78,4 +86,14 @@ export function getAdaptableTraumaTypesFrom(
 /** Trauma types which can be adapted to (from the live settings) */
 export function getAdaptableTraumaTypes(): TraumaType[] {
   return getAdaptableTraumaTypesFrom(liveSettings) as TraumaType[];
+}
+
+/** Whether PCs have a Psyche tab: anything on it is in use */
+export function isPsycheTabOn(s: SettingsView = liveSettings): boolean {
+  return (
+    areBondsOn(s) ||
+    getAdaptableTraumaTypesFrom(s).length > 0 ||
+    arePillarsOn(s) ||
+    areSourcesOn(s)
+  );
 }

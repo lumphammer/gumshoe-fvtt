@@ -187,6 +187,10 @@ export const defaultSettings: Required<PresetV1> = {
   },
   useBonds: false,
   bondRebuildSpendCategory: "Interpersonal",
+  usePillarsOfSanity: false,
+  pillarLossStat: "",
+  useSourcesOfStability: false,
+  stabilityPerSource: 3,
   useTrauma: false,
   traumaTypes: [],
   useNetworkContacts: false,
@@ -212,6 +216,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   useSanityRules: true,
   sanityCapAbility: "Cthulhu Mythos",
   sanityCapBase: 10,
+  usePillarsOfSanity: true,
   useStabilityStates: true,
   stabilityStates: {
     shaken: { name: "Shaken", upTo: 0 },
@@ -315,6 +320,9 @@ export const niceBlackAgentsPreset: PresetV1 = {
   useStabilityRules: true,
   useStabilityStates: true,
   stabilityStates: incurablyInsaneStabilityStates,
+  // three, whatever the rating (pp. 35–36)
+  useSourcesOfStability: true,
+  stabilityPerSource: 0,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
   useNetworkContacts: true,
@@ -356,6 +364,8 @@ export const nothingToFearPreset: PresetV1 = {
   useHurtPenalties: true,
   useSurprise: true,
   useStabilityRules: true,
+  // p. 16
+  useSourcesOfStability: true,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
 };
@@ -460,6 +470,10 @@ export const castingTheRunesPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  useStabilityRules: true,
+  // it doesn't say how many
+  useSourcesOfStability: true,
+  stabilityPerSource: 0,
   equipmentCategories: { general: { name: "General", fields: {} } },
 };
 

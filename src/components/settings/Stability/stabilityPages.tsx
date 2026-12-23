@@ -1,6 +1,12 @@
 import { Translate } from "../../Translate";
 import type { SettingsPageDef } from "../SettingsMenu";
-import { bondsSettings, stabilityStates, traumaTypes } from "./directions";
+import {
+  bondsSettings,
+  pillarsSettings,
+  sourcesSettings,
+  stabilityStates,
+  traumaTypes,
+} from "./directions";
 
 const onOff = (on: boolean) => <Translate>{on ? "On" : "Off"}</Translate>;
 
@@ -19,6 +25,19 @@ export const stabilityPages: SettingsPageDef[] = [
     label: "Bonds",
     description: "BondsDescription",
     summary: (s) => onOff(s.useBonds),
+  },
+  {
+    direction: pillarsSettings,
+    label: "Pillars of Sanity",
+    description: "PillarsOfSanityDescription",
+    // they go with Sanity's rating
+    summary: (s) => onOff(s.useSanityRules && s.usePillarsOfSanity),
+  },
+  {
+    direction: sourcesSettings,
+    label: "Sources of Stability",
+    description: "SourcesOfStabilityDescription",
+    summary: (s) => onOff(s.useSourcesOfStability),
   },
   {
     direction: traumaTypes,

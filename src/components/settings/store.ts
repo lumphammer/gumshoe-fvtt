@@ -347,6 +347,9 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
       { which, statId }: { which: PcOrNpc; statId: string },
     ) => {
       delete draft.settings[which][statId];
+      if (which === "pcStats" && draft.settings.pillarLossStat === statId) {
+        draft.settings.pillarLossStat = "";
+      }
     },
     setStatOrder: (
       draft: State,
@@ -368,6 +371,9 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         draft.settings[which],
         "stat ID",
       );
+      if (which === "pcStats" && draft.settings.pillarLossStat === oldStatId) {
+        draft.settings.pillarLossStat = newStatId;
+      }
     },
     throwError: (draft: State, { message }: { message: string }) => {
       throw new Error(message);

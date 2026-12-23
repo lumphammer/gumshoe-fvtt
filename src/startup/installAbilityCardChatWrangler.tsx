@@ -16,6 +16,7 @@ import {
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
+import { PillarLossCard } from "../components/messageCards/PillarLossCard";
 import { RefreshCard } from "../components/messageCards/RefreshCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
@@ -54,6 +55,10 @@ import {
   getRefreshedActor,
   isRefreshMessage,
 } from "../module/refreshes/RefreshMessageModel";
+import {
+  getPillarLossActor,
+  isPillarLossMessage,
+} from "../module/pillars/PillarLossMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -138,6 +143,19 @@ export const installAbilityCardChatWrangler = () => {
               ability={isAbilityItem(ability) ? ability : undefined}
               patient={patient instanceof InvestigatorActor ? patient : null}
               canUndo={game.user.isGM && canUndoHealing(chatMessage)}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
+      if (isPillarLossMessage(chatMessage)) {
+        renderCardNow(
+          el,
+          <StrictMode>
+            <PillarLossCard
+              msg={chatMessage}
+              loss={chatMessage.system}
+              actor={getPillarLossActor(chatMessage)}
             />
           </StrictMode>,
         );

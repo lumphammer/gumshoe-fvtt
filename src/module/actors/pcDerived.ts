@@ -24,6 +24,7 @@ import {
 import { crisisDifficulty } from "../bonds/crisis";
 import { compareBonds, isBondBroken } from "../bonds/rules";
 import { getNetworkRefreshPool } from "../contacts/rules";
+import { compareSupports } from "../pillars/rules";
 import { exhaustedStatusId } from "../exhaustion/rules";
 import { surprisedStatusId } from "../surprise/rules";
 import { isHurtFrom } from "../hurt/rules";
@@ -69,6 +70,8 @@ type RuleSystems = {
   bond: Pick<ItemSystems["bond"], "points" | "isDeltaGreen">;
   personalDetail: Pick<ItemSystems["personalDetail"], "slotIndex">;
   networkContact: Pick<ItemSystems["networkContact"], "pool">;
+  pillarOfSanity: Pick<ItemSystems["pillarOfSanity"], "isLost">;
+  sourceOfStability: Pick<ItemSystems["sourceOfStability"], "isLost">;
 };
 export type ItemView = {
   [K in Item.SubType]: {
@@ -471,6 +474,27 @@ export function getBondsIn<T extends ItemView>(
     compareBonds(
       { name: a.name, isDeltaGreen: isDeltaGreenBond(a) },
       { name: b.name, isDeltaGreen: isDeltaGreenBond(b) },
+    ),
+  );
+}
+
+/**
+ * Pillars of Sanity or Sources of Stability in display order: by name, the
+ * lost ones last
+ */
+export function getSupportsIn<
+  T extends ItemView,
+  K extends typeof c.pillarOfSanity | typeof c.sourceOfStability,
+>(items: readonly T[], type: K): OfType<T, K>[] {
+  const isLost = (item: ItemView) =>
+    item.type === type &&
+    ((item.system as { isLost?: boolean }).isLost ?? false);
+  return (
+    items.filter((item) => item.type === type) as OfType<T, K>[]
+  ).toSorted((a, b) =>
+    compareSupports(
+      { name: a.name, isLost: isLost(a) },
+      { name: b.name, isLost: isLost(b) },
     ),
   );
 }

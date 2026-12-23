@@ -18,6 +18,10 @@ interface AbilityRollControlsProps {
   ability: AbilitySnapshot;
   /** Called once something has been rolled or spent */
   onDone?: () => void;
+  /** A Stability test against trauma to start with, at this potential loss */
+  initialPotentialLoss?: number;
+  /** Called once a Stability test against trauma has been made */
+  onTraumaTest?: () => void;
 }
 
 /**
@@ -30,6 +34,8 @@ export const AbilityRollControls = memo(function AbilityRollControls({
   item,
   ability,
   onDone,
+  initialPotentialLoss,
+  onTraumaTest,
 }: AbilityRollControlsProps) {
   const settings = useSettings((s) => ({
     useMwStyleAbilities: s.useMwStyleAbilities,
@@ -53,6 +59,12 @@ export const AbilityRollControls = memo(function AbilityRollControls({
   ) : isPushOrQuickShock(ability) ? (
     <PushPoolButton item={item} onDone={onDone} />
   ) : (
-    <AbilityTest item={item} ability={ability} onDone={onDone} />
+    <AbilityTest
+      item={item}
+      ability={ability}
+      onDone={onDone}
+      initialPotentialLoss={initialPotentialLoss}
+      onTraumaTest={onTraumaTest}
+    />
   );
 });

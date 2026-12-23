@@ -502,6 +502,26 @@ export const settings = {
     name: "Category spent when rebuilding Bonds",
     default: defaultSettings.bondRebuildSpendCategory,
   }),
+  usePillarsOfSanity: createSettingBoolean({
+    key: "usePillarsOfSanity",
+    name: "Use Pillars of Sanity?",
+    default: defaultSettings.usePillarsOfSanity,
+  }),
+  pillarLossStat: createSettingString({
+    key: "pillarLossStat",
+    name: "Stat raised for each Pillar lost",
+    default: defaultSettings.pillarLossStat,
+  }),
+  useSourcesOfStability: createSettingBoolean({
+    key: "useSourcesOfStability",
+    name: "Use Sources of Stability?",
+    default: defaultSettings.useSourcesOfStability,
+  }),
+  stabilityPerSource: createSetting<number>()(Number, z.number())({
+    key: "stabilityPerSource",
+    name: "Stability rating points for each Source",
+    default: defaultSettings.stabilityPerSource,
+  }),
   useTrauma: createSettingBoolean({
     key: "useTrauma",
     name: "Use trauma?",

@@ -3,7 +3,7 @@ import { useNavigationContext } from "@lumphammer/minirouter";
 import type { PCActor } from "../../module/actors/pc";
 import { TeamCrisisPanel } from "./TeamCrisisPanel";
 
-/** The Team Crisis panel as a nested route on the Bonds tab */
+/** The Team Crisis panel as a nested route on the Psyche tab */
 export const NestedTeamCrisisPanel = ({ actor }: { actor: PCActor }) => {
   const { navigate } = useNavigationContext();
   return (

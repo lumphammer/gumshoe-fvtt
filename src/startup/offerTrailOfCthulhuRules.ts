@@ -19,6 +19,10 @@ const sanityAndStabilityKeys = [
   "stabilityStates",
   "useBonds",
   "bondRebuildSpendCategory",
+  "usePillarsOfSanity",
+  "pillarLossStat",
+  "useSourcesOfStability",
+  "stabilityPerSource",
   "useTrauma",
   "traumaTypes",
 ] as const satisfies readonly (keyof PresetV1)[];

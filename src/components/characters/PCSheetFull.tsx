@@ -5,13 +5,10 @@ import { assertGame } from "../../functions/isGame";
 import { useSettings } from "../../hooks/useSettings";
 import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { assertPCActor } from "../../module/actors/pc";
-import {
-  areBondsOn,
-  getAdaptableTraumaTypesFrom,
-} from "../../module/stability/settings";
+import { isPsycheTabOn } from "../../module/stability/settings";
 import { CardsArea } from "../cards/CardsArea";
 import { CSSReset } from "../CSSReset";
-import { BondsArea } from "../bonds/BondsArea";
+import { PsycheArea } from "../psyche/PsycheArea";
 import { NetworkContactsArea } from "../contacts/NetworkContactsArea";
 import { TabContainer } from "../TabContainer";
 import { AbilitiesAreaEdit } from "./AbilitiesAreaEdit";
@@ -43,6 +40,9 @@ export const PCSheetFull = memo(function PCSheetFull() {
   const { actor } = useActorSheetContext();
   // kept here, not in the tab, so it lasts while you look at other tabs
   const [editMode, setEditMode] = useState(false);
+  const [usedReplacedNotes, setUsedReplacedNotes] = useState<readonly number[]>(
+    [],
+  );
   const [showHaven, setShowHaven] = useState(false);
   const [selectedTab, setSelectedTab] = useState("abilities");
   useSettingsTabButton(selectedTab, setSelectedTab, "settings");
@@ -54,8 +54,7 @@ export const PCSheetFull = memo(function PCSheetFull() {
   const s = useSettings((s) => ({
     useMwStyleAbilities: s.useMwStyleAbilities,
     mwUseAlternativeItemTypes: s.mwUseAlternativeItemTypes,
-    bondsOn: areBondsOn(s),
-    hasAdaptableTraumaTypes: getAdaptableTraumaTypesFrom(s).length > 0,
+    usePsyche: isPsycheTabOn(s),
     useNetworkContacts: s.useNetworkContacts,
     useCards: s.useCards,
     hasHavens: s.havenRefreshCount > 0,
@@ -151,11 +150,10 @@ export const PCSheetFull = memo(function PCSheetFull() {
                 </div>
               ),
             },
-            (s.bondsOn || s.hasAdaptableTraumaTypes) && {
-              id: "bonds",
-              // adaptations without Bonds
-              label: s.bondsOn ? "Bonds" : "Adapted to",
-              content: <BondsArea />,
+            s.usePsyche && {
+              id: "psyche",
+              label: "Psyche",
+              content: <PsycheArea />,
             },
             s.useNetworkContacts && {
               id: "contacts",
@@ -181,7 +179,12 @@ export const PCSheetFull = memo(function PCSheetFull() {
             {
               id: "notes",
               label: "Notes",
-              content: <NotesArea />,
+              content: (
+                <NotesArea
+                  usedReplacedNotes={usedReplacedNotes}
+                  setUsedReplacedNotes={setUsedReplacedNotes}
+                />
+              ),
             },
             {
               id: "settings",

@@ -62,7 +62,7 @@ type TeamCrisisPanelProps = {
 /**
  * The Stability test after a team crisis (Fall of DELTA GREEN, p. 046): pick
  * the teammates who were there, choose in advance which Bonds pay the cost
- * of a failure, then make the test. A nested panel on the Bonds tab, or a
+ * of a failure, then make the test. A nested panel on the Psyche tab, or a
  * window opened from a GM's call in chat.
  */
 export const TeamCrisisPanel = ({
@@ -71,7 +71,7 @@ export const TeamCrisisPanel = ({
   onDone,
   showActorName = false,
 }: TeamCrisisPanelProps) => {
-  // the actor's own data: the Bonds tab above is memoised, so this reads
+  // the actor's own data: the Psyche tab above is memoised, so this reads
   // what it shows itself
   const view = useActorAndSettings(actor, (pc, settings) => ({
     name: pc.name,
@@ -181,7 +181,7 @@ export const TeamCrisisPanel = ({
       }),
       losses: currentLosses,
     });
-    // the result is in chat, and on the Bonds tab
+    // the result is in chat, and on the Psyche tab
     onDone();
   };
 
