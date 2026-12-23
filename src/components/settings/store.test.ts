@@ -318,6 +318,25 @@ describe("reducer", () => {
     );
   });
 
+  it("keeps the Pillar loss stat with the stat it's about", () => {
+    const state = structuredClone(initialState);
+    state.settings.pillarLossStat = "pcStat0";
+    const renamed = slice.reducer(
+      state,
+      slice.creators.setStatId({
+        which: "pcStats",
+        oldStatId: "pcStat0",
+        newStatId: "foo",
+      }),
+    );
+    expect(renamed.settings.pillarLossStat).toBe("foo");
+    const deleted = slice.reducer(
+      renamed,
+      slice.creators.deleteStat({ which: "pcStats", statId: "foo" }),
+    );
+    expect(deleted.settings.pillarLossStat).toBe("");
+  });
+
   it("rejects a card category id which is already used", () => {
     const state = structuredClone(initialState);
     state.settings.cardCategories = [

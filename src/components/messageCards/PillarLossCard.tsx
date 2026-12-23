@@ -2,9 +2,12 @@ import { useState } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
-import { useActorSnapshot } from "../../hooks/useActorSnapshot";
+import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
-import { isPCActor } from "../../module/actors/pc";
+import { useSnapshot } from "../../hooks/useSnapshot";
+import { liveItem } from "../../functions/liveItems";
+import { isGeneralAbilityItem } from "../../module/items/generalAbility";
+import { getHasActiveGMStore } from "../../module/snapshots/gameStores";
 import type { PillarLossMessage } from "../../module/pillars/PillarLossMessageModel";
 import {
   canActOnPillarLoss,
@@ -13,7 +16,10 @@ import {
   editPillarLoss,
   smashedTestLoss,
 } from "../../module/pillars/pillarLoss";
-import { getSupportsIn } from "../../module/actors/pcDerived";
+import {
+  getStabilityViewIn,
+  getSupportsIn,
+} from "../../module/actors/pcDerived";
 import * as constants from "../../constants";
 import { getTraumaTypesFrom } from "../../module/stability/settings";
 import { css } from "../../styled-system/css";
@@ -32,23 +38,29 @@ type PillarLossCardProps = {
 
 /**
  * Sanity's rating has dropped below a multiple of 3, so a Pillar of Sanity has
- * to go: which crumbles, or is smashed (Trail of Cthulhu 2e, PG pp. 110–111). See `module/pillars`.
+ * to go: which crumbles, or is smashed (Trail of Cthulhu 2e, PG pp. 110–111).
+ * See `module/pillars`.
  */
 export const PillarLossCard = ({ msg, loss, actor }: PillarLossCardProps) => {
-  const { standing, canAct } = useActorSnapshot(actor, (snapshot) => ({
-    // the live ones, which may have changed since the card was posted
-    standing: getSupportsIn(snapshot?.items ?? [], constants.pillarOfSanity)
-      .filter(({ system }) => !system.isLost)
-      .map(({ _id, name }) => ({ id: _id ?? "", name })),
-    // (who owns them can change, so it's worked out here)
-    canAct: snapshot !== null && canActOnPillarLoss(msg),
-  }));
+  // without one, only whoever can update the card can settle it
+  const hasActiveGM = useSnapshot(getHasActiveGMStore());
+  const { standing, canAct, stabilityId } = useActorAndSettings(
+    actor,
+    (snapshot, settings) => ({
+      // the live ones, which may have changed since the card was posted
+      standing: getSupportsIn(snapshot?.items ?? [], constants.pillarOfSanity)
+        .filter(({ system }) => !system.isLost)
+        .map(({ _id, name }) => ({ id: _id ?? "", name })),
+      // (who owns them can change, so it's worked out here)
+      canAct: snapshot !== null && canActOnPillarLoss(msg, hasActiveGM),
+      stabilityId:
+        getStabilityViewIn(snapshot?.items ?? [], settings)?.id ?? "",
+    }),
+  );
   const [busy, setBusy] = useState(false);
   const remaining = getRemainingLosses(msg);
   const testsOwed = getTestsOwed(msg);
-  const stability = isPCActor(actor)
-    ? actor.system.getStabilityAbility()
-    : undefined;
+  const stability = liveItem(actor, stabilityId, isGeneralAbilityItem);
 
   const onLose = (pillarId: string, smashed: boolean) => {
     setBusy(true);
@@ -60,8 +72,10 @@ export const PillarLossCard = ({ msg, loss, actor }: PillarLossCardProps) => {
       .finally(() => setBusy(false));
   };
 
-  // the test's against trauma: without any, it's made by hand
-  const canTestTrauma = useSettings((s) => getTraumaTypesFrom(s).length > 0);
+  // the test's against trauma: without any, or a Stability ability, it's made
+  // by hand
+  const hasTraumaTypes = useSettings((s) => getTraumaTypesFrom(s).length > 0);
+  const canTest = hasTraumaTypes && stability !== undefined;
   const recordTest = () => {
     editPillarLoss(msg, { kind: "testMade" }).catch((error: unknown) => {
       systemLogger.error("Failed to record a test", error);
@@ -138,7 +152,7 @@ export const PillarLossCard = ({ msg, loss, actor }: PillarLossCardProps) => {
             </span>
           </div>
         ))}
-      {testsOwed > 0 && canAct && stability !== undefined && canTestTrauma && (
+      {testsOwed > 0 && canAct && canTest && (
         <div className={css({ marginTop: "0.3em" })}>
           <RollPopover
             trigger={testLabel}
@@ -158,7 +172,7 @@ export const PillarLossCard = ({ msg, loss, actor }: PillarLossCardProps) => {
           </RollPopover>
         </div>
       )}
-      {testsOwed > 0 && canAct && !canTestTrauma && (
+      {testsOwed > 0 && canAct && !canTest && (
         <div
           data-testid="pillar-loss-test-by-hand"
           className={css({ marginTop: "0.3em" })}

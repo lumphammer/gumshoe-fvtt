@@ -114,11 +114,14 @@ export function canUserEditPillarLoss(
  * Whether this user can settle the card now: the active GM makes the change
  * for them, or with no GM about, they make it themselves if they can
  */
-export function canActOnPillarLoss(message: PillarLossMessage): boolean {
+export function canActOnPillarLoss(
+  message: PillarLossMessage,
+  hasActiveGM: boolean,
+): boolean {
   assertGame(game);
   return (
     canUserEditPillarLoss(game.user, message) &&
-    (game.users.activeGM !== null || message.canUserModify(game.user, "update"))
+    (hasActiveGM || message.canUserModify(game.user, "update"))
   );
 }
 
@@ -166,11 +169,12 @@ async function losePillar(
       ],
     },
   ];
-  if (lossStat === "" || stats === undefined) {
+  // (the stat may have been deleted since)
+  if (stat === undefined || stats === undefined) {
     await changeTogether(operations);
     return;
   }
-  const value = Number(stats[lossStat] ?? stat?.default ?? 0);
+  const value = Number(stats[lossStat] ?? stat.default ?? 0);
   const statUpdate = { system: { stats: { ...stats, [lossStat]: value + 1 } } };
   if (!actor.isToken) {
     operations.push({
@@ -184,14 +188,15 @@ async function losePillar(
   // an unlinked token's actor can't go in a batch: if its stat can't be
   // changed, someone has to do it by hand
   await changeTogether(operations);
-  try {
-    await actor.update(statUpdate);
-  } catch (error: unknown) {
+  const updated = await actor.update(statUpdate).catch((error: unknown) => {
     systemLogger.error("Failed to raise a stat", error);
+  });
+  // (nothing comes back if a hook cancelled it)
+  if (!updated) {
     ui.notifications?.error(
       getTranslated("RaiseStatByHand", {
         ActorName: actor.name ?? "",
-        StatName: stat?.name ?? lossStat,
+        StatName: stat.name,
       }),
     );
   }
@@ -208,16 +213,26 @@ async function recordSmashedTest(message: PillarLossMessage): Promise<void> {
 // one at a time for each character: two cards can both raise the stat
 const runExclusive = createKeyedQueue();
 
-/** Make the change, checking it against the card as it is by then */
+/**
+ * Make the change this user asked for, checking it, and them, against the
+ * card as it is by then
+ */
 export function performPillarLossEdit(
   message: PillarLossMessage,
   edit: PillarLossEdit,
+  user: User,
 ): Promise<void> {
   const id = message.id ?? "";
   return runExclusive(message.system.actorUuid, async () => {
     assertGame(game);
     const live = game.messages.get(id);
-    if (live === undefined || !isPillarLossMessage(live)) return;
+    if (
+      live === undefined ||
+      !isPillarLossMessage(live) ||
+      !canUserEditPillarLoss(user, live)
+    ) {
+      return;
+    }
     if (edit.kind === "lose") {
       await losePillar(live, edit.pillarId, edit.smashed);
     } else {
@@ -241,5 +256,5 @@ export async function editPillarLoss(
     requestEditPillarLoss({ messageId: message.id ?? "", edit });
     return;
   }
-  await performPillarLossEdit(message, edit);
+  await performPillarLossEdit(message, edit, game.user);
 }

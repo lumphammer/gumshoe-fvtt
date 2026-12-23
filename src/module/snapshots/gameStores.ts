@@ -37,6 +37,14 @@ export const getItemPacksStore = once(() =>
   ),
 );
 
+/** Whether there's an active GM, to make changes for players */
+export const getHasActiveGMStore = once(() =>
+  createHookStore(
+    (): boolean => (game as foundry.Game).users?.activeGM != null,
+    [onHook("userConnected"), onHook("updateUser")],
+  ),
+);
+
 /**
  * The installed presets and themes. The registries keep their identity as
  * they're added to, so this copies them (their entries keep theirs).

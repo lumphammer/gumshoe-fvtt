@@ -81,7 +81,7 @@ export function installPillarLossHandler(): void {
         ) {
           return;
         }
-        performPillarLossEdit(message, edit).catch((error: unknown) => {
+        performPillarLossEdit(message, edit, user).catch((error: unknown) => {
           systemLogger.error("Failed to settle a loss card", error);
           ui.notifications?.error(getTranslated("PillarLossFailed"));
         });

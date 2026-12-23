@@ -72,7 +72,7 @@ interface AbilityTestProps {
   /** Called once a test or spend has been made (not if it was cancelled) */
   onDone?: () => void;
   /**
-   * A Stability test against trauma to start with, at this potential loss
+   * A Stability test against trauma to start with, fixed at this potential loss
    * (e.g. for a smashed Pillar of Sanity), against the first trauma type
    */
   initialPotentialLoss?: number;
@@ -348,6 +348,8 @@ export const AbilityTest = memo(function AbilityTest({
               >
                 <Select
                   value={potentialLoss}
+                  // whatever asked for the test says what's at stake
+                  disabled={initialPotentialLoss !== undefined}
                   onChange={(e) =>
                     setPotentialLoss(Number(e.currentTarget.value))
                   }

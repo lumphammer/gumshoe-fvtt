@@ -803,7 +803,7 @@
   "investigator.WasSmashed": "smashed",
   "investigator.SmashedHint": "What cost the rating was bound up with it: a 6-point Stability test (PG p. 111)",
   "investigator.StabilityTestN": "{Loss}-point Stability test",
-  "investigator.MakeStabilityTestByHand": "Make the {Loss}-point Stability test by hand: there are no trauma types set up.",
+  "investigator.MakeStabilityTestByHand": "Make the {Loss}-point Stability test by hand.",
   "investigator.ItsMade": "It's made",
   "investigator.NameLost": "{Name} (lost)",
   "investigator.PillarLossFailed": "Couldn't record what was lost",
