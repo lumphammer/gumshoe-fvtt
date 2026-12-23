@@ -316,7 +316,9 @@
       "personalDetail": {},
       "card": {},
       "bond": {},
-      "networkContact": {}
+      "networkContact": {},
+      "pillarOfSanity": {},
+      "sourceOfStability": {}
     },
     "Combat": {
       "turnPassing": {},
@@ -331,7 +333,7 @@
       "abilityTest": {},
       "healing": {},
       "refresh": {},
-      "detailLoss": {}
+      "pillarLoss": {}
     }
   }
 }

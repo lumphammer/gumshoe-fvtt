@@ -57,10 +57,6 @@ export const AbilityConfig = memo(function AbilityConfig({
     useNpcCombatBonuses: s.useNpcCombatBonuses,
     useMwStyleAbilities: s.useMwStyleAbilities,
     useExhaustion: s.useExhaustion,
-    pcStats: Object.entries(s.pcStats).map(([id, stat]) => ({
-      id,
-      name: stat.name,
-    })),
     categories: (isGeneral
       ? s.generalAbilityCategories
       : s.investigativeAbilityCategories
@@ -304,55 +300,6 @@ export const AbilityConfig = memo(function AbilityConfig({
           />
         </GridField>
       )}
-      {/* e.g. Pillars of Sanity: one for each 3 points of its rating */}
-      {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
-        <GridField
-          label="What its rating supports"
-          labelTitle={getTranslated("WhatItsRatingSupportsHint")}
-        >
-          <AsyncTextInput
-            value={ability.system.supports.label}
-            placeholder={getTranslated("SupportsPlaceholder")}
-            onChange={(label) => generalMethods.setSupports({ label })}
-          />
-        </GridField>
-      )}
-      {!settings.useMwStyleAbilities &&
-        isGeneralAbilitySnapshot(ability) &&
-        ability.system.supports.label !== "" && (
-          <>
-            <GridField
-              label="Lost when the rating drops?"
-              labelTitle={getTranslated("LostWhenTheRatingDropsHint")}
-            >
-              <Toggle
-                checked={ability.system.supports.loseOnRatingDrop}
-                onChange={(loseOnRatingDrop) => {
-                  void generalMethods.setSupports({ loseOnRatingDrop });
-                }}
-              />
-            </GridField>
-            {ability.system.supports.loseOnRatingDrop && (
-              <GridField label="Stat raised for each one lost">
-                <Select
-                  value={ability.system.supports.lossStat}
-                  onChange={(e) => {
-                    void generalMethods.setSupports({
-                      lossStat: e.currentTarget.value,
-                    });
-                  }}
-                >
-                  <option value="">{getTranslated("None")}</option>
-                  {settings.pcStats.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
-              </GridField>
-            )}
-          </>
-        )}
       {/* Moribund World's tests don't spend points on the roll */}
       {!settings.useMwStyleAbilities && isGeneralAbilitySnapshot(ability) && (
         <GridField label="Each point spent adds">

@@ -187,6 +187,10 @@ export const defaultSettings: Required<PresetV1> = {
   },
   useBonds: false,
   bondRebuildSpendCategory: "Interpersonal",
+  usePillarsOfSanity: false,
+  pillarLossStat: "",
+  useSourcesOfStability: false,
+  stabilityPerSource: 3,
   useTrauma: false,
   traumaTypes: [],
   useNetworkContacts: false,
@@ -200,6 +204,12 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   displayName: "Trail of Cthulhu (built-in)",
   // resisting one costs Stability, obeying gives some back
   personalDetails: [{ name: "Drive", type: "item", drive: true }],
+  // Pillars of Sanity are on the Psyche tab
+  longNotes: [
+    "Notes, Contacts etc.",
+    "Occupational Benefits",
+    "Sources of Stability",
+  ],
   hideTestDifficulty: true,
   // Player's Guide p. 86, and "Fighting Without Abilities" (p. 100)
   zeroRatedTests: unforgivingZeroRated,
@@ -212,6 +222,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   useSanityRules: true,
   sanityCapAbility: "Cthulhu Mythos",
   sanityCapBase: 10,
+  usePillarsOfSanity: true,
   useStabilityStates: true,
   stabilityStates: {
     shaken: { name: "Shaken", upTo: 0 },
@@ -315,6 +326,9 @@ export const niceBlackAgentsPreset: PresetV1 = {
   useStabilityRules: true,
   useStabilityStates: true,
   stabilityStates: incurablyInsaneStabilityStates,
+  // three, whatever the rating (pp. 35–36)
+  useSourcesOfStability: true,
+  stabilityPerSource: 0,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
   useNetworkContacts: true,
@@ -334,7 +348,7 @@ export const nothingToFearPreset: PresetV1 = {
   combatAbilities: ["Scuffling", "Shooting", "Athletics"],
   occupationLabel: "Concept",
   personalDetails: [],
-  longNotes: ["Risk Factors", "Sources of Stability", "Notes"],
+  longNotes: ["Risk Factors", "Notes"],
   newPCPacks: [`${systemId}.${packNames.nothingToFearAbilities}`],
   newNPCPacks: [`${systemId}.${packNames.nothingToFearNPCAbilities}`],
   useBoost: false,
@@ -356,6 +370,8 @@ export const nothingToFearPreset: PresetV1 = {
   useHurtPenalties: true,
   useSurprise: true,
   useStabilityRules: true,
+  // p. 16
+  useSourcesOfStability: true,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
 };
@@ -444,13 +460,7 @@ export const castingTheRunesPreset: PresetV1 = {
   combatAbilities: ["Scuffling", "Weapons"],
   occupationLabel: "Occupation",
   personalDetails: [{ name: "Drive", type: "item" }],
-  longNotes: [
-    "Income",
-    "Contacts",
-    "Magic",
-    "Sources of Stability",
-    "Things Encountered",
-  ],
+  longNotes: ["Income", "Contacts", "Magic", "Things Encountered"],
   newPCPacks: [`${systemId}.${packNames.castingTheRunesAbilities}`],
   newNPCPacks: [`${systemId}.${npcPackName}`],
   useBoost: false,
@@ -460,6 +470,10 @@ export const castingTheRunesPreset: PresetV1 = {
   genericOccupation: "Investigator",
   pcStats: pathOfCthulhuPreset.pcStats,
   npcStats: pathOfCthulhuPreset.npcStats,
+  useStabilityRules: true,
+  // it doesn't say how many
+  useSourcesOfStability: true,
+  stabilityPerSource: 0,
   equipmentCategories: { general: { name: "General", fields: {} } },
 };
 

@@ -26,6 +26,7 @@ import {
   getRatingCapIn,
   getRatingCapsIn,
   getStabilityStateIn,
+  getSupportsIn,
   getTeamCrisisDifficultyIn,
   getTeamCrisisDifficultyModifiersIn,
   getTraumaTestDifficultyIn,
@@ -128,6 +129,25 @@ describe("rating caps", () => {
     expect(
       getRatingCapIn(mythos, "Sanity", { ...settings, useSanityRules: false }),
     ).toBeNull();
+  });
+});
+
+describe("Pillars of Sanity and Sources of Stability", () => {
+  it("are apart, by name, with the lost ones last", () => {
+    const items = [
+      item("pillarOfSanity", "Human dignity", { isLost: true }),
+      item("sourceOfStability", "Alice", { isLost: false }),
+      item("pillarOfSanity", "Scientific progress", { isLost: false }),
+      item("pillarOfSanity", "Boston University", { isLost: false }),
+    ];
+    const names = (type: "pillarOfSanity" | "sourceOfStability") =>
+      getSupportsIn(items, type).map(({ name }) => name);
+    expect(names("pillarOfSanity")).toEqual([
+      "Boston University",
+      "Scientific progress",
+      "Human dignity",
+    ]);
+    expect(names("sourceOfStability")).toEqual(["Alice"]);
   });
 });
 

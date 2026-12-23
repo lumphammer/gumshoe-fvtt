@@ -13,7 +13,7 @@ import { css, cx } from "../../styled-system/css";
 import { clickable } from "../clickable";
 
 /**
- * One Bond on the Bonds tab: name, badges and rating, and a delete button.
+ * One Bond on the Psyche tab: name, badges and rating, and a delete button.
  * The rest of the row opens the Bond's sheet (where it can be edited and
  * burned), and drags the Bond.
  */

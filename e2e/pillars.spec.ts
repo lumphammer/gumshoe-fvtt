@@ -1,7 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import {
   createActor,
+  createOwnedItem,
   createPlayer,
   giveOwnership,
   expect,
@@ -17,13 +18,6 @@ import { fodgTraumaTypes, stabilityRulesOn } from "./stabilitySettings.ts";
 // Pillars of Sanity: one for each 3 full points of Sanity's rating, and one
 // goes each time it drops below a multiple of 3 (Trail of Cthulhu 2e, PG pp.
 // 69, 110–111)
-
-/** Sanity's, as Trail of Cthulhu 2e has them */
-const pillars = {
-  label: "Pillars of Sanity",
-  loseOnRatingDrop: true,
-  lossStat: "potential",
-};
 
 const professorsPillars = [
   "Scientific progress",
@@ -43,30 +37,36 @@ async function getPotential(page: Page, actorId: string) {
   );
 }
 
-type Entry = {
-  id: string;
+type Kind = "pillarOfSanity" | "sourceOfStability";
+
+type Support = {
   name: string;
-  lost: boolean;
+  isLost: boolean;
   notes: string;
-  actorUuid: string;
+  actorUuid?: string | null;
 };
 
-async function getEntries(page: Page, actorId: string): Promise<Entry[]> {
+async function getSupports(
+  page: Page,
+  actorId: string,
+  type: Kind,
+): Promise<Support[]> {
   return page.evaluate(
-    (actorId) =>
-      (
-        game.actors.get(actorId)!.items.getName("Sanity")!
-          .system as unknown as {
-          supports: { entries: Entry[] };
-        }
-      ).supports.entries,
-    actorId,
+    ({ actorId, type }) =>
+      game.actors
+        .get(actorId)!
+        .items.filter((item) => item.type === type)
+        .map((item) => ({
+          name: item.name,
+          ...(item.system.toObject() as unknown as Omit<Support, "name">),
+        })),
+    { actorId, type },
   );
 }
 
 async function getLost(page: Page, actorId: string) {
-  return (await getEntries(page, actorId))
-    .filter(({ lost }) => lost)
+  return (await getSupports(page, actorId, "pillarOfSanity"))
+    .filter(({ isLost }) => isLost)
     .map(({ name }) => name)
     .sort();
 }
@@ -74,39 +74,30 @@ async function getLost(page: Page, actorId: string) {
 /** Professor Nicholls, with his three Pillars (PG p. 110) */
 async function setUpProfessor(page: Page, sanity = 10) {
   const actorId = await createActor(page, { name: "Nicholls", type: "pc" });
-  // in the header, unless a test puts it on the tracker
   await updateAbility(page, actorId, "Sanity", {
     rating: sanity,
     pool: sanity,
-    showTracker: false,
-    supports: {
-      ...pillars,
-      entries: professorsPillars.map((name, i) => ({
-        id: `pillar${i}`,
-        name,
-        lost: false,
-        notes: "",
-        actorUuid: "",
-      })),
-    },
   });
+  for (const name of professorsPillars) {
+    await createOwnedItem(page, actorId, { name, type: "pillarOfSanity" });
+  }
   await updateAbility(page, actorId, "Stability", { rating: 10, pool: 10 });
   const sheet = await openSheet(page, `Actor.${actorId}`);
   return { actorId, sheet };
 }
 
-async function openAbility(page: Page, actorId: string, name: string) {
-  const id = await page.evaluate(
-    ({ actorId, name }) => game.actors.get(actorId)!.items.getName(name)!.id,
-    { actorId, name },
-  );
-  return openSheet(page, `Actor.${actorId}.Item.${id}`);
+async function openPsyche(sheet: Locator) {
+  await sheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
 }
 
 test.beforeEach(async ({ page }) => {
   await setSettings(page, {
     ...stabilityRulesOn,
     traumaTypes: fodgTraumaTypes(),
+    useSanityRules: true,
+    sanityAbility: "Sanity",
+    usePillarsOfSanity: true,
+    pillarLossStat: "potential",
     pcStats: {
       potential: { name: "Cthulhu Mythos Potential", default: 0 },
     },
@@ -120,19 +111,19 @@ test("dropping below a multiple of 3 asks which Pillar crumbles", async ({
 
   // 10 → 9 is still three
   await updateAbility(page, actorId, "Sanity", { rating: 9 });
-  await expect(page.getByTestId("detail-loss-card")).toHaveCount(0);
+  await expect(page.getByTestId("pillar-loss-card")).toHaveCount(0);
 
   await updateAbility(page, actorId, "Sanity", { rating: 8 });
-  const card = lastChatMessage(page).getByTestId("detail-loss-card");
+  const card = lastChatMessage(page).getByTestId("pillar-loss-card");
   await expect(card).toContainText("Sanity 9 → 8");
-  await expect(card.getByTestId("detail-loss-remaining")).toHaveText(
+  await expect(card.getByTestId("pillar-loss-remaining")).toHaveText(
     "Pillars of Sanity to lose: 1",
   );
   await card.getByRole("button", { name: "Human dignity: Crumbles" }).click();
-  await expect(card.getByTestId("detail-lost")).toHaveText(
+  await expect(card.getByTestId("pillar-lost")).toHaveText(
     "Human dignity: crumbled",
   );
-  await expect(card.getByTestId("detail-loss-remaining")).toHaveText(
+  await expect(card.getByTestId("pillar-loss-remaining")).toHaveText(
     "Pillars of Sanity to lose: 0",
   );
   await expect(card.getByRole("button", { name: /Crumbles/ })).toHaveCount(0);
@@ -142,8 +133,8 @@ test("dropping below a multiple of 3 asks which Pillar crumbles", async ({
 
   // two at once, and only the standing ones are offered
   await updateAbility(page, actorId, "Sanity", { rating: 2 });
-  const second = lastChatMessage(page).getByTestId("detail-loss-card");
-  await expect(second.getByTestId("detail-loss-remaining")).toHaveText(
+  const second = lastChatMessage(page).getByTestId("pillar-loss-card");
+  await expect(second.getByTestId("pillar-loss-remaining")).toHaveText(
     "Pillars of Sanity to lose: 2",
   );
   await expect(second.getByRole("button", { name: /Crumbles/ })).toHaveCount(2);
@@ -157,17 +148,17 @@ test("dropping below a multiple of 3 asks which Pillar crumbles", async ({
 
   // with none left, there's nothing to ask
   await updateAbility(page, actorId, "Sanity", { rating: 0 });
-  await expect(page.getByTestId("detail-loss-card")).toHaveCount(2);
+  await expect(page.getByTestId("pillar-loss-card")).toHaveCount(2);
 });
 
 test("a smashed Pillar costs a 6-point Stability test", async ({ page }) => {
   const { actorId } = await setUpProfessor(page);
   await updateAbility(page, actorId, "Sanity", { rating: 7 });
-  const card = lastChatMessage(page).getByTestId("detail-loss-card");
+  const card = lastChatMessage(page).getByTestId("pillar-loss-card");
   await card
     .getByRole("button", { name: "Boston University: Smashed" })
     .click();
-  await expect(card.getByTestId("detail-lost")).toHaveText(
+  await expect(card.getByTestId("pillar-lost")).toHaveText(
     "Boston University: smashed",
   );
   await expect.poll(() => getPotential(page, actorId)).toBe(1);
@@ -184,36 +175,92 @@ test("a smashed Pillar costs a 6-point Stability test", async ({ page }) => {
   // it's been made
   await expect(
     page
-      .getByTestId("detail-loss-card")
+      .getByTestId("pillar-loss-card")
       .getByRole("button", { name: "6-point Stability test" }),
   ).toHaveCount(0);
 });
 
-test("on the ability's sheet: edit one, link someone, lose and delete it", async ({
+test("the Psyche tab: add a Pillar, edit it, lose it, get it back", async ({
   page,
 }) => {
-  const { actorId } = await setUpProfessor(page);
-  const npcId = await createActor(page, { name: "Dr Armitage", type: "npc" });
-  const sheet = await openAbility(page, actorId, "Sanity");
-  const list = sheet.getByRole("list", { name: "Pillars of Sanity" });
-  // full up: no room for another
-  await expect(list.getByRole("button", { name: /^Add/ })).toHaveCount(0);
+  const { actorId, sheet } = await setUpProfessor(page, 8);
+  await openPsyche(sheet);
+  const section = sheet.getByTestId("pillars");
+  const names = () => section.getByTestId("support-row").allTextContents();
+  // sources are off
+  await expect(sheet.getByTestId("sources")).toHaveCount(0);
+  await expect(section.getByTestId("supported-count")).toHaveText("3 of 2");
 
-  await list.getByRole("button", { name: "Human dignity (needs 6)" }).click();
-  // named for it, so its name changes as it does
-  const editor = page.getByRole("dialog", { name: /^Human/ });
-  await editor.getByLabel("Name").fill("Human decency");
-  await editor.getByLabel("Notes").fill("Everyone deserves kindness");
-  await editor.getByLabel("Notes").blur();
+  // adding one opens its sheet, however many the rating supports
+  await section.getByRole("button", { name: "Add Pillar" }).click();
+  const pillar = page.locator(".application", {
+    has: page.locator("h1 [contenteditable]", { hasText: "New Pillar" }),
+  });
+  await expect(pillar).toBeVisible();
+  const id = await page.evaluate(
+    (actorId) => game.actors.get(actorId)!.items.getName("New Pillar")!.id,
+    actorId,
+  );
+  const pillarSheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+  await pillarSheet.locator("h1 [contenteditable]").fill("Alma mater");
   await expect
-    .poll(async () => (await getEntries(page, actorId))[1])
-    .toMatchObject({
-      name: "Human decency",
-      notes: "Everyone deserves kindness",
-    });
+    .poll(names)
+    .toEqual([
+      "Alma mater",
+      "Boston University",
+      "Human dignity",
+      "Scientific progress",
+    ]);
+  // a Pillar isn't anyone
+  await expect(pillarSheet.getByTestId("linked-actor")).toHaveCount(0);
 
-  // someone it's about, dropped from the sidebar
-  const zone = editor.getByTestId("support-actor");
+  // lost, it goes to the end, crossed out
+  await section.getByRole("button", { name: "Mark lost" }).first().click();
+  await expect
+    .poll(names)
+    .toEqual([
+      "Boston University",
+      "Human dignity",
+      "Scientific progress",
+      "Alma mater",
+    ]);
+  await expect(
+    section.getByRole("button", { name: "Alma mater (lost)" }),
+  ).toBeVisible();
+  await expect(section.getByTestId("supported-count")).toHaveText("3 of 2");
+  // that's by hand: it doesn't raise the stat
+  expect(await getPotential(page, actorId)).toBeUndefined();
+  await section.getByRole("button", { name: "Not lost after all" }).click();
+  await expect.poll(() => getLost(page, actorId)).toEqual([]);
+  // the count follows the rating
+  await updateAbility(page, actorId, "Sanity", { rating: 9 });
+  await expect(section.getByTestId("supported-count")).toHaveText("4 of 3");
+});
+
+test("a Source of Stability can be linked to an actor", async ({ page }) => {
+  await setSettings(page, {
+    usePillarsOfSanity: false,
+    useSourcesOfStability: true,
+    stabilityPerSource: 3,
+  });
+  const actorId = await createActor(page, { name: "Nicholls", type: "pc" });
+  await updateAbility(page, actorId, "Stability", { rating: 7, pool: 7 });
+  const npcId = await createActor(page, { name: "Dr Armitage", type: "npc" });
+  const id = await createOwnedItem(page, actorId, {
+    name: "Henry",
+    type: "sourceOfStability",
+  });
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  await openPsyche(sheet);
+  const section = sheet.getByTestId("sources");
+  await expect(sheet.getByTestId("pillars")).toHaveCount(0);
+  await expect(section.getByTestId("supported-count")).toHaveText("1 of 2");
+  // they don't have to go by the rating
+  await setSettings(page, { stabilityPerSource: 0 });
+  await expect(section.getByTestId("supported-count")).toHaveCount(0);
+
+  const source = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+  const zone = source.getByTestId("linked-actor");
   await zone.evaluate((element, uuid) => {
     const dataTransfer = new DataTransfer();
     dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
@@ -221,87 +268,20 @@ test("on the ability's sheet: edit one, link someone, lose and delete it", async
       new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }),
     );
   }, `Actor.${npcId}`);
-  await expect(zone.getByRole("button", { name: "Dr Armitage" })).toBeVisible();
-  await expect
-    .poll(async () => (await getEntries(page, actorId))[1]?.actorUuid)
-    .toBe(`Actor.${npcId}`);
+  await expect(zone).toContainText("Dr Armitage");
+  const getLink = async () =>
+    (await getSupports(page, actorId, "sourceOfStability"))[0]?.actorUuid;
+  await expect.poll(getLink).toBe(`Actor.${npcId}`);
   await zone.getByRole("button", { name: "Unlink" }).click();
-  await expect
-    .poll(async () => (await getEntries(page, actorId))[1]?.actorUuid)
-    .toBe("");
-
-  // lost, it goes to the end, crossed out, and leaves room
-  await editor.getByRole("button", { name: "Mark it lost" }).click();
-  await expect(editor).toBeHidden();
-  await expect.poll(() => getLost(page, actorId)).toEqual(["Human decency"]);
-  await expect(
-    list.getByRole("button", { name: "Human decency (lost)" }),
-  ).toBeVisible();
-  await list.getByRole("button", { name: "Add to Pillars of Sanity" }).click();
-  const add = page.getByRole("dialog", { name: "Add to Pillars of Sanity" });
-  await add.getByLabel("Name").fill("The scientific method");
-  await add.getByRole("button", { name: "Add" }).click();
-  await expect
-    .poll(async () => (await getEntries(page, actorId)).map(({ name }) => name))
-    .toEqual([
-      "Scientific progress",
-      "Human decency",
-      "Boston University",
-      "The scientific method",
-    ]);
-  await expect(list.getByRole("button", { name: /^Add/ })).toHaveCount(0);
-
-  // full again, so it can't come back
-  await list.getByRole("button", { name: "Human decency (lost)" }).click();
-  const lostEditor = page.getByRole("dialog", { name: "Human decency" });
-  await expect(
-    lostEditor.getByRole("button", { name: "Not lost after all" }),
-  ).toBeDisabled();
-
-  // and gone for good
-  await lostEditor.getByRole("button", { name: "Delete" }).click();
-  await expect
-    .poll(async () => (await getEntries(page, actorId)).length)
-    .toBe(3);
+  await expect.poll(getLink).toBeNull();
 });
 
-test("its settings say what the rating supports", async ({ page }) => {
-  const actorId = await createActor(page, { name: "Nicholls", type: "pc" });
-  const sheet = await openAbility(page, actorId, "Stability");
-  const toggleSettings = sheet.locator(
-    '.window-header [data-action="toggleSheetSettings"]',
-  );
-  await toggleSettings.click();
-  await expect(sheet.getByLabel("Lost when the rating drops?")).toHaveCount(0);
-  await sheet
-    .getByLabel("What its rating supports")
-    .fill("Sources of Stability");
-  await sheet.getByLabel("What its rating supports").blur();
-  await sheet.getByLabel("Lost when the rating drops?").click();
-  await sheet
-    .getByLabel("Stat raised for each one lost")
-    .selectOption("potential");
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (actorId) =>
-          (
-            game.actors.get(actorId)!.items.getName("Stability")!
-              .system as unknown as { supports: unknown }
-          ).supports,
-        actorId,
-      ),
-    )
-    .toMatchObject({
-      label: "Sources of Stability",
-      loseOnRatingDrop: true,
-      lossStat: "potential",
-    });
-  await toggleSettings.click();
-  // with nothing yet, and no rating to support any
-  await expect(
-    sheet.getByText("Sources of Stability", { exact: true }),
-  ).toBeVisible();
+test("no card with Pillars off, or for another ability", async ({ page }) => {
+  const { actorId } = await setUpProfessor(page);
+  await updateAbility(page, actorId, "Stability", { rating: 5 });
+  await setSettings(page, { usePillarsOfSanity: false });
+  await updateAbility(page, actorId, "Sanity", { rating: 5 });
+  await expect(page.getByTestId("pillar-loss-card")).toHaveCount(0);
 });
 
 test("with no trauma types, a smashed one's test is made by hand", async ({
@@ -310,7 +290,7 @@ test("with no trauma types, a smashed one's test is made by hand", async ({
   await setSettings(page, { traumaTypes: [] });
   const { actorId } = await setUpProfessor(page);
   await updateAbility(page, actorId, "Sanity", { rating: 7 });
-  const card = lastChatMessage(page).getByTestId("detail-loss-card");
+  const card = lastChatMessage(page).getByTestId("pillar-loss-card");
   await card
     .getByRole("button", { name: "Boston University: Smashed" })
     .click();
@@ -318,7 +298,7 @@ test("with no trauma types, a smashed one's test is made by hand", async ({
     card.getByRole("button", { name: "6-point Stability test" }),
   ).toHaveCount(0);
   await card.getByRole("button", { name: "It's made" }).click();
-  await expect(card.getByTestId("detail-loss-test-by-hand")).toHaveCount(0);
+  await expect(card.getByTestId("pillar-loss-test-by-hand")).toHaveCount(0);
 });
 
 test("Sanity lost to a shock asks too", async ({ page }) => {
@@ -339,9 +319,9 @@ test("Sanity lost to a shock asks too", async ({ page }) => {
   await sheet.getByLabel("Potential loss").selectOption("8");
   await forceDice(page, 1);
   await sheet.getByRole("button", { name: "Test", exact: true }).click();
-  const card = page.getByTestId("detail-loss-card");
+  const card = page.getByTestId("pillar-loss-card");
   await expect(card).toContainText("Sanity 6 → 4");
-  await expect(card.getByTestId("detail-loss-remaining")).toHaveText(
+  await expect(card.getByTestId("pillar-loss-remaining")).toHaveText(
     "Pillars of Sanity to lose: 1",
   );
 });
@@ -357,104 +337,17 @@ test("the player says which goes, when the GM drops Sanity", async ({
 
   // the GM changes it, but the card's the player's to settle
   await updateAbility(page, actorId, "Sanity", { rating: 8 });
-  const card = lastChatMessage(player).getByTestId("detail-loss-card");
+  const card = lastChatMessage(player).getByTestId("pillar-loss-card");
   await card.getByRole("button", { name: "Human dignity: Crumbles" }).click();
-  await expect(card.getByTestId("detail-lost")).toHaveText(
+  await expect(card.getByTestId("pillar-lost")).toHaveText(
     "Human dignity: crumbled",
   );
   await expect.poll(() => getPotential(page, actorId)).toBe(1);
   // and only one goes, whoever else clicks
   await expect(
     lastChatMessage(page)
-      .getByTestId("detail-loss-card")
+      .getByTestId("pillar-loss-card")
       .getByRole("button", { name: /Crumbles/ }),
   ).toHaveCount(0);
   await expect.poll(() => getLost(page, actorId)).toEqual(["Human dignity"]);
-});
-
-test("on Sanity's tracker: markers, a list in order, and room", async ({
-  page,
-}) => {
-  const { actorId, sheet } = await setUpProfessor(page);
-  await updateAbility(page, actorId, "Sanity", {
-    showTracker: true,
-    rating: 8,
-    pool: 4,
-  });
-  const list = sheet.getByRole("list", { name: "Pillars of Sanity" });
-  const names = () => list.getByTestId("support-name").allTextContents();
-  // 8 supports two: the third is past it, with no number
-  await expect(
-    list.getByRole("button", { name: "Scientific progress (needs 3)" }),
-  ).toBeVisible();
-  await expect(
-    list.getByRole("button", { name: "Human dignity (needs 6), next to go" }),
-  ).toBeVisible();
-  await expect(
-    list.getByRole("button", { name: "Boston University", exact: true }),
-  ).toBeVisible();
-  const tracker = sheet.getByRole("radiogroup", { name: "Sanity" });
-  await expect(tracker.getByTestId("detail-marker")).toHaveCount(2);
-  await expect(tracker.getByRole("radio", { name: "3" })).toHaveAttribute(
-    "title",
-    "Scientific progress",
-  );
-
-  // Alt and the arrow keys move one, keeping it focused
-  const first = list.getByRole("button", { name: /Scientific progress/ });
-  await first.focus();
-  await page.keyboard.press("Alt+ArrowDown");
-  await expect
-    .poll(names)
-    .toEqual(["Human dignity", "Scientific progress", "Boston University"]);
-  await expect(first).toBeFocused();
-  await expect(tracker.getByRole("radio", { name: "3" })).toHaveAttribute(
-    "title",
-    "Human dignity",
-  );
-
-  // and so does dragging
-  await list
-    .getByTestId("support-entry")
-    .filter({ hasText: "Boston University" })
-    .dragTo(list.getByTestId("support-entry").first());
-  await expect
-    .poll(names)
-    .toEqual(["Boston University", "Human dignity", "Scientific progress"]);
-
-  // a lost one goes to the end, crossed out, and leaves room
-  await page.evaluate(async (actorId) => {
-    const sanity = game.actors.get(actorId)!.items.getName("Sanity")!;
-    const { entries } = (
-      sanity.system as unknown as { supports: { entries: { name: string }[] } }
-    ).supports;
-    await sanity.update({
-      system: {
-        supports: {
-          entries: entries.map((entry) => ({
-            ...entry,
-            lost: entry.name === "Human dignity",
-          })),
-        },
-      },
-    });
-  }, actorId);
-  await expect(
-    list.getByRole("button", { name: "Human dignity (lost)" }),
-  ).toBeVisible();
-  await expect
-    .poll(names)
-    .toEqual(["Boston University", "Scientific progress", "Human dignity"]);
-  await expect(list.getByRole("button", { name: /^Add/ })).toHaveCount(0);
-  await updateAbility(page, actorId, "Sanity", { rating: 9 });
-  await expect(tracker.getByTestId("detail-marker")).toHaveCount(3);
-  await expect(
-    tracker.locator('[data-testid="detail-marker"][data-empty]'),
-  ).toHaveCount(1);
-  await list.getByRole("button", { name: "Add to Pillars of Sanity" }).click();
-  const add = page.getByRole("dialog", { name: "Add to Pillars of Sanity" });
-  await add.getByLabel("Name").fill("Miskatonic");
-  await add.getByRole("button", { name: "Add" }).click();
-  await expect(list.getByTestId("support-entry")).toHaveCount(4);
-  await expect(list.getByRole("button", { name: /^Add/ })).toHaveCount(0);
 });

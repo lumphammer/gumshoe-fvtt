@@ -21,6 +21,8 @@ import { MwItemSheet } from "./equipment/MwItemSheet";
 import { WeaponSheet } from "./equipment/WeaponSheet";
 import { NotesTypeContext } from "./NotesTypeContext";
 import { PersonalDetailSheet } from "./personalDetails/PersonalDetailSheet";
+import { isSupportItem } from "./psyche/SupportRow";
+import { SupportSheet } from "./psyche/SupportSheet";
 import { ThrowError } from "./ThrowError";
 
 /**
@@ -61,6 +63,8 @@ export const ItemSheet = () => {
             <BondSheet />
           ) : isNetworkContactItem(item) ? (
             <NetworkContactSheet />
+          ) : isSupportItem(item) ? (
+            <SupportSheet />
           ) : (
             <ThrowError
               message={`No sheet defined for item type ${item.type}`}

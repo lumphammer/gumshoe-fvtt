@@ -6,6 +6,8 @@ import {
   generalAbilityIcon,
   investigativeAbilityIcon,
   personalDetailIcon,
+  pillarOfSanityIcon,
+  sourceOfStabilityIcon,
   weaponIcon,
 } from "../constants";
 import { assertGame } from "../functions/isGame";
@@ -16,6 +18,8 @@ import { isCardItem } from "../module/items/card";
 import { isEquipmentItem } from "../module/items/equipment";
 import { isGeneralAbilityItem } from "../module/items/generalAbility";
 import { isPersonalDetailItem } from "../module/items/personalDetail";
+import { isPillarOfSanityItem } from "../module/items/pillarOfSanity";
+import { isSourceOfStabilityItem } from "../module/items/sourceOfStability";
 import { isWeaponItem } from "../module/items/weapon";
 
 export const installItemImageHookHandler = () => {
@@ -45,7 +49,11 @@ export const installItemImageHookHandler = () => {
                       ? bondIcon
                       : isNetworkContactItem(item)
                         ? networkContactIcon
-                        : investigativeAbilityIcon,
+                        : isPillarOfSanityItem(item)
+                          ? pillarOfSanityIcon
+                          : isSourceOfStabilityItem(item)
+                            ? sourceOfStabilityIcon
+                            : investigativeAbilityIcon,
         });
       }
     },

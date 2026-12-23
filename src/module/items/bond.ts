@@ -6,7 +6,6 @@ import {
   TypeDataModel,
 } from "../../fvtt-exports";
 import * as constants from "../../constants";
-import { isDefaultActorImage } from "../../functions/isDefaultActorImage";
 import type { PCModel } from "../actors/pc";
 import {
   brokenBondPoints,
@@ -16,6 +15,11 @@ import {
   maxBondPoints,
 } from "../bonds/rules";
 import { InvestigatorItem } from "./InvestigatorItem";
+import {
+  createLinkedActorField,
+  linkItemToActor,
+  unlinkItemFromActor,
+} from "./linkedActor";
 
 /**
  * A Fall of DELTA GREEN Bond (p. 045): someone the Agent cares about. One
@@ -42,12 +46,7 @@ export const bondSchema = {
    * GREEN Bond, so a later team crisis strengthens this Bond rather than
    * forming another (p. 046), or an NPC's
    */
-  actorUuid: new StringField({
-    nullable: true,
-    required: false,
-    blank: false,
-    initial: null,
-  }),
+  actorUuid: createLinkedActorField(),
   /** for recording the damage each use does to the relationship (p. 120) */
   notes: new StringField({ nullable: false, required: true, initial: "" }),
 };
@@ -97,16 +96,10 @@ export class BondModel extends TypeDataModel<typeof bondSchema, BondItem> {
   }
 
   /** Link the Bond to an actor, taking their picture if they have one */
-  linkActor = async (actor: Actor): Promise<void> => {
-    await this.parent.update({
-      ...(isDefaultActorImage(actor.img) ? {} : { img: actor.img }),
-      system: { actorUuid: actor.uuid },
-    });
-  };
+  linkActor = (actor: Actor): Promise<void> =>
+    linkItemToActor(this.parent, actor);
 
-  unlinkActor = async (): Promise<void> => {
-    await this.parent.update({ system: { actorUuid: null } });
-  };
+  unlinkActor = (): Promise<void> => unlinkItemFromActor(this.parent);
 
   setNotes = async (notes: string): Promise<void> => {
     await this.parent.update({ system: { notes } });

@@ -90,7 +90,7 @@ test("with the optional rules on, a PC sheet's controls all have names", async (
   await expect(
     content.getByRole("combobox", { name: "Injury Status" }),
   ).toBeVisible();
-  for (const tab of ["Abilities", "Bonds", "Contacts", "Cards"]) {
+  for (const tab of ["Abilities", "Psyche", "Contacts", "Cards"]) {
     await content.getByRole("tab", { name: tab }).click();
     await expect(content.getByRole("tab", { name: tab })).toHaveAttribute(
       "aria-selected",

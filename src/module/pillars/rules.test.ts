@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  getDetailPlaces,
+  compareSupports,
   getLossCount,
   getSupportedCount,
-  moveEntry,
+  ratingPerPillar,
 } from "./rules";
 
 describe("getSupportedCount", () => {
@@ -17,7 +17,11 @@ describe("getSupportedCount", () => {
     [0, 0],
     [-1, 0],
   ])("a rating of %i supports %i", (rating, expected) => {
-    expect(getSupportedCount(rating)).toBe(expected);
+    expect(getSupportedCount(rating, ratingPerPillar)).toBe(expected);
+  });
+
+  it("doesn't go by the rating at 0 points each", () => {
+    expect(getSupportedCount(9, 0)).toBeNull();
   });
 });
 
@@ -40,43 +44,21 @@ describe("getLossCount", () => {
   });
 });
 
-describe("getDetailPlaces", () => {
-  it("puts the standing ones on 3, 6, 9", () => {
-    expect(getDetailPlaces(10, 3)).toEqual([
-      { value: 3, index: 0 },
-      { value: 6, index: 1 },
-      { value: 9, index: 2 },
+describe("compareSupports", () => {
+  it("sorts by name, with the lost ones last", () => {
+    const names = [
+      { name: "Boston University", isLost: true },
+      { name: "Scientific progress", isLost: false },
+      { name: "Alma mater", isLost: true },
+      { name: "Human dignity", isLost: false },
+    ]
+      .toSorted(compareSupports)
+      .map(({ name }) => name);
+    expect(names).toEqual([
+      "Human dignity",
+      "Scientific progress",
+      "Alma mater",
+      "Boston University",
     ]);
-  });
-
-  it("leaves room where there are too few", () => {
-    expect(getDetailPlaces(8, 1)).toEqual([
-      { value: 3, index: 0 },
-      { value: 6, index: null },
-    ]);
-  });
-
-  it("has no place for ones past what the rating supports", () => {
-    expect(getDetailPlaces(5, 3)).toEqual([{ value: 3, index: 0 }]);
-  });
-
-  it("has none below 3", () => {
-    expect(getDetailPlaces(2, 1)).toEqual([]);
-  });
-});
-
-describe("moveEntry", () => {
-  const entries = [{ id: "a" }, { id: "b" }, { id: "c" }];
-  const ids = (list: { id: string }[]) => list.map(({ id }) => id);
-
-  it.each([
-    ["a", 1, ["b", "a", "c"]],
-    ["a", 2, ["b", "c", "a"]],
-    ["c", 0, ["c", "a", "b"]],
-    ["b", -1, ["b", "a", "c"]],
-    ["b", 9, ["a", "c", "b"]],
-    ["x", 0, ["a", "b", "c"]],
-  ])("%s to %i: %j", (id, to, expected) => {
-    expect(ids(moveEntry(entries, id, to))).toEqual(expected);
   });
 });

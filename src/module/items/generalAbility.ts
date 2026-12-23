@@ -2,7 +2,6 @@ import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import type { SourceData } from "../../fvtt-exports";
 import {
-  ArrayField,
   BooleanField,
   NumberField,
   SchemaField,
@@ -10,7 +9,6 @@ import {
 } from "../../fvtt-exports";
 import type { MwRefreshGroup } from "../../types";
 import type { HealingConfig } from "../healing/rules";
-import type { SupportEntry, SupportsConfig } from "../pillars/rules";
 import type { AbilityZeroRatedSetting } from "../zeroRated/rules";
 import { migrateHideIfZeroRated } from "../zeroRated/rules";
 import { AbilityModel } from "./AbilityModel";
@@ -157,58 +155,6 @@ export const generalAbilitySchema = {
     },
     { nullable: false, required: true },
   ),
-  /**
-   * what its rating supports, one for each 3 full points: Pillars of Sanity
-   * for Sanity, or Sources of Stability for Stability, in Trail of Cthulhu
-   * 2e (PG pp. 69, 110–111). See `pillars/rules.ts`.
-   */
-  supports: new SchemaField(
-    {
-      /** what they're called, e.g. "Pillars of Sanity", or "" for none */
-      label: new StringField({ nullable: false, required: true, initial: "" }),
-      /** one goes when the rating drops below a multiple of 3, by a card */
-      loseOnRatingDrop: new BooleanField({
-        nullable: false,
-        required: true,
-        initial: false,
-      }),
-      /** a PC stat raised by 1 for each one lost, e.g. Mythos Potential */
-      lossStat: new StringField({
-        nullable: false,
-        required: true,
-        initial: "",
-      }),
-      /** the character's own, in order: which needs 3, which 6, and so on */
-      entries: new ArrayField(
-        new SchemaField({
-          id: new StringField({ nullable: false, required: true }),
-          name: new StringField({
-            nullable: false,
-            required: true,
-            initial: "",
-          }),
-          /** gone, but remembered: crossed out */
-          lost: new BooleanField({
-            nullable: false,
-            required: true,
-            initial: false,
-          }),
-          notes: new StringField({
-            nullable: false,
-            required: true,
-            initial: "",
-          }),
-          /** someone it's about, e.g. a Source of Stability's NPC */
-          actorUuid: new StringField({
-            nullable: false,
-            required: true,
-            initial: "",
-          }),
-        }),
-      ),
-    },
-    { nullable: false, required: true },
-  ),
 };
 
 export class GeneralAbilityModel extends AbilityModel<
@@ -324,20 +270,6 @@ export class GeneralAbilityModel extends AbilityModel<
   /** Change some of what its points can restore */
   setHealing = async (healing: Partial<HealingConfig>): Promise<void> => {
     await this.parent.update({ system: { healing } });
-  };
-
-  /** Change what its rating supports (see `pillars/rules.ts`) */
-  setSupports = async (
-    supports: Partial<Omit<SupportsConfig, "entries">>,
-  ): Promise<void> => {
-    await this.parent.update({ system: { supports } });
-  };
-
-  /** Change the character's own: all of them, in order */
-  setSupportEntries = async (
-    entries: readonly SupportEntry[],
-  ): Promise<void> => {
-    await this.parent.update({ system: { supports: { entries } } });
   };
 
   /** Change some of what happens when it's used at a rating of 0 */

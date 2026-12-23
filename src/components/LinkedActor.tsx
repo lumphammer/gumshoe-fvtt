@@ -1,30 +1,34 @@
 import type React from "react";
 import { useState } from "react";
 
-import { openSheet } from "../../functions/openSheet";
-import { getTranslated } from "../../functions/getTranslated";
-import { useActorByUuid } from "../../hooks/useActorByUuid";
-import { useActorSnapshot } from "../../hooks/useActorSnapshot";
-import { useSnapshotSelector } from "../../hooks/useSnapshot";
-import { useSystemMethods } from "../../hooks/useSystemMethods";
-import type { ActiveCharacterActor } from "../../module/actors/types";
-import { isActiveCharacterActor } from "../../module/actors/types";
-import type { BondItem } from "../../module/items/bond";
-import { getWorldActorsStore } from "../../module/snapshots/documentStores";
-import { parseFoundryDragData } from "../inputs/parseFoundryDragData";
-import { Translate } from "../Translate";
-import { css } from "../../styled-system/css";
-import { clickable } from "../clickable";
+import { openSheet } from "../functions/openSheet";
+import { getTranslated } from "../functions/getTranslated";
+import { useActorByUuid } from "../hooks/useActorByUuid";
+import { useActorSnapshot } from "../hooks/useActorSnapshot";
+import { useSnapshotSelector } from "../hooks/useSnapshot";
+import { useSystemMethods } from "../hooks/useSystemMethods";
+import type { ActiveCharacterActor } from "../module/actors/types";
+import { isActiveCharacterActor } from "../module/actors/types";
+import type { BondItem } from "../module/items/bond";
+import type { SourceOfStabilityItem } from "../module/items/sourceOfStability";
+import { getWorldActorsStore } from "../module/snapshots/documentStores";
+import { parseFoundryDragData } from "./inputs/parseFoundryDragData";
+import { Translate } from "./Translate";
+import { css } from "../styled-system/css";
+import { clickable } from "./clickable";
+
+/** What can be linked to an actor */
+type LinkableItem = BondItem | SourceOfStabilityItem;
 
 /**
- * Which actors a Bond can be linked to: another character, not a party, and
- * not the Bond's own Agent.
+ * Which actors an item can be linked to: another character, not a party, and
+ * not the item's own.
  */
 function canLinkTo(
-  bond: BondItem,
+  item: LinkableItem,
   actor: unknown,
 ): actor is ActiveCharacterActor {
-  return isActiveCharacterActor(actor) && actor !== bond.actor;
+  return isActiveCharacterActor(actor) && actor !== item.actor;
 }
 
 /**
@@ -47,21 +51,21 @@ const useActorName = (uuid: string | null): string | null => {
 };
 
 /**
- * The actor a Bond is with: drop one here to link it. For a DELTA GREEN Bond
- * that's the teammate (p. 046), so a team crisis strengthens this Bond rather
- * than forming another; for others it might be an NPC. The name opens their
- * sheet.
+ * The actor a Bond is with, or a Source of Stability is: drop one here to link
+ * it. For a DELTA GREEN Bond that's the teammate (p. 046), so a team crisis
+ * strengthens this Bond rather than forming another; for others it might be an
+ * NPC. The name opens their sheet.
  */
-type BondActorProps = {
+type LinkedActorProps = {
   /** only to write through */
-  bond: BondItem;
+  item: LinkableItem;
   /** the linked actor's uuid (`system.actorUuid`), if any */
   actorUuid: string | null;
 };
 
-export const BondActor = ({ bond, actorUuid }: BondActorProps) => {
+export const LinkedActor = ({ item, actorUuid }: LinkedActorProps) => {
   const [isDragOver, setIsDragOver] = useState(false);
-  const methods = useSystemMethods(bond);
+  const methods = useSystemMethods(item);
   const linkedName = useActorName(actorUuid);
 
   const onDragOver = (e: React.DragEvent) => {
@@ -80,8 +84,8 @@ export const BondActor = ({ bond, actorUuid }: BondActorProps) => {
         ? data.uuid
         : null;
     const actor = uuid === null ? null : await fromUuid(uuid);
-    if (!canLinkTo(bond, actor)) {
-      ui.notifications?.warn(getTranslated("CantLinkBondToThat"));
+    if (!canLinkTo(item, actor)) {
+      ui.notifications?.warn(getTranslated("CantLinkToThat"));
       return;
     }
     await methods.linkActor(actor);
@@ -89,7 +93,7 @@ export const BondActor = ({ bond, actorUuid }: BondActorProps) => {
 
   return (
     <div
-      data-testid="bond-actor"
+      data-testid="linked-actor"
       onDragOver={onDragOver}
       onDragLeave={() => setIsDragOver(false)}
       onDrop={onDrop}
@@ -131,4 +135,4 @@ export const BondActor = ({ bond, actorUuid }: BondActorProps) => {
   );
 };
 
-BondActor.displayName = "BondActor";
+LinkedActor.displayName = "LinkedActor";

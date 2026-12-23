@@ -2,7 +2,7 @@ import * as constants from "../constants";
 import type {
   EditAbilityTestArgs,
   EditAttackArgs,
-  EditDetailLossArgs,
+  EditPillarLossArgs,
   RequestHealingArgs,
   RequestTurnPassArgs,
   SystemSocketAction,
@@ -14,7 +14,7 @@ export type SystemSocketActionHandlers = {
   editAttack(args: EditAttackArgs, requestingUserId: string): void;
   editAbilityTest(args: EditAbilityTestArgs, requestingUserId: string): void;
   requestHealing(args: RequestHealingArgs, requestingUserId: string): void;
-  editDetailLoss(args: EditDetailLossArgs, requestingUserId: string): void;
+  editPillarLoss(args: EditPillarLossArgs, requestingUserId: string): void;
 };
 
 export function dispatchSystemSocketAction(
@@ -41,8 +41,8 @@ export function dispatchSystemSocketAction(
     case "requestHealing":
       handlers.requestHealing({ request: action.request }, requestingUserId);
       break;
-    case "editDetailLoss":
-      handlers.editDetailLoss(
+    case "editPillarLoss":
+      handlers.editPillarLoss(
         { messageId: action.messageId, edit: action.edit },
         requestingUserId,
       );
@@ -70,7 +70,7 @@ export function dispatchSystemSocketActionToHooks(
       Hooks.call(constants.editAbilityTest, args, userId),
     requestHealing: (args, userId) =>
       Hooks.call(constants.requestHealing, args, userId),
-    editDetailLoss: (args, userId) =>
-      Hooks.call(constants.editDetailLoss, args, userId),
+    editPillarLoss: (args, userId) =>
+      Hooks.call(constants.editPillarLoss, args, userId),
   });
 }

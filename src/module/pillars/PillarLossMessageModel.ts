@@ -7,16 +7,13 @@ import {
   TypeDataModel,
 } from "../../fvtt-exports";
 
-export const detailLossMessageSchema = {
+export const pillarLossMessageSchema = {
   /** the character, who may be an unlinked token */
   actorUuid: new StringField({ nullable: false, required: true }),
   actorName: new StringField({ nullable: false, required: true }),
   img: new StringField({ nullable: false, required: true }),
-  /** the ability whose rating fell, e.g. Sanity, on that actor */
-  abilityId: new StringField({ nullable: false, required: true }),
+  /** the ability whose rating fell: Sanity */
   abilityName: new StringField({ nullable: false, required: true }),
-  /** what its rating supports: e.g. Pillars of Sanity */
-  label: new StringField({ nullable: false, required: true }),
   before: new NumberField({ nullable: false, required: true, initial: 0 }),
   after: new NumberField({ nullable: false, required: true, initial: 0 }),
   /** how many have to go */
@@ -41,33 +38,32 @@ export const detailLossMessageSchema = {
 };
 
 /**
- * Chat message subtype for a rating dropping below a multiple of 3, so that
- * one of what it supports has to go: Pillars of Sanity (Trail of Cthulhu 2e,
- * PG pp. 110–111). See `rules.ts`.
+ * Chat message subtype for Sanity's rating dropping below a multiple of 3, so
+ * that a Pillar of Sanity has to go (Trail of Cthulhu 2e, PG pp. 110–111). See `rules.ts`.
  */
-export class DetailLossMessageModel extends TypeDataModel<
-  typeof detailLossMessageSchema,
+export class PillarLossMessageModel extends TypeDataModel<
+  typeof pillarLossMessageSchema,
   ChatMessage.Implementation
 > {
-  static defineSchema(): typeof detailLossMessageSchema {
-    return detailLossMessageSchema;
+  static defineSchema(): typeof pillarLossMessageSchema {
+    return pillarLossMessageSchema;
   }
 }
 
-export type DetailLossMessage = ChatMessage.OfType<"detailLoss">;
+export type PillarLossMessage = ChatMessage.OfType<"pillarLoss">;
 
-export function isDetailLossMessage(
+export function isPillarLossMessage(
   message: ChatMessage,
-): message is DetailLossMessage {
-  return message.type === "detailLoss";
+): message is PillarLossMessage {
+  return message.type === "pillarLoss";
 }
 
 /**
  * The character a card's about, if they're still around. An unlinked token's
  * uuid leads to the base actor once the token's linked, and that isn't them.
  */
-export function getDetailLossActor(
-  message: DetailLossMessage,
+export function getPillarLossActor(
+  message: PillarLossMessage,
 ): Actor.Implementation | null {
   const { actorUuid } = message.system;
   const actor = fromUuidSync(actorUuid);

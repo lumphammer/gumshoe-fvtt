@@ -395,7 +395,7 @@ test("a callout takes its tone, and a drop target shows when it's ready and when
     type: "bond",
   });
   const bond = await openSheet(page, `Actor.${actorId}.Item.${bondId}`);
-  const actorRow = bond.getByTestId("bond-actor");
+  const actorRow = bond.getByTestId("linked-actor");
   await expect(actorRow).toHaveAttribute("data-drop-state", "ready");
   await expect(actorRow).toHaveCSS("outline-style", "dashed");
   await expect(actorRow).toHaveCSS("outline-color", colors.controlBorder);
@@ -454,7 +454,7 @@ test("controls: a checkbox's box can be patched, check buttons work from the key
   // the checkbox's box: the override patches it, so the border stays
   const sheet = await openSheet(page, `Actor.${actorId}`);
   await sheet.getByLabel("Edit mode").click();
-  await sheet.locator(".tab-strip > label", { hasText: "Bonds" }).click();
+  await sheet.locator(".tab-strip > label", { hasText: "Psyche" }).click();
   const box = sheet.locator(".inv-checkbox__box").first();
   await expect(box).toHaveCSS("background-color", "rgb(0, 160, 0)");
   await expect(box).toHaveCSS("border-top-style", "solid");

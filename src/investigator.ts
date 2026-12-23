@@ -45,7 +45,7 @@ import { installSceneDarknessField } from "./startup/installSceneDarknessField";
 import { installHealingHandler } from "./startup/installHealingHandler";
 import { installHitThresholdHandler } from "./startup/installHitThresholdHandler";
 import { installSanityCapHandler } from "./startup/installSanityCapHandler";
-import { installDetailLossHandler } from "./startup/installDetailLossHandler";
+import { installPillarLossHandler } from "./startup/installPillarLossHandler";
 import { installWoundStatusHandler } from "./startup/installWoundStatusHandler";
 import { loadCustomThemes } from "./startup/loadCustomThemes";
 import { migrateWorldIfNeeded } from "./startup/migrateWorldIfNeeded";
@@ -118,7 +118,7 @@ installHealingHandler();
 installSceneDarknessField();
 installHitThresholdHandler();
 installSanityCapHandler();
-installDetailLossHandler();
+installPillarLossHandler();
 
 /**
  * Recursively get all layer names from a CSSRule and its children.

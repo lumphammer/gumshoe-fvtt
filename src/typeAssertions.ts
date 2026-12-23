@@ -2,7 +2,7 @@ import { hasOwnProperty } from "./functions/utilities";
 import { isAbilityTestEdit } from "./module/abilityTests/abilityTestEdits";
 import { isAttackEdit } from "./module/attacks/attackEdits";
 import { isHealingRequest } from "./module/healing/rules";
-import { isDetailLossEdit } from "./module/pillars/detailLossEdits";
+import { isPillarLossEdit } from "./module/pillars/pillarLossEdits";
 import type { EquipmentFieldType, SystemSocketAction } from "./types";
 
 export function isSystemSocketAction(x: unknown): x is SystemSocketAction {
@@ -40,14 +40,14 @@ export function isSystemSocketAction(x: unknown): x is SystemSocketAction {
       isAbilityTestEdit(x["edit"])
     );
   }
-  if (x["type"] === "editDetailLoss") {
+  if (x["type"] === "editPillarLoss") {
     return (
       Object.keys(x).length === 3 &&
       hasOwnProperty(x, "messageId") &&
       typeof x["messageId"] === "string" &&
       x["messageId"].length > 0 &&
       hasOwnProperty(x, "edit") &&
-      isDetailLossEdit(x["edit"])
+      isPillarLossEdit(x["edit"])
     );
   }
   if (x["type"] === "requestHealing") {

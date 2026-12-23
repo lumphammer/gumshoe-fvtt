@@ -4,7 +4,7 @@ import type * as constants from "./constants";
 import type { AbilityTestEdit } from "./module/abilityTests/abilityTestEdits";
 import type { AttackEdit } from "./module/attacks/attackEdits";
 import type { HealingRequest } from "./module/healing/rules";
-import type { DetailLossEdit } from "./module/pillars/detailLossEdits";
+import type { PillarLossEdit } from "./module/pillars/pillarLossEdits";
 // SOCKET STUFF ----------------------------------------------------------------
 
 /**
@@ -44,13 +44,13 @@ export type EditAbilityTestArgs = {
 export type RequestHealingArgs = { request: HealingRequest };
 
 /**
- * args passed to the `editDetailLoss` hook: everyone but the active GM sends
- * this to get the GM's client to settle a card about losing personal details
+ * args passed to the `editPillarLoss` hook: everyone but the active GM sends
+ * this to get the GM's client to settle a card about losing Pillars of Sanity
  * (see `module/pillars`).
  */
-export type EditDetailLossArgs = {
+export type EditPillarLossArgs = {
   messageId: string;
-  edit: DetailLossEdit;
+  edit: PillarLossEdit;
 };
 
 export type SystemSocketAction =
@@ -71,8 +71,8 @@ export type SystemSocketAction =
       type: "requestHealing";
     } & RequestHealingArgs)
   | ({
-      type: "editDetailLoss";
-    } & EditDetailLossArgs);
+      type: "editPillarLoss";
+    } & EditPillarLossArgs);
 
 // FOUNDRY STUFF ---------------------------------------------------------------
 

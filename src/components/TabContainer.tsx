@@ -212,8 +212,8 @@ export const TabContainer = ({
     };
   }, []);
 
-  // and when the tabs or their labels change (Bonds and Adapted to share an
-  // id): that can change the tabs' widths but not the strip's, so the
+  // and when the tabs or their labels change (one tab's label can
+  // depend on the settings): that can change the tabs' widths but not the strip's, so the
   // ResizeObserver won't notice. And when the selected tab changes, as the
   // content is replaced (see its `key`), and needs `data-wrapped` again
   const fitKey = stripTabDefs

@@ -43,12 +43,12 @@ const someoneNew = "";
 /**
  * Establish a new Bond between operations (Fall of DELTA GREEN, p. 129):
  * spend an Interpersonal point, neglect another Bond, and roll a die. A nested
- * panel on the Bonds tab.
+ * panel on the Psyche tab.
  */
 export const EstablishBondPanel = ({ actor }: { actor: PCActor }) => {
   const { navigate } = useNavigationContext();
   const rebuildCategory = useSettings((s) => s.bondRebuildSpendCategory);
-  // the Bonds tab above is memoised, so this reads what it shows itself
+  // the Psyche tab above is memoised, so this reads what it shows itself
   const view = useActorAndSettings(actor, (pc, settings) => {
     const bondOf = (bond: {
       _id: string | null;
@@ -132,7 +132,7 @@ export const EstablishBondPanel = ({ actor }: { actor: PCActor }) => {
       ability: liveAbility,
       neglect: liveNeglect,
     });
-    // the result is in chat, and on the Bonds tab
+    // the result is in chat, and on the Psyche tab
     navigate("here", "up");
   };
 

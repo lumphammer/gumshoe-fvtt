@@ -169,7 +169,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -92,31 +99,59 @@
+@@ -92,31 +99,58 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -215,7 +215,6 @@ exports[`reducer > should apply a preset 1`] = `
 +     "longNotes": Array [
 +       "Notes, Contacts etc.",
 +       "Occupational Benefits",
-+       "Pillars of Sanity",
 +       "Sources of Stability",
 +     ],
       "mwHiddenShortNotes": Array [],
@@ -241,7 +240,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -126,34 +161,59 @@
+@@ -126,38 +160,63 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -277,9 +276,14 @@ exports[`reducer > should apply a preset 1`] = `
       },
       "useBonds": false,
 -     "bondRebuildSpendCategory": "",
+-     "usePillarsOfSanity": false,
++     "bondRebuildSpendCategory": "Interpersonal",
++     "usePillarsOfSanity": true,
+      "pillarLossStat": "",
+      "useSourcesOfStability": false,
+      "stabilityPerSource": 3,
 -     "useTrauma": false,
 -     "traumaTypes": Array [],
-+     "bondRebuildSpendCategory": "Interpersonal",
 +     "useTrauma": true,
 +     "traumaTypes": Array [
 +       Object {

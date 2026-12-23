@@ -16,7 +16,7 @@ import {
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
-import { DetailLossCard } from "../components/messageCards/DetailLossCard";
+import { PillarLossCard } from "../components/messageCards/PillarLossCard";
 import { RefreshCard } from "../components/messageCards/RefreshCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
@@ -56,9 +56,9 @@ import {
   isRefreshMessage,
 } from "../module/refreshes/RefreshMessageModel";
 import {
-  getDetailLossActor,
-  isDetailLossMessage,
-} from "../module/pillars/DetailLossMessageModel";
+  getPillarLossActor,
+  isPillarLossMessage,
+} from "../module/pillars/PillarLossMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -148,14 +148,14 @@ export const installAbilityCardChatWrangler = () => {
         );
         return;
       }
-      if (isDetailLossMessage(chatMessage)) {
+      if (isPillarLossMessage(chatMessage)) {
         renderCardNow(
           el,
           <StrictMode>
-            <DetailLossCard
+            <PillarLossCard
               msg={chatMessage}
               loss={chatMessage.system}
-              actor={getDetailLossActor(chatMessage)}
+              actor={getPillarLossActor(chatMessage)}
             />
           </StrictMode>,
         );

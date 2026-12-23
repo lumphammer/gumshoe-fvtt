@@ -83,7 +83,7 @@ export const AdaptationTracker = memo(function AdaptationTracker({
   const boxes = Array.from({ length: adaptationThreshold }, (_, i) => i + 1);
 
   return (
-    <div data-testid="adaptations" className={css({ marginTop: "1em" })}>
+    <div data-testid="adaptations">
       <h3 className={sectionHeading()}>
         <Translate>Adapted to</Translate>
       </h3>

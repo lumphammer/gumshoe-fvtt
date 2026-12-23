@@ -305,11 +305,27 @@
     },
     "useBonds": {
       "type": "boolean",
-      "description": "Should PCs have Bonds (Fall of DELTA GREEN)? If so, they appear (and they can spend on Stability), on their own tab."
+      "description": "Should PCs have Bonds (Fall of DELTA GREEN)? If so, they appear (and they can spend on Stability), on the Psyche tab."
     },
     "bondRebuildSpendCategory": {
       "type": "string",
       "description": "The investigative ability category whose points can be spent when rebuilding a Bond between operations. Defaults to Interpersonal."
+    },
+    "usePillarsOfSanity": {
+      "type": "boolean",
+      "description": "Should PCs have Pillars of Sanity (Trail of Cthulhu)? If so, they're on the Psyche tab, and one is lost each time the Sanity ability's rating drops below a multiple of 3. Needs `useSanityRules`."
+    },
+    "pillarLossStat": {
+      "type": "string",
+      "description": "The id of a PC stat (see `pcStats`) which goes up by 1 for each Pillar lost, e.g. Cthulhu Mythos Potential. Empty (the default) for none."
+    },
+    "useSourcesOfStability": {
+      "type": "boolean",
+      "description": "Should PCs have Sources of Stability? If so, they're on the Psyche tab."
+    },
+    "stabilityPerSource": {
+      "type": "number",
+      "description": "How many points of the Stability ability's rating it takes to have each Source. Defaults to 3; 0 means they don't go by the rating."
     },
     "useTrauma": {
       "type": "boolean",

@@ -421,7 +421,7 @@ test("PC sheet, Moribund World items", async ({ page }) => {
   await setSettings(page, { mwUseAlternativeItemTypes: false });
 });
 
-test("PC sheet, Bonds tab", async ({ page }) => {
+test("PC sheet, Psyche tab", async ({ page }) => {
   await setSettings(page, { ...stabilityRulesOn, useBonds: true });
   const { selector, tab } = await openFixturePC(page);
   await page.evaluate(async (selector) => {
@@ -438,9 +438,14 @@ test("PC sheet, Bonds tab", async ({ page }) => {
     globalThis.renderBench.ops["bond points"] = (i) =>
       bonds[0].update({ system: { points: 3 + (i % 3) } });
   }, selector);
-  await tab("Bonds");
-  await record(page, "PC, Bonds tab: ability pool", "ability pool", selector);
-  await record(page, "PC, Bonds tab: a Bond's points", "bond points", selector);
+  await tab("Psyche");
+  await record(page, "PC, Psyche tab: ability pool", "ability pool", selector);
+  await record(
+    page,
+    "PC, Psyche tab: a Bond's points",
+    "bond points",
+    selector,
+  );
   const sheet = page.locator(selector);
   for (const [panel, opener] of [
     ["Establish Bond", "open-establish-bond"],
@@ -449,13 +454,13 @@ test("PC sheet, Bonds tab", async ({ page }) => {
     await sheet.getByTestId(opener).click();
     await record(
       page,
-      `PC, Bonds tab, ${panel} panel: ability pool`,
+      `PC, Psyche tab, ${panel} panel: ability pool`,
       "ability pool",
       selector,
     );
     await record(
       page,
-      `PC, Bonds tab, ${panel} panel: a Bond's points`,
+      `PC, Psyche tab, ${panel} panel: a Bond's points`,
       "bond points",
       selector,
     );

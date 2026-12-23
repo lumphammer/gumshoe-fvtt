@@ -2,11 +2,6 @@ import { type KeyboardEvent, memo } from "react";
 
 import { openSheet } from "../../functions/openSheet";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
-import {
-  getDetailPlaces,
-  getStandingEntries,
-} from "../../module/pillars/rules";
-import { SupportsList } from "./SupportsList";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { isGeneralAbilitySnapshot } from "../../module/items/abilitySnapshots";
@@ -42,28 +37,10 @@ export const PoolTracker = memo(function PoolTracker({
       ? snapshot.system.max
       : snapshot.system.rating,
     pool: snapshot.system.pool,
-    rating: snapshot.system.rating,
     isPushPool:
       isGeneralAbilitySnapshot(snapshot) && snapshot.system.isPushPool,
   }));
   const methods = useSystemMethods(ability);
-  // what its rating supports, e.g. Pillars of Sanity, on the values they need
-  const markers = useItemSelector(ability, (snapshot: AbilitySnapshot) => {
-    const byValue: Record<number, { name: string | null }> = {};
-    if (!isGeneralAbilitySnapshot(snapshot)) return byValue;
-    const { label, entries } = snapshot.system.supports;
-    if (label === "") return byValue;
-    const standing = getStandingEntries(entries);
-    for (const { value, index } of getDetailPlaces(
-      snapshot.system.rating,
-      standing.length,
-    )) {
-      byValue[value] = {
-        name: index === null ? null : (standing[index]?.name ?? null),
-      };
-    }
-    return byValue;
-  });
   const vals = range(tracker.min, tracker.max);
   // the pip in the Tab order: the pool's, or the first if the pool is out of
   // range
@@ -152,16 +129,9 @@ export const PoolTracker = memo(function PoolTracker({
             onClick={methods.setPool}
             selected={value === tracker.pool}
             tabStop={value === tabStop}
-            marker={markers[value]}
           />
         ))}
       </div>
-      {isGeneralAbilityItem(ability) && (
-        <SupportsList
-          ability={ability}
-          className={css({ gridColumn: "start / end", marginBlock: "0.4em" })}
-        />
-      )}
       {tracker.isPushPool && (
         <Button
           className={css({

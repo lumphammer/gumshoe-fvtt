@@ -53,7 +53,7 @@ export function fodgTraumaTypes(violenceCapped: string[] = []): TraumaType[] {
 }
 
 /**
- * Stability rules on, with trauma, but Bonds, states and Sanity off, for
+ * Stability rules on, with trauma, but Bonds, Pillars, Sources, states and Sanity off, for
  * specs to turn on. (The test world starts with the Trail of Cthulhu preset,
  * so specs mustn't rely on what that turns on.)
  */
@@ -67,6 +67,8 @@ export const stabilityRulesOn = {
     shattered: { name: "Shattered", upTo: -6 },
     gone: { name: "Gone", upTo: -12 },
   },
+  usePillarsOfSanity: false,
+  useSourcesOfStability: false,
   useTrauma: true,
   traumaTypes: fodgTraumaTypes(),
 };

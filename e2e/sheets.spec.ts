@@ -22,6 +22,7 @@ test("a PC's abilities switch between play and edit mode", async ({ page }) => {
   await expect(sheet.locator(".tab-strip > label")).toHaveText([
     "Abilities",
     "Combat",
+    "Psyche",
     "Equipment",
     "Notes",
   ]);
@@ -149,7 +150,7 @@ const quickDeletes = [
   {
     type: "bond",
     what: "a Bond",
-    tab: "Bonds",
+    tab: "Psyche",
     name: "Mom",
     settings: { useBonds: true },
   },
@@ -159,6 +160,24 @@ const quickDeletes = [
     tab: "Contacts",
     name: "Fred",
     settings: { useNetworkContacts: true, networkAbility: "Network" },
+  },
+  {
+    type: "pillarOfSanity",
+    what: "a Pillar",
+    tab: "Psyche",
+    name: "Human dignity",
+    settings: {
+      useStabilityRules: true,
+      useSanityRules: true,
+      usePillarsOfSanity: true,
+    },
+  },
+  {
+    type: "sourceOfStability",
+    what: "a Source",
+    tab: "Psyche",
+    name: "Alice",
+    settings: { useStabilityRules: true, useSourcesOfStability: true },
   },
 ] as const;
 
@@ -264,6 +283,8 @@ const followedFields = {
   personalDetail: { notes: "<p>Changed notes</p>" },
   bond: { notes: "<p>Changed notes</p>" },
   networkContact: { notes: "<p>Changed notes</p>" },
+  pillarOfSanity: { notes: "<p>Changed notes</p>" },
+  sourceOfStability: { notes: "<p>Changed notes</p>" },
   card: { description: "<p>Changed notes</p>" },
 } as const;
 

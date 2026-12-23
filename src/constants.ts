@@ -34,6 +34,8 @@ export const personalDetail = "personalDetail";
 export const card = "card";
 export const bond = "bond";
 export const networkContact = "networkContact";
+export const pillarOfSanity = "pillarOfSanity";
+export const sourceOfStability = "sourceOfStability";
 
 // assets
 // all generated through https://game-icons.net/
@@ -48,6 +50,8 @@ export const personalDetailIcon = `/systems/${systemId}/assets/icons/notebook.we
 export const cardIcon = `/systems/${systemId}/assets/icons/card.webp`;
 export const bondIcon = `/systems/${systemId}/assets/icons/transfuse.webp`;
 export const networkContactIcon = `/systems/${systemId}/assets/icons/rotary-phone.webp`;
+export const pillarOfSanityIcon = `/systems/${systemId}/assets/icons/ionic-column.webp`;
+export const sourceOfStabilityIcon = `/systems/${systemId}/assets/icons/anchor.webp`;
 
 // packs
 
@@ -87,7 +91,7 @@ export const nextTurn = `${systemId}.nextTurn`;
 export const editAttack = `${systemId}.editAttack`;
 export const editAbilityTest = `${systemId}.editAbilityTest`;
 export const requestHealing = `${systemId}.requestHealing`;
-export const editDetailLoss = `${systemId}.editDetailLoss`;
+export const editPillarLoss = `${systemId}.editPillarLoss`;
 
 // css classes
 export const abilityChatMessageClassName = "investigator-ability-test";
