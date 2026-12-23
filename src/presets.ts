@@ -204,12 +204,6 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   displayName: "Trail of Cthulhu (built-in)",
   // resisting one costs Stability, obeying gives some back
   personalDetails: [{ name: "Drive", type: "item", drive: true }],
-  // Pillars of Sanity are on the Psyche tab
-  longNotes: [
-    "Notes, Contacts etc.",
-    "Occupational Benefits",
-    "Sources of Stability",
-  ],
   hideTestDifficulty: true,
   // Player's Guide p. 86, and "Fighting Without Abilities" (p. 100)
   zeroRatedTests: unforgivingZeroRated,
@@ -348,7 +342,7 @@ export const nothingToFearPreset: PresetV1 = {
   combatAbilities: ["Scuffling", "Shooting", "Athletics"],
   occupationLabel: "Concept",
   personalDetails: [],
-  longNotes: ["Risk Factors", "Notes"],
+  longNotes: ["Risk Factors", "Sources of Stability", "Notes"],
   newPCPacks: [`${systemId}.${packNames.nothingToFearAbilities}`],
   newNPCPacks: [`${systemId}.${packNames.nothingToFearNPCAbilities}`],
   useBoost: false,
@@ -460,7 +454,13 @@ export const castingTheRunesPreset: PresetV1 = {
   combatAbilities: ["Scuffling", "Weapons"],
   occupationLabel: "Occupation",
   personalDetails: [{ name: "Drive", type: "item" }],
-  longNotes: ["Income", "Contacts", "Magic", "Things Encountered"],
+  longNotes: [
+    "Income",
+    "Contacts",
+    "Magic",
+    "Sources of Stability",
+    "Things Encountered",
+  ],
   newPCPacks: [`${systemId}.${packNames.castingTheRunesAbilities}`],
   newNPCPacks: [`${systemId}.${npcPackName}`],
   useBoost: false,

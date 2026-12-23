@@ -169,7 +169,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -92,31 +99,58 @@
+@@ -92,31 +99,59 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -215,6 +215,7 @@ exports[`reducer > should apply a preset 1`] = `
 +     "longNotes": Array [
 +       "Notes, Contacts etc.",
 +       "Occupational Benefits",
++       "Pillars of Sanity",
 +       "Sources of Stability",
 +     ],
       "mwHiddenShortNotes": Array [],
@@ -240,7 +241,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -126,38 +160,63 @@
+@@ -126,38 +161,63 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
