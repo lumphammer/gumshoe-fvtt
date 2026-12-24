@@ -32,6 +32,19 @@ test("a row's popover tests the ability, then closes", async ({ page }) => {
   await expect(lastChatMessage(page)).toContainText("Athletics");
 });
 
+test("a row's popover can be used from the keyboard", async ({ page }) => {
+  const actorId = await createActor(page, { name: "Typist", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", { rating: 4, pool: 4 });
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  await abilityRow(sheet, "Athletics").click();
+  const popover = page.getByRole("dialog", { name: "Athletics" });
+  await popover.getByRole("radio", { name: "0", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  const one = popover.getByRole("radio", { name: "1", exact: true });
+  await expect(one).toBeChecked();
+  await expect(one).toBeFocused();
+});
+
 test("Esc closes the popover, not the sheet, and starts it afresh", async ({
   page,
 }) => {

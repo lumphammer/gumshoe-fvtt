@@ -258,8 +258,6 @@ export const TabContainer = ({
           inset: "0",
           display: "flex",
           flexDirection: "column",
-          // the hidden radios: the labels after them are the tabs
-          "& input[type=radio]": { display: "none" },
         }),
       )}
     >
@@ -270,6 +268,9 @@ export const TabContainer = ({
           css({
             display: "flex",
             flexDirection: "row",
+            // the labels after them are the tabs. (Only the strip's own: the
+            // tabs' content may have radios too, which need to take focus.)
+            "& > input[type=radio]": { display: "none" },
             "&[data-measuring]": { width: "min-content" },
             "&[data-wrapped]": {
               display: "grid",

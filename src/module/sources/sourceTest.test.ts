@@ -44,6 +44,8 @@ describe("getSourceTestIn", () => {
   it("is at Difficulty 2, with a point from what's in the category", () => {
     expect(getSourceTestIn(pc(5), settings)).toMatchObject({
       difficulty: 2,
+      conditions: [],
+      maxUsefulSpend: 1,
       abilities: [
         { id: "Flattery", pool: 1 },
         { id: "Reassurance", pool: 0 },
@@ -65,7 +67,12 @@ describe("getSourceTestIn", () => {
         ...settings,
         useExhaustion: true,
       }),
-    ).toMatchObject({ difficulty: 3, isInNoStateToSpend: false });
+    ).toMatchObject({
+      difficulty: 3,
+      conditions: [{ kind: "exhausted", amount: 1 }],
+      maxUsefulSpend: 2,
+      isInNoStateToSpend: false,
+    });
   });
 
   it("is null with no Stability ability", () => {
