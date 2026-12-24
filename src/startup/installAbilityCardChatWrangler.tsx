@@ -15,6 +15,7 @@ import {
 } from "../components/messageCards/ConsciousnessCards";
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
+import { ChallengeCard } from "../components/messageCards/ChallengeCard";
 import { GroupTestCard } from "../components/messageCards/GroupTestCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
 import { PillarLossCard } from "../components/messageCards/PillarLossCard";
@@ -53,6 +54,7 @@ import {
   fromStoredDifficultyModifiers,
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
+import { isChallengeMessage } from "../module/challenges/ChallengeMessageModel";
 import { isGroupTestMessage } from "../module/groupTests/GroupTestMessageModel";
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
@@ -166,6 +168,31 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               group={chatMessage.system}
               ability={isAbilityItem(ability) ? ability : undefined}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
+      if (isChallengeMessage(chatMessage)) {
+        const { user, messages } = game;
+        renderCardNow(
+          el,
+          <StrictMode>
+            <ChallengeCard
+              msg={chatMessage}
+              challenge={chatMessage.system}
+              isGM={user.isGM}
+              // (one that's been deleted can't be seen by anyone)
+              secretTestIds={
+                user.isGM
+                  ? []
+                  : chatMessage.system.contributions.flatMap(
+                      ({ testId, isSecret }) =>
+                        isSecret && !messages.get(testId)?.isContentVisible
+                          ? [testId]
+                          : [],
+                    )
+              }
             />
           </StrictMode>,
         );

@@ -117,6 +117,12 @@ export const abilityTestMessageSchema = {
     required: true,
     initial: "",
   }),
+  /** the `challenge` message it counts towards, or "" */
+  challengeId: new StringField({
+    nullable: false,
+    required: true,
+    initial: "",
+  }),
   /**
    * What changed the Difficulty when the test was made (e.g. Shaken, or
    * Exhausted). Read through `fromStoredDifficultyModifier`.

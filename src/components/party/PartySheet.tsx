@@ -12,6 +12,7 @@ import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import type { PartyActor } from "../../module/actors/party";
 import { assertPartyActor } from "../../module/actors/party";
 import { callTeamCrisis } from "../../module/bonds/callTeamCrisis";
+import { startChallengeOrWarn } from "../../module/challenges/startChallenge";
 import { areBondsOn } from "../../module/stability/settings";
 import { useTheme } from "../../hooks/useTheme";
 import { CSSReset } from "../CSSReset";
@@ -37,6 +38,7 @@ const PartySheetBody = ({ party }: { party: PartyActor }) => {
   }));
   const theme = useTheme();
   const bondsOn = useSettings((s) => areBondsOn(s));
+  const mwStyle = useSettings((s) => s.useMwStyleAbilities);
   const packIds = useSettings((s) => s.newPCPacks);
   // the PCs among the members, in order (any that are missing are skipped)
   const actors = useActorsSnapshot(header.actorIds, (snapshots) =>
@@ -47,6 +49,7 @@ const PartySheetBody = ({ party }: { party: PartyActor }) => {
   );
   const isGM = game.user?.isGM ?? false;
   const callTeamCrisisTooltip = getTranslated("CallTeamCrisisTooltip");
+  const startChallengeTooltip = getTranslated("StartAContinuingChallenge");
 
   // the abilities in the packs for new PCs, which every row is drawn from
   const [abilities, setAbilities] = useState<PartyAbilityView[]>([]);
@@ -128,6 +131,21 @@ const PartySheetBody = ({ party }: { party: PartyActor }) => {
               >
                 <i className="fas fa-bolt" />
                 <Translate>Team Crisis</Translate>
+              </Button>
+            )}
+            {/* it's with the token controls too, but those need a scene */}
+            {!mwStyle && isGM && (
+              <Button
+                className={css({
+                  width: "auto",
+                  margin: 0,
+                  whiteSpace: "nowrap",
+                })}
+                title={startChallengeTooltip}
+                onClick={() => startChallengeOrWarn()}
+              >
+                <i className="fas fa-mountain" />{" "}
+                <Translate>Challenge</Translate>
               </Button>
             )}
           </div>

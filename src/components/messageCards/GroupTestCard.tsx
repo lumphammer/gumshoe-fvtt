@@ -6,10 +6,9 @@ import { systemLogger } from "../../functions/utilities";
 import { useActorByUuid } from "../../hooks/useActorByUuid";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useSnapshot, useSnapshotSelector } from "../../hooks/useSnapshot";
-import { useActorListSnapshot } from "../../hooks/useActorsSnapshot";
+import { useOwnedUuids } from "../../hooks/useOwnedUuids";
 import { useUserTargets } from "../../hooks/useUserTargets";
 import { assertGame } from "../../functions/isGame";
-import { InvestigatorActor } from "../../module/actors/InvestigatorActor";
 import { getCrisisTeammateCandidatesIn } from "../../module/bonds/crisis";
 import {
   askForGroupTest,
@@ -29,7 +28,6 @@ import {
 } from "../../module/groupTests/rules";
 import type { AbilityItem } from "../../module/items/exports";
 import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
-import { canUser } from "../../module/permissions";
 import { getWorldActorsStore } from "../../module/snapshots/documentStores";
 import { getHasActiveGMStore } from "../../module/snapshots/gameStores";
 import { css } from "../../styled-system/css";
@@ -158,34 +156,6 @@ const JoinForm = ({ candidates, abilityName, busy, onJoin }: JoinFormProps) => {
   );
 };
 
-const getActor = (uuid: string) => {
-  const actor = fromUuidSync(uuid);
-  return actor instanceof InvestigatorActor ? actor : null;
-};
-
-/**
- * Which of these actors this user owns (and can be on this card, if there is
- * one), following that changing. The actors are looked up on every render, so
- * this isn't compiled.
- */
-function useOwnedUuids(
-  uuids: readonly string[],
-  message: GroupTestMessage | null,
-): string[] {
-  "use no memo";
-  const actors = uuids.map(getActor);
-  return useActorListSnapshot(actors, () =>
-    uuids.filter((_, i) => {
-      const actor = actors[i];
-      return (
-        actor !== null &&
-        canUser(actor, "OWNER") &&
-        (message === null || canBeOnGroupTest(message, actor))
-      );
-    }),
-  );
-}
-
 type GroupTestCardProps = {
   msg: GroupTestMessage;
   /** plain data, as it was when the card was rendered */
@@ -234,13 +204,10 @@ export const GroupTestCard = ({ msg, group, ability }: GroupTestCardProps) => {
       canLead: canLeadGroupTest(game.user, msg),
     };
   });
-  const removable = useOwnedUuids(
-    helpers.map(({ actorUuid }) => actorUuid),
-    null,
-  );
+  const removable = useOwnedUuids(helpers.map(({ actorUuid }) => actorUuid));
   const joinable = useOwnedUuids(
     others.map(({ uuid }) => uuid),
-    msg,
+    (actor) => canBeOnGroupTest(msg, actor),
   );
   const candidates = others.filter(({ uuid }) => joinable.includes(uuid));
   const [busy, setBusy] = useState(false);
