@@ -52,6 +52,7 @@ export const bondIcon = `/systems/${systemId}/assets/icons/transfuse.webp`;
 export const networkContactIcon = `/systems/${systemId}/assets/icons/rotary-phone.webp`;
 export const pillarOfSanityIcon = `/systems/${systemId}/assets/icons/ionic-column.webp`;
 export const sourceOfStabilityIcon = `/systems/${systemId}/assets/icons/anchor.webp`;
+export const challengeIcon = `/systems/${systemId}/assets/icons/peaks.webp`;
 
 // packs
 

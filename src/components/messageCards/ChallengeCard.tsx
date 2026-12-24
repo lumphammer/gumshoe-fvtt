@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { challengeIcon } from "../../constants";
 import { getTranslated } from "../../functions/getTranslated";
 import { signed } from "../../functions/signed";
 import { systemLogger } from "../../functions/utilities";
@@ -15,9 +16,6 @@ import { css, cx } from "../../styled-system/css";
 import { nativeStatus } from "../native/nativeStatus";
 import { Translate } from "../Translate";
 import { CardFrame } from "./CardFrame";
-
-const imageUrl =
-  "icons/environment/wilderness/cave-entrance-mountain-blue.webp";
 
 const rowClass = css({
   display: "flex",
@@ -81,7 +79,7 @@ export const ChallengeCard = ({
   return (
     <CardFrame
       testId="challenge-card"
-      imageUrl={imageUrl}
+      imageUrl={challengeIcon}
       headline={
         <span className={css({ overflowWrap: "anywhere" })}>{name}</span>
       }
