@@ -231,6 +231,11 @@ Each entry is a custom property on the themed root (`--inv-` and the name in
 kebab case: `surfaceNested` is `--inv-surface-nested`), and a Panda token
 (`colors.surfaceNested`).
 
+An entry can use other entries (`var(--inv-accent)`), but no custom property that
+the theme sets anywhere else, such as on `appFrame`: a themed root isn't always
+in a window of ours (a popover opened from a chat card has one of its own), and
+there the entry would be invalid.
+
 | Entry                                                      | Meaning                                                                                                                                                                                                              |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `polarity`                                                 | `light` or `dark`. Sets `color-scheme` on the themed root, so scrollbars and native controls match                                                                                                                   |

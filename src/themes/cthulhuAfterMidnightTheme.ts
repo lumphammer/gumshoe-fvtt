@@ -23,6 +23,9 @@ import { defineThemeV2 } from "./theme";
 //     oklch(75.8% 0.145 90) 100%)
 //   `;
 
+// const accent = "oklch(0.7 0.06 195)";
+const accent = "oklch(0.8 0.07 67)";
+
 const copper02 = `
   linear-gradient(90deg,
   oklch(56.4% 0.105 67) 0%,
@@ -56,7 +59,7 @@ const textShadow = [
 const smallBackdrop = {
   backgroundImage: [
     // `linear-gradient(to top, #0000 0%, #0000 70%, #000f 100%)`,
-    "linear-gradient(oklch(from var(--accent) 0.05 0.1 h / 50%))",
+    "linear-gradient(oklch(from var(--inv-accent) 0.05 0.1 h / 50%))",
     `url(systems/${systemId}/assets/wallpaper/annie-spratt-osuiatBDTww-unsplash.webp)`,
   ].join(","),
 };
@@ -69,18 +72,18 @@ export const cthulhuAfterMidnightTheme = defineThemeV2({
     polarity: "dark",
     wallpaper: "#222",
     // surface: "oklch(0.25 0.005 195deg / 100%)",
-    surface: "oklch(from var(--accent) 0.25 0.005 h / 100%)",
-    surfaceNested: "oklch(from var(--accent) 0.3 0.005 h / 100%)",
-    control: "oklch(from var(--accent) 0.35 0.005 h / 100%)",
-    text: "oklch(from var(--accent) 0.8 0.005 h / 100%)",
-    accent: "var(--accent)",
-    line: "oklch(from var(--accent) 0.4 0.005 h / 100%)",
-    feedback: "var(--accent)",
+    surface: `oklch(from ${accent} 0.25 0.005 h / 100%)`,
+    surfaceNested: `oklch(from ${accent} 0.3 0.005 h / 100%)`,
+    control: `oklch(from ${accent} 0.35 0.005 h / 100%)`,
+    text: `oklch(from ${accent} 0.8 0.005 h / 100%)`,
+    accent,
+    line: `oklch(from ${accent} 0.4 0.005 h / 100%)`,
+    feedback: accent,
     danger: "#cc0000",
     warning: "#d68a00",
     success: "#008000",
     info: "#2b6cb0",
-    textMuted: "oklch(from var(--accent) 0.7 0.005 h / 100%)",
+    textMuted: `oklch(from ${accent} 0.7 0.005 h / 100%)`,
     onAccent: "black",
     cardGap: "0.5em 0.5em",
   },
@@ -94,8 +97,6 @@ export const cthulhuAfterMidnightTheme = defineThemeV2({
     appFrame: {
       base: {
         root: {
-          // "--accent": "oklch(0.7 0.06 195)",
-          "--accent": "oklch(0.8 0.07 67)",
           "--gold": "oklch(0.56 0.105 67 / 50%)",
           "--light-gold": "oklch(from var(--gold) 0.9 0.02 h)",
           borderColor: "oklch(0.53 0.07 69.22 / 0.5)",
@@ -123,7 +124,7 @@ export const cthulhuAfterMidnightTheme = defineThemeV2({
             backgroundBlendMode: "normal",
             backgroundImage: [
               `linear-gradient(to bottom, #0000 0%, #0000 60px, #000a 120px)`,
-              // "linear-gradient(oklch(from var(--accent) 0.05 0.1 h / 50%))",
+              // "linear-gradient(oklch(from var(--inv-accent) 0.05 0.1 h / 50%))",
               `url(systems/${systemId}/assets/wallpaper/north_studio-marble-2398956_1280.webp)`,
               // `url(systems/${systemId}/assets/wallpaper/annie-spratt-osuiatBDTww-unsplash.webp)`,
             ].join(","),
@@ -202,7 +203,7 @@ export const cthulhuAfterMidnightTheme = defineThemeV2({
       base: {
         background: "none",
         // background: "oklch(from var(--inv-surface) l c  h / 50%)",
-        // background: "oklch(from var(--accent) 0.15 0.005 h / 70%)",
+        // background: "oklch(from var(--inv-accent) 0.15 0.005 h / 70%)",
       },
     },
     panel: {
