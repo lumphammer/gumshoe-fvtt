@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { getPool, openAbilitySheet, setUpPlayerTest } from "./abilityTests.ts";
 import {
@@ -98,6 +98,17 @@ async function postTest(page: Page, actorId: string, contestTurn: number) {
     { actorId, contestTurn },
   );
 }
+
+/** How far a switch's thumb is from its left and right ends */
+const getThumbGaps = (toggle: Locator) =>
+  toggle.evaluate((track) => {
+    const outer = track.getBoundingClientRect();
+    const inner = track.firstElementChild!.getBoundingClientRect();
+    return {
+      left: inner.left - outer.left,
+      right: outer.right - inner.right,
+    };
+  });
 
 const waitingFor = (page: Page, name: string) =>
   expect(contestCard(page).getByTestId("contest-waiting")).toHaveText(
@@ -322,6 +333,25 @@ test("the GM starts one from the party sheet", async ({ page }) => {
   await expect(
     contestCard(page).getByRole("button", { name: "Test for Ghoul" }),
   ).toBeVisible();
+});
+
+test("a switch in a card's panel keeps its shape", async ({ page }) => {
+  const ada = await makeContestant(page, "Ada", "pc");
+  const thug = await makeContestant(page, "Thug", "npc");
+  await startContest(page, [{ actorId: ada }, { actorId: thug }]);
+  await contestCard(page).getByRole("button", { name: "Test for Ada" }).click();
+  const toggle = page.getByRole("switch", { name: "Raise" });
+  const { width, height } = (await toggle.boundingBox())!;
+  expect(width / height).toBeCloseTo(2, 1);
+  const off = await getThumbGaps(toggle);
+  expect(off.left).toBeGreaterThan(0);
+  expect(off.left).toBeLessThan(5);
+  await toggle.click();
+  // (it slides)
+  await expect
+    .poll(async () => (await getThumbGaps(toggle)).right)
+    .toBeLessThan(5);
+  expect((await getThumbGaps(toggle)).right).toBeGreaterThan(0);
 });
 
 test.describe("with the canvas", () => {
