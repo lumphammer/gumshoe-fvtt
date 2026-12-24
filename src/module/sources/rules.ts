@@ -27,6 +27,22 @@ export function getSourceTestMargin({
 }
 
 /**
+ * The most Stability that's worth spending on a test. A point spent adds one
+ * to the margin, but it's one down already, so all it can do is turn a
+ * failure into a success: this is enough for any roll that can succeed.
+ */
+export function getMaxUsefulSpend({
+  difficulty,
+  oneAlwaysFails,
+}: {
+  difficulty: number;
+  /** zero-rated, under some games' rules: then nothing can rescue a 1 */
+  oneAlwaysFails: boolean;
+}): number {
+  return Math.max(0, difficulty - (oneAlwaysFails ? 2 : 1));
+}
+
+/**
  * The Stability pool after a test: the points spent on it come off first,
  * then the margin goes on, up to what the pool refreshes to
  */

@@ -793,6 +793,8 @@
   "investigator.RegainAbilityName": "Regain {AbilityName}",
   "investigator.RegainAbilityNameWithName": "Regain {AbilityName} with {Name}",
   "investigator.SourceTestHint": "In a scene together, spend a point and make a {AbilityName} test at Difficulty {Difficulty}. A success regains the margin; a failure loses the Source.",
+  "investigator.SourceSpendMakesSure": "{AbilityName} spent doesn't get you any more back, but a spend of {Points} can't fail.",
+  "investigator.SourceSpendHelps": "{AbilityName} spent doesn't get you any more back. It only helps you to succeed.",
   "investigator.Spend1From": "Spend 1 from",
   "investigator.NamePoolLeft": "{Name} ({Pool} left)",
   "investigator.NoCategoryPointsLeft": "They have no {Category} points left to spend.",

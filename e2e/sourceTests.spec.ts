@@ -60,6 +60,12 @@ test("time with a Source regains the margin", async ({ page }) => {
   await expect(panel.getByLabel("Spend 1 from")).toHaveText(
     "Reassurance (2 left)",
   );
+  // more than 1 would make no difference
+  await expect(panel.getByRole("radio")).toHaveCount(2);
+  await expect(panel.getByTestId("source-spend-hint")).toContainText(
+    "a spend of 1 can't fail",
+  );
+  await expect(panel.getByTestId("conditions-warning")).toHaveCount(0);
   await panel.getByText("1", { exact: true }).click();
   await panel.getByRole("button", { name: "Test" }).click();
   await expect(panel).toHaveCount(0);
@@ -98,6 +104,34 @@ test("failing loses the Source", async ({ page }) => {
   });
   // not until they're reconciled
   await expect(open).toHaveCount(0);
+});
+
+test("it says why it's harder, and a bigger spend can help", async ({
+  page,
+}) => {
+  const { actorId, sourceId } = await setUpNicholls(page);
+  await setSettings(page, { useExhaustion: true });
+  await page.evaluate(async (actorId) => {
+    await game.actors
+      .get(actorId)!
+      .toggleStatusEffect("exhausted", { active: true });
+  }, actorId);
+  const source = await openSheet(page, `Actor.${actorId}.Item.${sourceId}`);
+  await source.getByRole("button", { name: "Regain Stability" }).click();
+  const panel = source.getByTestId("source-test-panel");
+  await expect(panel).toContainText("Difficulty 3");
+  await expect(panel.getByTestId("conditions-warning")).toContainText(
+    "Exhausted",
+  );
+  await expect(panel.getByRole("radio")).toHaveCount(3);
+  await panel.getByText("2", { exact: true }).click();
+  await forceDice(page, 1);
+  await panel.getByRole("button", { name: "Test" }).click();
+  await expect(panel).toHaveCount(0);
+  // 1 + 2 just makes it: the 2 spent are gone, but not the Source
+  await expect
+    .poll(() => getState(page, actorId))
+    .toEqual({ stability: 1, reassurance: 1, isLost: false });
 });
 
 test("it takes a point to spend", async ({ page }) => {

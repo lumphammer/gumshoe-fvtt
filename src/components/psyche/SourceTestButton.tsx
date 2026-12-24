@@ -14,6 +14,7 @@ import { testWithSource } from "../../module/sources/testWithSource";
 import { hasZeroRatedPenalties } from "../../module/zeroRated/rules";
 import { css, cx } from "../../styled-system/css";
 import { button, displayText } from "../../styled-system/recipes";
+import { ConditionsWarning } from "../abilities/ConditionsWarning";
 import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Callout } from "../Callout";
 import { RollPopover } from "../characters/RollPopover";
@@ -53,11 +54,20 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
       </Translate>
     );
   }
-  const { stability, zeroRated, difficulty, isInNoStateToSpend } = test;
+  const {
+    stability,
+    zeroRated,
+    difficulty,
+    conditions,
+    maxUsefulSpend,
+    isInNoStateToSpend,
+  } = test;
   // only what has a point to spend, which may have changed since it was picked
   const abilities = test.abilities.filter(({ pool }) => pool >= sourceTestCost);
   const ability = abilities.find(({ id }) => id === pickedId) ?? abilities[0];
-  const maxSpend = Math.max(0, stability.pool);
+  const maxSpend = Math.min(maxUsefulSpend, Math.max(0, stability.pool));
+  const canMakeSure =
+    maxSpend === maxUsefulSpend && !zeroRated?.oneIsDamagingFailure;
   const spend = Math.min(pickedSpend, maxSpend);
 
   const onTest = () => {
@@ -122,15 +132,36 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
               ))}
             </Select>
           </GridField>
-          <GridField label={stability.name} noTranslate noLabel>
-            <SpendButtons
-              value={spend}
-              onChange={setPickedSpend}
-              max={maxSpend}
-              disabled={maxSpend === 0}
-              overflowToMax
-            />
-          </GridField>
+          {maxUsefulSpend > 0 && (
+            <GridField label={stability.name} noTranslate noLabel>
+              <SpendButtons
+                value={spend}
+                onChange={setPickedSpend}
+                max={maxSpend}
+                highest={maxUsefulSpend}
+                disabled={maxSpend === 0}
+                overflowToMax
+              />
+              <div
+                data-testid="source-spend-hint"
+                className={css({ fontSize: "0.9em", marginTop: "0.3em" })}
+              >
+                <Translate
+                  values={{
+                    AbilityName: stability.name,
+                    Points: String(maxUsefulSpend),
+                  }}
+                >
+                  {canMakeSure ? "SourceSpendMakesSure" : "SourceSpendHelps"}
+                </Translate>
+              </div>
+            </GridField>
+          )}
+        </InputGrid>
+      )}
+      {!zeroRated?.needsRating && conditions.length > 0 && (
+        <InputGrid>
+          <ConditionsWarning modifiers={conditions} use="trauma" />
         </InputGrid>
       )}
       {isInNoStateToSpend && (
@@ -152,6 +183,7 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
       )}
       <Button
         kind="cta"
+        className={css({ width: "auto", margin: "0" })}
         disabled={
           busy || ability === undefined || zeroRated?.needsRating === true
         }

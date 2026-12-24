@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SourceTestRecord } from "./rules";
 import {
+  getMaxUsefulSpend,
   getSourceTestMargin,
   getStabilityAfterSourceTest,
   parseSourceTestRecord,
@@ -19,6 +20,37 @@ describe("getSourceTestMargin", () => {
     ["failed1", 4, 2, 0],
   ] as const)("%s, %i against %i: %i", (outcome, total, difficulty, margin) => {
     expect(getSourceTestMargin({ outcome, total, difficulty })).toBe(margin);
+  });
+});
+
+describe("getMaxUsefulSpend", () => {
+  it.each([
+    [2, false, 1],
+    [3, false, 2],
+    // a 1 fails anyway, and a 2 already makes it
+    [2, true, 0],
+    [4, true, 2],
+    [1, false, 0],
+  ])(
+    "Difficulty %i, 1 always fails %s: %i",
+    (difficulty, oneAlwaysFails, n) => {
+      expect(getMaxUsefulSpend({ difficulty, oneAlwaysFails })).toBe(n);
+    },
+  );
+
+  it("changes nothing on a roll which succeeds, and more is no better", () => {
+    const net = (die: number, spend: number) =>
+      getStabilityAfterSourceTest({
+        pool: 10,
+        spend,
+        margin: die + spend - 3,
+        target: 20,
+      });
+    for (const die of [3, 4, 5, 6]) {
+      expect([1, 2, 3, 4].map((spend) => net(die, spend))).toEqual(
+        Array(4).fill(net(die, 0)),
+      );
+    }
   });
 });
 

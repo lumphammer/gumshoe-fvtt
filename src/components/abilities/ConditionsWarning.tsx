@@ -9,7 +9,7 @@ import { Translate } from "../Translate";
 
 const messages = {
   test: "ConditionsChangeDifficulty",
-  /** the Difficulty is shown, with these in it */
+  /** the Difficulty is shown, with these in it (as with a Source, too) */
   trauma: "ConditionsAreInDifficulty",
   attack: "ConditionsChangeHitThreshold",
   spend: "ConditionsPreventSpends",
