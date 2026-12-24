@@ -29,6 +29,12 @@ import { getPoweringAbilityIn } from "../../module/items/findGeneralAbility";
 import { isBondItem } from "../../module/items/bond";
 import type { AbilityItem } from "../../module/items/exports";
 import { isGeneralAbilityItem } from "../../module/items/generalAbility";
+import {
+  startGroupTest,
+  warnGroupTestFailed,
+} from "../../module/groupTests/groupTests";
+import type { TestGroup } from "../../module/groupTests/rules";
+import { getGroupDifficultyModifiers } from "../../module/groupTests/rules";
 import { canHeal } from "../../module/healing/rules";
 import {
   areBondsOn,
@@ -79,6 +85,8 @@ interface AbilityTestProps {
   initialPotentialLoss?: number;
   /** Called once a Stability test against trauma has been made */
   onTraumaTest?: () => void;
+  /** Making the test of a group others have joined (see `module/groupTests`) */
+  group?: TestGroup;
 }
 
 export const AbilityTest = memo(function AbilityTest({
@@ -87,6 +95,7 @@ export const AbilityTest = memo(function AbilityTest({
   onDone,
   initialPotentialLoss,
   onTraumaTest,
+  group,
 }: AbilityTestProps) {
   const methods = useSystemMethods(item);
   const [spend, setSpend] = useState(0);
@@ -206,8 +215,12 @@ export const AbilityTest = memo(function AbilityTest({
   });
   const { isStability, bonds, canExhaust, actorName, spendRefund, reveals } =
     fromActor;
+  // (a trauma test is only about whoever's shocked)
   const canTestTrauma =
-    isStability && isPCActor(actor) && traumaTypes.length > 0;
+    group === undefined &&
+    isStability &&
+    isPCActor(actor) &&
+    traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
   const traumaDifficulty = canTestTrauma ? fromActor.traumaDifficulty : null;
   // a trauma test doesn't use the ability, so it isn't powered
@@ -294,7 +307,12 @@ export const AbilityTest = memo(function AbilityTest({
     } else {
       void methods.testAbility(
         spend,
-        { bondSpends: spends, poweringSpend: usedPoweringSpend, extraDie },
+        {
+          bondSpends: spends,
+          poweringSpend: usedPoweringSpend,
+          extraDie,
+          groupTestId: group?.messageId,
+        },
         pickedDifficulty,
       );
     }
@@ -321,6 +339,17 @@ export const AbilityTest = memo(function AbilityTest({
     setSpend(0);
     onDone?.();
   }, [confirmSpendAbility, spend, onDone]);
+
+  const handleClickTogether = () => {
+    setSpending(true);
+    startGroupTest(item)
+      .then(() => onDone?.())
+      .catch((error: unknown) => {
+        systemLogger.error("Failed to start a group test", error);
+        warnGroupTestFailed();
+      })
+      .finally(() => setSpending(false));
+  };
 
   const handleHealed = () => {
     setSpend(0);
@@ -525,19 +554,21 @@ export const AbilityTest = memo(function AbilityTest({
             flexDirection: "row",
           })}
         >
-          <Button
-            className={css({ flex: "[1]" })}
-            disabled={(spend === 0 && reveals === null) || spending}
-            onClick={handleClickSpend}
-          >
-            <Translate>
-              {isGeneral
-                ? "Simple Spend"
-                : reveals !== null && spend === 0
-                  ? "UseWithoutSpending"
-                  : "Spend"}
-            </Translate>
-          </Button>
+          {group === undefined && (
+            <Button
+              className={css({ flex: "[1]" })}
+              disabled={(spend === 0 && reveals === null) || spending}
+              onClick={handleClickSpend}
+            >
+              <Translate>
+                {isGeneral
+                  ? "Simple Spend"
+                  : reveals !== null && spend === 0
+                    ? "UseWithoutSpending"
+                    : "Spend"}
+              </Translate>
+            </Button>
+          )}
           {isGeneral && (
             <Button
               kind="cta"
@@ -550,7 +581,20 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
+      {isGeneral && trauma === undefined && group === undefined && (
+        <GridFieldStacked>
+          <Button
+            disabled={needsRating || spending}
+            onClick={handleClickTogether}
+            title={getTranslated("TestTogetherHint")}
+            className={css({ width: "100%", margin: "0" })}
+          >
+            <Translate>TestTogether</Translate> <i className="fa fa-users" />
+          </Button>
+        </GridFieldStacked>
+      )}
       {isGeneral &&
+        group === undefined &&
         actor !== null &&
         isGeneralAbilityItem(item) &&
         canHeal(ability.name, ability.system.healing) && (
@@ -586,7 +630,10 @@ export const AbilityTest = memo(function AbilityTest({
       )}
       {!needsRating && (
         <ConditionsWarning
-          modifiers={fromActor.conditions}
+          modifiers={[
+            ...fromActor.conditions,
+            ...getGroupDifficultyModifiers(group?.helpers ?? []),
+          ]}
           use={!isGeneral ? "spend" : trauma !== undefined ? "trauma" : "test"}
         />
       )}

@@ -3,6 +3,7 @@ import { memo } from "react";
 import { getTranslated } from "../../functions/getTranslated";
 import { openSheet } from "../../functions/openSheet";
 import { useItemSnapshot } from "../../hooks/useItemSnapshot";
+import type { TestGroup } from "../../module/groupTests/rules";
 import type { AbilityItem } from "../../module/items/exports";
 import { css, cx } from "../../styled-system/css";
 import { displayText } from "../../styled-system/recipes";
@@ -20,6 +21,8 @@ interface AbilityRollPanelProps {
   onTraumaTest?: () => void;
   /** A Stability test against trauma to start with, at this potential loss */
   initialPotentialLoss?: number;
+  /** Making the test of a group others have joined (see `module/groupTests`) */
+  group?: TestGroup;
 }
 
 /**
@@ -32,6 +35,7 @@ export const AbilityRollPanel = memo(function AbilityRollPanel({
   onClose,
   onTraumaTest,
   initialPotentialLoss,
+  group,
 }: AbilityRollPanelProps) {
   const ability = useItemSnapshot(item);
   const { name, system } = ability;
@@ -101,6 +105,7 @@ export const AbilityRollPanel = memo(function AbilityRollPanel({
         ability={ability}
         initialPotentialLoss={initialPotentialLoss}
         onTraumaTest={onTraumaTest}
+        group={group}
         onDone={onClose}
       />
     </div>

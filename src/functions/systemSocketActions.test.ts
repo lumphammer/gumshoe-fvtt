@@ -35,6 +35,15 @@ it.each([
   },
   { type: "requestHealing" },
   { type: "requestHealing", request: { kind: "undo" } },
+  { type: "requestGroupTest", request: { kind: "cancel" } },
+  {
+    type: "requestGroupTest",
+    request: { kind: "join", messageId: "m", actorUuid: "a", assist: 1.5 },
+  },
+  {
+    type: "requestGroupTest",
+    request: { kind: "tested", messageId: "m", testId: "t", actorUuids: [1] },
+  },
 ])("rejects an invalid system socket action: %j", (action) => {
   expect(isSystemSocketAction(action)).toBe(false);
 });
@@ -48,6 +57,22 @@ it.each([
     edit: { kind: "applyDamage", targetId: "t", undo: true },
   },
   { type: "requestHealing", request: { kind: "undo", messageId: "m" } },
+  {
+    type: "requestGroupTest",
+    request: { kind: "start", abilityUuid: "a", isPrivate: false },
+  },
+  {
+    type: "requestGroupTest",
+    request: { kind: "join", messageId: "m", actorUuid: "a", assist: null },
+  },
+  {
+    type: "requestGroupTest",
+    request: { kind: "leave", messageId: "m", actorUuid: "a" },
+  },
+  {
+    type: "requestGroupTest",
+    request: { kind: "tested", messageId: "m", testId: "t", actorUuids: [] },
+  },
 ])("accepts the system socket action: %j", (action) => {
   expect(isSystemSocketAction(action)).toBe(true);
 });
@@ -59,6 +84,7 @@ it("dispatches only the requested command with the authenticated user ID", () =>
     editAttack: vi.fn(),
     editAbilityTest: vi.fn(),
     requestHealing: vi.fn(),
+    requestGroupTest: vi.fn(),
     editPillarLoss: vi.fn(),
   };
 
@@ -82,6 +108,7 @@ it("dispatches an attack edit without extra properties", () => {
     editAttack: vi.fn(),
     editAbilityTest: vi.fn(),
     requestHealing: vi.fn(),
+    requestGroupTest: vi.fn(),
     editPillarLoss: vi.fn(),
   };
   const edit = {

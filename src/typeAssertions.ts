@@ -1,6 +1,7 @@
 import { hasOwnProperty } from "./functions/utilities";
 import { isAbilityTestEdit } from "./module/abilityTests/abilityTestEdits";
 import { isAttackEdit } from "./module/attacks/attackEdits";
+import { isGroupTestRequest } from "./module/groupTests/rules";
 import { isHealingRequest } from "./module/healing/rules";
 import { isPillarLossEdit } from "./module/pillars/pillarLossEdits";
 import type { EquipmentFieldType, SystemSocketAction } from "./types";
@@ -55,6 +56,13 @@ export function isSystemSocketAction(x: unknown): x is SystemSocketAction {
       Object.keys(x).length === 2 &&
       hasOwnProperty(x, "request") &&
       isHealingRequest(x["request"])
+    );
+  }
+  if (x["type"] === "requestGroupTest") {
+    return (
+      Object.keys(x).length === 2 &&
+      hasOwnProperty(x, "request") &&
+      isGroupTestRequest(x["request"])
     );
   }
   return false;

@@ -3,6 +3,7 @@ import type { EquipmentFieldMetadata } from "@lumphammer/investigator-fvtt-types
 import type * as constants from "./constants";
 import type { AbilityTestEdit } from "./module/abilityTests/abilityTestEdits";
 import type { AttackEdit } from "./module/attacks/attackEdits";
+import type { GroupTestRequest } from "./module/groupTests/rules";
 import type { HealingRequest } from "./module/healing/rules";
 import type { PillarLossEdit } from "./module/pillars/pillarLossEdits";
 // SOCKET STUFF ----------------------------------------------------------------
@@ -44,6 +45,13 @@ export type EditAbilityTestArgs = {
 export type RequestHealingArgs = { request: HealingRequest };
 
 /**
+ * args passed to the `requestGroupTest` hook: everyone but the active GM sends
+ * this to get the GM's client to post or change a group test card (see
+ * `module/groupTests`).
+ */
+export type RequestGroupTestArgs = { request: GroupTestRequest };
+
+/**
  * args passed to the `editPillarLoss` hook: everyone but the active GM sends
  * this to get the GM's client to settle a card about losing Pillars of Sanity
  * (see `module/pillars`).
@@ -70,6 +78,9 @@ export type SystemSocketAction =
   | ({
       type: "requestHealing";
     } & RequestHealingArgs)
+  | ({
+      type: "requestGroupTest";
+    } & RequestGroupTestArgs)
   | ({
       type: "editPillarLoss";
     } & EditPillarLossArgs);

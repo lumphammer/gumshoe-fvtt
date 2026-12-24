@@ -8,7 +8,7 @@ import { getDifficultyModifierName } from "./difficultyModifierName";
 import type { AbilityTestMessage } from "./AbilityTestMessageModel";
 import { summariseDraws } from "./draws";
 import { editAbilityTest } from "./editAbilityTest";
-import { formatAbilityDraw, formatSpend } from "./formatDraws";
+import { formatAbilityDraw, formatAssists, formatSpend } from "./formatDraws";
 import {
   difficultyChoices,
   fromStoredDifficultyModifiers,
@@ -32,8 +32,14 @@ function element<K extends keyof HTMLElementTagNameMap>(
  * user-supplied.
  */
 function buildContent(message: AbilityTestMessage): string {
-  const { abilityName, spend, rollPerPoint, draws, difficultyModifiers } =
-    message.system;
+  const {
+    abilityName,
+    spend,
+    rollPerPoint,
+    draws,
+    assists,
+    difficultyModifiers,
+  } = message.system;
   const { bonds, abilities } = summariseDraws(draws);
   const wrapper = element("div");
   wrapper.append(
@@ -54,6 +60,9 @@ function buildContent(message: AbilityTestMessage): string {
   );
   for (const ability of abilities) {
     wrapper.append(element("p", formatAbilityDraw(ability)));
+  }
+  if (assists.length > 0) {
+    wrapper.append(element("p", formatAssists(assists)));
   }
   for (const modifier of fromStoredDifficultyModifiers(difficultyModifiers)) {
     wrapper.append(

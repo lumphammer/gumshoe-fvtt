@@ -8,6 +8,7 @@ import { assertGame } from "../../functions/isGame";
 import { requestEditAbilityTest } from "../../functions/utilities";
 import { settings } from "../../settings/settings";
 import { InvestigatorItem } from "../items/InvestigatorItem";
+import { reopenGroupTest } from "../groupTests/groupTests";
 import type { AbilityTestEdit } from "./abilityTestEdits";
 import { canMakeAbilityTestEdit } from "./abilityTestEdits";
 import type { AbilityTestMessage } from "./AbilityTestMessageModel";
@@ -160,6 +161,9 @@ async function performAbilityTestEditNow(
       // mark it first, so the points can't come back twice
       await message.update({ system: { status: "cancelled" } });
       await refundRequest(message);
+      if (message.system.groupTestId !== "") {
+        await reopenGroupTest(message.system.groupTestId, message.id ?? "");
+      }
       return;
     }
     case "setDifficulty": {

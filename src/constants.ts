@@ -91,6 +91,7 @@ export const nextTurn = `${systemId}.nextTurn`;
 export const editAttack = `${systemId}.editAttack`;
 export const editAbilityTest = `${systemId}.editAbilityTest`;
 export const requestHealing = `${systemId}.requestHealing`;
+export const requestGroupTest = `${systemId}.requestGroupTest`;
 export const editPillarLoss = `${systemId}.editPillarLoss`;
 
 // css classes

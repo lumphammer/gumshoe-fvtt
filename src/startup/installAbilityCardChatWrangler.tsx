@@ -15,6 +15,7 @@ import {
 } from "../components/messageCards/ConsciousnessCards";
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
+import { GroupTestCard } from "../components/messageCards/GroupTestCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
 import { PillarLossCard } from "../components/messageCards/PillarLossCard";
 import { RevelationCard } from "../components/messageCards/RevelationCard";
@@ -52,6 +53,7 @@ import {
   fromStoredDifficultyModifiers,
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
+import { isGroupTestMessage } from "../module/groupTests/GroupTestMessageModel";
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
 import {
@@ -155,6 +157,20 @@ export const installAbilityCardChatWrangler = () => {
         );
         return;
       }
+      if (isGroupTestMessage(chatMessage)) {
+        const ability = fromUuidSync(chatMessage.system.abilityUuid);
+        renderCardNow(
+          el,
+          <StrictMode>
+            <GroupTestCard
+              msg={chatMessage}
+              group={chatMessage.system}
+              ability={isAbilityItem(ability) ? ability : undefined}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
       if (isPillarLossMessage(chatMessage)) {
         renderCardNow(
           el,
@@ -205,6 +221,7 @@ export const installAbilityCardChatWrangler = () => {
           rollPerPoint,
           extraDieSpend,
           draws,
+          assists,
           difficultyModifiers,
           difficulty,
           oneIsDamagingFailure,
@@ -226,6 +243,7 @@ export const installAbilityCardChatWrangler = () => {
               rollPerPoint={rollPerPoint}
               extraDieSpend={extraDieSpend}
               draws={draws}
+              assists={assists}
               difficultyModifiers={fromStoredDifficultyModifiers(
                 difficultyModifiers,
               )}

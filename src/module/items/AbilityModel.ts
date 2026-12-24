@@ -10,6 +10,7 @@ import { nanoid } from "nanoid";
 import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
+import { systemLogger } from "../../functions/utilities";
 import { getTranslated } from "../../functions/getTranslated";
 import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToString";
 import { migrateValue } from "../../functions/migrateValue";
@@ -38,6 +39,16 @@ import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
 import { isSurprised } from "../surprise/surprise";
+import {
+  askForGroupTest,
+  getGroupTest,
+  warnGroupTestFailed,
+} from "../groupTests/groupTests";
+import {
+  getAssists,
+  getAssistsToRoll,
+  getGroupDifficultyModifiers,
+} from "../groupTests/rules";
 import { canBuyExtraDie, extraDieCost, getTestDice } from "../mastery/rules";
 import type { Draw } from "../abilityTests/draws";
 import {
@@ -115,12 +126,15 @@ export abstract class AbilityModel<
       bondSpends = [],
       poweringSpend = 0,
       extraDie = false,
+      groupTestId = "",
     }: {
       bondSpends?: { bond: BondItem; spend: number }[];
       /** points from the powering ability's pool, on the roll */
       poweringSpend?: number;
       /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
       extraDie?: boolean;
+      /** the card others joined it from (see `groupTests/rules.ts`) */
+      groupTestId?: string;
     } = {},
     difficulty?: number | null,
   ): Promise<void> {
@@ -173,6 +187,19 @@ export abstract class AbilityModel<
     const poweringToRoll = getDrawsToRoll(
       draws.filter(({ kind }) => kind === "ability"),
     );
+    const group = groupTestId === "" ? null : getGroupTest(groupTestId);
+    if (
+      groupTestId !== "" &&
+      (group?.system.status !== "gathering" ||
+        group.system.abilityUuid !== this.parent.uuid)
+    ) {
+      ui.notifications?.warn(getTranslated("GroupTestIsOver"));
+      return;
+    }
+    // (kept: more may join while this is made)
+    const helpers = group?.system.helpers ?? [];
+    const assists = getAssists(helpers);
+    const assistsToRoll = getAssistsToRoll(assists);
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
     // GREEN, p. 113), and Exhausted, another +1 (Trail of Cthulhu 2e, PG
     // p. 101). So does being Hurt (PG p. 90). A zero-rated ability can have
@@ -189,6 +216,7 @@ export abstract class AbilityModel<
               },
             ),
             ...getZeroRatedDifficultyModifiers(zeroRated),
+            ...getGroupDifficultyModifiers(helpers),
           ]
         : [];
     const isBoosted = settings.useBoost.get() && this.boost;
@@ -210,6 +238,10 @@ export abstract class AbilityModel<
     if (poweringToRoll > 0) {
       rollExpression += " + @powering";
       rollValues["powering"] = poweringToRoll;
+    }
+    if (assistsToRoll > 0) {
+      rollExpression += " + @assists";
+      rollValues["assists"] = assistsToRoll;
     }
     if (isBoosted) {
       rollExpression += " + @boost";
@@ -243,6 +275,8 @@ export abstract class AbilityModel<
       rollPerPoint,
       extraDieSpend,
       draws,
+      assists,
+      groupTestId,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
       oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     };
@@ -263,6 +297,7 @@ export abstract class AbilityModel<
     clearActiveSituationalModifiers(this.parent.uuid);
     // take the points before anyone can act on the card, and give back
     // whatever was taken if it never appears
+    let posted: ChatMessage | undefined;
     const taken = {
       spend: 0,
       draws: [] as Draw[],
@@ -298,11 +333,11 @@ export abstract class AbilityModel<
         // withdraw it: a blind or private one goes to the GM, and a blind
         // one's roll is blind
         message.applyMode(mode === "blind" || mode === "self" ? "gm" : mode);
-        await ChatMessage.implementation.create(message.toObject());
+        posted = await ChatMessage.implementation.create(message.toObject());
       } else {
         const roll = new Roll(rollExpression, rollValues);
         await roll.evaluate();
-        await roll.toMessage({
+        posted = await roll.toMessage({
           ...messageData,
           system: {
             ...system,
@@ -314,6 +349,20 @@ export abstract class AbilityModel<
     } catch (error) {
       await refundSpends({ ability: this.parent, ...taken });
       throw error;
+    }
+    if (group !== null && posted?.id) {
+      try {
+        await askForGroupTest({
+          kind: "tested",
+          messageId: groupTestId,
+          testId: posted.id,
+          actorUuids: helpers.map(({ actorUuid }) => actorUuid),
+        });
+      } catch (error) {
+        // the test stands: it's only the group's card that's behind
+        systemLogger.error("Failed to settle a group test", error);
+        warnGroupTestFailed();
+      }
     }
   }
 

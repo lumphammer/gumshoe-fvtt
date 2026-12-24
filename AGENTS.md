@@ -225,6 +225,10 @@ descriptive text.
   across targets).
 - Damage rolls belong to the attack, not the target (`unusedDamageRolls`), so
   removing and re-adding a target never changes the damage.
+- Tests made together (`module/groupTests`) gather on a `groupTest` message,
+  which spends the helpers' points; the leader then makes an ordinary
+  `abilityTest` from it, which carries what they add. Withdrawing that test
+  reopens the group.
 - Every change to an attack card (cover, targets, damage rolls, walking
   fire, apply/undo) is an `AttackEdit` (`attackEdits.ts`) made through
   `editAttack` (`editAttack.ts`). They all run on the active GM's client,

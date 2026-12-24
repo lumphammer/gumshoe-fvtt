@@ -13,6 +13,7 @@ import {
 import { InvestigatorActor } from "./module/actors/InvestigatorActor";
 import { AttackMessageModel } from "./module/attacks/AttackMessageModel";
 import { AbilityTestMessageModel } from "./module/abilityTests/AbilityTestMessageModel";
+import { GroupTestMessageModel } from "./module/groupTests/GroupTestMessageModel";
 import { HealingMessageModel } from "./module/healing/HealingMessageModel";
 import { PillarLossMessageModel } from "./module/pillars/PillarLossMessageModel";
 import { RevelationMessageModel } from "./module/revelations/RevelationMessageModel";
@@ -52,6 +53,7 @@ import { JournalEntryHTMLEditorSheetClass } from "./module/JournalEditorSheetCla
 import type {
   EditAbilityTestArgs,
   EditPillarLossArgs,
+  RequestGroupTestArgs,
   RequestHealingArgs,
   EditAttackArgs,
   RequestTurnPassArgs,
@@ -106,6 +108,10 @@ declare module "fvtt-types/configuration" {
         args: RequestHealingArgs,
         requestingUserId: string,
       ) => void;
+      [constants.requestGroupTest]: (
+        args: RequestGroupTestArgs,
+        requestingUserId: string,
+      ) => void;
       [constants.editPillarLoss]: (
         args: EditPillarLossArgs,
         requestingUserId: string,
@@ -146,6 +152,7 @@ declare module "fvtt-types/configuration" {
     ChatMessage: {
       attack: typeof AttackMessageModel;
       abilityTest: typeof AbilityTestMessageModel;
+      groupTest: typeof GroupTestMessageModel;
       healing: typeof HealingMessageModel;
       refresh: typeof RefreshMessageModel;
       pillarLoss: typeof PillarLossMessageModel;
@@ -255,6 +262,7 @@ Hooks.once("init", function () {
 
   CONFIG.ChatMessage.dataModels.attack = AttackMessageModel;
   CONFIG.ChatMessage.dataModels.abilityTest = AbilityTestMessageModel;
+  CONFIG.ChatMessage.dataModels.groupTest = GroupTestMessageModel;
   CONFIG.ChatMessage.dataModels.healing = HealingMessageModel;
   CONFIG.ChatMessage.dataModels.refresh = RefreshMessageModel;
   CONFIG.ChatMessage.dataModels.pillarLoss = PillarLossMessageModel;

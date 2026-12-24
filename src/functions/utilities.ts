@@ -3,6 +3,7 @@ import type {
   EditAbilityTestArgs,
   EditAttackArgs,
   EditPillarLossArgs,
+  RequestGroupTestArgs,
   RequestHealingArgs,
   SystemSocketAction,
 } from "../types";
@@ -216,6 +217,13 @@ export function requestEditPillarLoss(args: EditPillarLossArgs) {
  */
 export function requestHealing(args: RequestHealingArgs) {
   broadcastSystemSocketAction({ type: "requestHealing", ...args });
+}
+
+/**
+ * request the GM's client to post or change a group test card
+ */
+export function requestGroupTest(args: RequestGroupTestArgs) {
+  broadcastSystemSocketAction({ type: "requestGroupTest", ...args });
 }
 
 export function requestNextTurn() {

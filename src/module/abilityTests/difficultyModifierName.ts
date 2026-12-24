@@ -6,7 +6,7 @@ import type { DifficultyModifier } from "./outcome";
 
 /**
  * What a Difficulty modifier is called on a card: "Shaken", "Exhausted",
- * "Hurt", "Surprised", "Zero-rated"
+ * "Hurt", "Surprised", "Piggybacking", "Zero-rated"
  */
 export function getDifficultyModifierName(
   modifier: DifficultyModifier,
@@ -21,6 +21,8 @@ export function getDifficultyModifierName(
       return getTranslated("WoundStateHurt");
     case "surprised":
       return getTranslated("Surprised");
+    case "piggybacking":
+      return getTranslated("Piggybacking");
     case "zeroRated":
       return getTranslated("Zero-rated");
   }
