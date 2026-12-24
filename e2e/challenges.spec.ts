@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { getPool, setUpPlayerTest } from "./abilityTests.ts";
+import { expectToStandOut, getPool, setUpPlayerTest } from "./abilityTests.ts";
 import {
   createActor,
   createOwnedItem,
@@ -67,6 +67,7 @@ test("each success adds its margin plus 1, until it's overcome", async ({
   });
   const card = challengeCard(page);
   await expect(card.getByTestId("challenge-total")).toHaveText("0 of 6");
+  await expectToStandOut(card, true);
 
   // Martin spends 2, and rolls a 1. (The GM can play anyone.)
   await card.getByRole("button", { name: "Make a test" }).click();
@@ -121,6 +122,7 @@ test("each success adds its margin plus 1, until it's overcome", async ({
   await expect(playersCard.getByTestId("challenge-outcome")).toHaveText(
     "Challenge overcome",
   );
+  await expectToStandOut(card, false);
   await expect(
     playersCard.getByRole("button", { name: "Make a test" }),
   ).toHaveCount(0);

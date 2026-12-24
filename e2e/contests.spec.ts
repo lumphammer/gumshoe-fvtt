@@ -1,6 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { getPool, openAbilitySheet, setUpPlayerTest } from "./abilityTests.ts";
+import {
+  expectToStandOut,
+  getPool,
+  openAbilitySheet,
+  setUpPlayerTest,
+} from "./abilityTests.ts";
 import {
   createActor,
   createSceneWithTokens,
@@ -146,15 +151,15 @@ test("they take turns until one fails, and raises stay", async ({
   page,
   joinAs,
 }) => {
-  const { actorId: martin, player } = await setUpPlayerTest(
+  const { actorId: percival, player } = await setUpPlayerTest(
     page,
     joinAs,
-    "Martin",
+    "Percival",
   );
-  const cultist = await makeContestant(page, "Cultist", "npc");
+  const cutthroat = await makeContestant(page, "Cutthroat", "npc");
   await startContest(page, [
-    { actorId: martin },
-    { actorId: cultist, difficulty: 3 },
+    { actorId: percival },
+    { actorId: cutthroat, difficulty: 3 },
   ]);
   const sides = contestCard(player).getByTestId("contest-side");
   await expect(sides).toContainText([
@@ -162,28 +167,31 @@ test("they take turns until one fails, and raises stay", async ({
     "Athletics, Difficulty 3",
   ]);
 
-  // Martin raises: 3 + 2 meets a 5
-  await takeTurn(player, "Martin", 2, 3, true);
-  await waitingFor(player, "Cultist");
+  await expectToStandOut(contestCard(player), true);
+
+  // Percival raises: 3 + 2 meets a 5
+  await takeTurn(player, "Percival", 2, 3, true);
+  await waitingFor(player, "Cutthroat");
   await expect(sides).toContainText(["Difficulty 5", "Difficulty 4"]);
-  expect(await getPool(page, martin)).toBe(2);
+  expect(await getPool(page, percival)).toBe(2);
   await expect(
     player.locator("#chat").getByTestId("difficulty-modifier"),
   ).toHaveText("Raised +1");
 
-  await takeTurn(page, "Cultist", 1, 3);
+  await takeTurn(page, "Cutthroat", 1, 3);
   await expect(
-    contestCard(player).getByRole("button", { name: "Test for Martin" }),
+    contestCard(player).getByRole("button", { name: "Test for Percival" }),
   ).toBeVisible();
   // the GM makes it easier on him, but not by enough
   await contestCard(page)
-    .getByRole("combobox", { name: "Martin: Difficulty" })
+    .getByRole("combobox", { name: "Percival: Difficulty" })
     .selectOption("4");
   await expect(sides).toContainText(["Difficulty 4", "Difficulty 4"]);
-  await takeTurn(player, "Martin", 0, 3);
+  await takeTurn(player, "Percival", 0, 3);
   await expect(contestCard(player).getByTestId("contest-outcome")).toHaveText(
-    "Cultist wins",
+    "Cutthroat wins",
   );
+  await expectToStandOut(contestCard(player), false);
   await expect(
     contestCard(page).getByRole("button", { name: /^Test for/ }),
   ).toHaveCount(0);
@@ -194,31 +202,31 @@ test("they take turns until one fails, and raises stay", async ({
     .getByTestId("test-difficulty-input")
     .last()
     .selectOption("3");
-  await waitingFor(player, "Cultist");
+  await waitingFor(player, "Cutthroat");
   // without a Difficulty, it stands as it was
-  const martinsLast = page
+  const percivalsLast = page
     .locator("#chat")
     .getByTestId("test-difficulty-input")
     .nth(2);
-  await martinsLast.selectOption("6");
+  await percivalsLast.selectOption("6");
   await expect(contestCard(page).getByTestId("contest-outcome")).toHaveText(
-    "Cultist wins",
+    "Cutthroat wins",
   );
-  await martinsLast.selectOption("none");
+  await percivalsLast.selectOption("none");
   await expect(
     page.locator("#chat").getByTestId("test-no-difficulty"),
   ).toBeVisible();
   await expect(contestCard(page).getByTestId("contest-outcome")).toHaveText(
-    "Cultist wins",
+    "Cutthroat wins",
   );
   // a test that was being made when the GM did that counts once it's undone
-  await postTest(page, cultist, 3);
+  await postTest(page, cutthroat, 3);
   await expect(contestCard(page).getByTestId("contest-outcome")).toHaveText(
-    "Cultist wins",
+    "Cutthroat wins",
   );
-  await martinsLast.selectOption("3");
+  await percivalsLast.selectOption("3");
   await expect(
-    contestCard(player).getByRole("button", { name: "Test for Martin" }),
+    contestCard(player).getByRole("button", { name: "Test for Percival" }),
   ).toBeVisible();
 });
 
@@ -226,16 +234,16 @@ test("a corrected Difficulty stays secret in an open contest", async ({
   page,
   joinAs,
 }) => {
-  const { actorId: carla, player } = await setUpPlayerTest(
+  const { actorId: prudence, player } = await setUpPlayerTest(
     page,
     joinAs,
-    "Carla",
+    "Prudence",
   );
-  const rival = await makeContestant(page, "Rival", "npc");
-  await startContest(page, [{ actorId: carla }, { actorId: rival }], {
+  const upstart = await makeContestant(page, "Upstart", "npc");
+  await startContest(page, [{ actorId: prudence }, { actorId: upstart }], {
     kind: "quick",
   });
-  await takeTurn(player, "Carla", 0, 6);
+  await takeTurn(player, "Prudence", 0, 6);
   const tests = contestCard(player).getByTestId("contest-tests");
   await expect(tests).toHaveText(/\+2= \+2$/);
   await setSettings(page, { hideTestDifficulty: true });
@@ -252,56 +260,54 @@ test("a corrected Difficulty stays secret in an open contest", async ({
 test("a quick contest is three tests each, and the GM settles a tie", async ({
   page,
 }) => {
-  const shifty = await makeContestant(page, "Shifty", "npc");
-  const boothroyd = await makeContestant(page, "Boothroyd", "pc");
-  await startContest(page, [{ actorId: shifty }, { actorId: boothroyd }], {
+  const weasel = await makeContestant(page, "Weasel", "npc");
+  const fitzroy = await makeContestant(page, "Fitzroy", "pc");
+  await startContest(page, [{ actorId: weasel }, { actorId: fitzroy }], {
     kind: "quick",
   });
   const card = contestCard(page);
   const tests = card.getByTestId("contest-tests");
-  await takeTurn(page, "Shifty", 0, 5);
+  await takeTurn(page, "Weasel", 0, 5);
   // a failure doesn't end it
-  await takeTurn(page, "Boothroyd", 0, 2);
+  await takeTurn(page, "Fitzroy", 0, 2);
   await expect(tests).toHaveText([/\+1= \+1$/, /-2= -2$/]);
-  await takeTurn(page, "Shifty", 0, 4);
-  await takeTurn(page, "Boothroyd", 1, 4);
-  await takeTurn(page, "Shifty", 0, 4);
-  await takeTurn(page, "Boothroyd", 1, 5);
+  await takeTurn(page, "Weasel", 0, 4);
+  await takeTurn(page, "Fitzroy", 1, 4);
+  await takeTurn(page, "Weasel", 0, 4);
+  await takeTurn(page, "Fitzroy", 1, 5);
   await expect(tests).toHaveText([" +1 +0 +0= +1", " -2 +1 +2= +1"]);
   await expect(card.getByTestId("contest-outcome")).toHaveText(
     "It’s a tie: who wins?",
   );
-  await card.getByRole("button", { name: "Boothroyd" }).click();
-  await expect(card.getByTestId("contest-outcome")).toHaveText(
-    "Boothroyd wins",
-  );
+  await card.getByRole("button", { name: "Fitzroy" }).click();
+  await expect(card.getByTestId("contest-outcome")).toHaveText("Fitzroy wins");
 });
 
 test("players only act for their own, and may not see the numbers", async ({
   page,
   joinAs,
 }) => {
-  const { actorId: letitia, player } = await setUpPlayerTest(
+  const { actorId: rosalind, player } = await setUpPlayerTest(
     page,
     joinAs,
-    "Letitia",
+    "Rosalind",
   );
-  const rival = await makeContestant(page, "Rival", "npc");
-  await startContest(page, [{ actorId: rival }, { actorId: letitia }], {
+  const nemesis = await makeContestant(page, "Nemesis", "npc");
+  await startContest(page, [{ actorId: nemesis }, { actorId: rosalind }], {
     hidden: true,
   });
   const card = contestCard(player);
-  await waitingFor(player, "Rival");
+  await waitingFor(player, "Nemesis");
   await expect(card).not.toContainText("Difficulty");
 
   // a test out of turn doesn't count, or keep whoever's turn it is from testing
-  await postTest(player, letitia, 0);
-  await takeTurn(page, "Rival", 1, 6);
+  await postTest(player, rosalind, 0);
+  await takeTurn(page, "Nemesis", 1, 6);
   await expect(card.getByTestId("contest-tests")).toHaveCount(1);
-  await card.getByRole("button", { name: "Test for Letitia" }).click();
+  await card.getByRole("button", { name: "Test for Rosalind" }).click();
   await expect(
     player
-      .getByRole("dialog", { name: "Test for Letitia" })
+      .getByRole("dialog", { name: "Test for Rosalind" })
       .getByTestId("secret-difficulty"),
   ).toBeVisible();
 
@@ -310,36 +316,38 @@ test("players only act for their own, and may not see the numbers", async ({
 });
 
 test("the GM starts one from the party sheet", async ({ page }) => {
-  await makeContestant(page, "Mabel", "pc");
-  const ghoul = await makeContestant(page, "Ghoul", "npc");
-  await updateAbility(page, ghoul, "Athletics", { rating: 5, pool: 5 });
+  await makeContestant(page, "Winifred", "pc");
+  const revenant = await makeContestant(page, "Revenant", "npc");
+  await updateAbility(page, revenant, "Athletics", { rating: 5, pool: 5 });
   const party = await createActor(page, { name: "The Party", type: "party" });
   const sheet = await openSheet(page, `Actor.${party}`);
   await sheet.getByRole("button", { name: "Contest" }).click();
   const dialog = page.locator(".application.dialog");
   const first = dialog.getByRole("group", { name: "First contestant" });
   const second = dialog.getByRole("group", { name: "Second contestant" });
-  await first.getByLabel("Name").selectOption("Mabel");
+  await first.getByLabel("Name").selectOption("Winifred");
   await first.getByLabel("Ability").selectOption("Athletics (8)");
-  await second.getByLabel("Name").selectOption("Ghoul");
+  await second.getByLabel("Name").selectOption("Revenant");
   await second.getByLabel("Ability").selectOption("Athletics (5)");
   await second.getByLabel("Difficulty").selectOption("3");
   await dialog.getByRole("button", { name: "Start contest" }).click();
   // the lower rating goes first
   await expect(contestCard(page).getByTestId("contest-side")).toContainText([
-    "Ghoul",
-    "Mabel",
+    "Revenant",
+    "Winifred",
   ]);
   await expect(
-    contestCard(page).getByRole("button", { name: "Test for Ghoul" }),
+    contestCard(page).getByRole("button", { name: "Test for Revenant" }),
   ).toBeVisible();
 });
 
 test("a switch in a card's panel keeps its shape", async ({ page }) => {
-  const ada = await makeContestant(page, "Ada", "pc");
-  const thug = await makeContestant(page, "Thug", "npc");
-  await startContest(page, [{ actorId: ada }, { actorId: thug }]);
-  await contestCard(page).getByRole("button", { name: "Test for Ada" }).click();
+  const cordelia = await makeContestant(page, "Cordelia", "pc");
+  const ruffian = await makeContestant(page, "Ruffian", "npc");
+  await startContest(page, [{ actorId: cordelia }, { actorId: ruffian }]);
+  await contestCard(page)
+    .getByRole("button", { name: "Test for Cordelia" })
+    .click();
   const toggle = page.getByRole("switch", { name: "Raise" });
   const { width, height } = (await toggle.boundingBox())!;
   expect(width / height).toBeCloseTo(2, 1);
@@ -359,8 +367,8 @@ test.describe("with the canvas", () => {
 
   test("running away is harder the more foes there are", async ({ page }) => {
     // (new tokens are all hostile, but a PC's isn't a foe)
-    const martin = await makeContestant(page, "Martin", "pc");
-    const oscar = await makeContestant(page, "Oscar", "pc");
+    const ambrose = await makeContestant(page, "Ambrose", "pc");
+    const jasper = await makeContestant(page, "Jasper", "pc");
     const ghoul = await createActor(page, {
       name: "Ghoul",
       type: "npc",
@@ -370,12 +378,12 @@ test.describe("with the canvas", () => {
       type: "npc",
     });
     const tokenIds = await createSceneWithTokens(page, [
-      oscar,
-      martin,
+      jasper,
+      ambrose,
       ghoul,
       other,
     ]);
-    const sheet = await openAbilitySheet(page, oscar, "Athletics");
+    const sheet = await openAbilitySheet(page, jasper, "Athletics");
     const toggle = sheet.getByRole("switch", { name: "Running away" });
     // not in a fight
     await expect(sheet.getByRole("button", { name: "Test" })).toHaveCount(2);
@@ -410,17 +418,21 @@ test.describe("with the canvas", () => {
   });
 
   test("running away doesn't give away an ambush", async ({ page, joinAs }) => {
-    const { actorId: oscar, player } = await setUpPlayerTest(
+    const { actorId: lysander, player } = await setUpPlayerTest(
       page,
       joinAs,
-      "Oscar",
+      "Lysander",
     );
-    const ghoul = await createActor(page, { name: "Ghoul", type: "npc" });
-    const lurker = await createActor(page, { name: "Lurker", type: "npc" });
-    const tokenIds = await createSceneWithTokens(page, [oscar, ghoul, lurker]);
+    const prowler = await createActor(page, { name: "Prowler", type: "npc" });
+    const skulker = await createActor(page, { name: "Skulker", type: "npc" });
+    const tokenIds = await createSceneWithTokens(page, [
+      lysander,
+      prowler,
+      skulker,
+    ]);
     await startFight(page, tokenIds, 2);
     const getFoes = async (page: Page) => {
-      const sheet = await openAbilitySheet(page, oscar, "Athletics");
+      const sheet = await openAbilitySheet(page, lysander, "Athletics");
       await sheet.getByRole("switch", { name: "Running away" }).click();
       return sheet.getByRole("combobox", { name: "Foes" });
     };
@@ -429,11 +441,11 @@ test.describe("with the canvas", () => {
   });
 
   test("the GM starts one from the token controls", async ({ page }) => {
-    const [bruno, hound] = [
-      await makeContestant(page, "Bruno", "pc"),
-      await makeContestant(page, "Hound", "npc"),
+    const [rufus, mastiff] = [
+      await makeContestant(page, "Rufus", "pc"),
+      await makeContestant(page, "Mastiff", "npc"),
     ];
-    const tokenIds = await createSceneWithTokens(page, [bruno, hound]);
+    const tokenIds = await createSceneWithTokens(page, [rufus, mastiff]);
     // whoever's selected, then whoever's targeted
     await page.evaluate(([, id]) => {
       canvas.tokens.get(id)!.control();
@@ -450,14 +462,14 @@ test.describe("with the canvas", () => {
         .getByRole("group", { name: "First contestant" })
         .locator("option:checked")
         .first(),
-    ).toHaveText("Hound");
+    ).toHaveText("Mastiff");
     await expect(
       dialog
         .getByRole("group", { name: "Second contestant" })
         .locator("option:checked")
         .first(),
-    ).toHaveText("Bruno");
+    ).toHaveText("Rufus");
     await dialog.getByRole("button", { name: "Start contest" }).click();
-    await expect(contestCard(page)).toContainText("Hound");
+    await expect(contestCard(page)).toContainText("Mastiff");
   });
 });

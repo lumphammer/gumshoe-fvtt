@@ -1,8 +1,9 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import {
   createActor,
   createPlayer,
+  expect,
   giveOwnership,
   openSheet,
   updateAbility,
@@ -45,3 +46,15 @@ export async function getPool(page: Page, actorId: string) {
     actorId,
   );
 }
+
+/** Whether a card stands out in the chat log, as it does while it's going on */
+export const expectToStandOut = (card: Locator, stands: boolean) =>
+  expect
+    .poll(() =>
+      card.evaluate(
+        (el) =>
+          getComputedStyle(el.closest(".chat-message")!).backgroundBlendMode ===
+          "multiply",
+      ),
+    )
+    .toBe(stands);

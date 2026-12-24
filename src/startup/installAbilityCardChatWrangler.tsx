@@ -28,6 +28,7 @@ import { SourceTestCard } from "../components/messageCards/SourceTestCard";
 import { TeamCrisisCard } from "../components/messageCards/TeamCrisisCard";
 import { TraumaTestCard } from "../components/messageCards/TraumaTestCard";
 import { isAbilityCardMode } from "../components/messageCards/types";
+import { liveCardClass } from "../components/native/liveCardClass";
 import * as constants from "../constants";
 import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
@@ -56,7 +57,10 @@ import {
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
 import { isChallengeMessage } from "../module/challenges/ChallengeMessageModel";
+import { isOvercome } from "../module/challenges/rules";
 import { isContestMessage } from "../module/contests/ContestMessageModel";
+import { toContestState } from "../module/contests/contests";
+import { getWinner } from "../module/contests/rules";
 import { isGroupTestMessage } from "../module/groupTests/GroupTestMessageModel";
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
@@ -96,6 +100,22 @@ function renderCardNow(el: HTMLElement, content: ReactNode) {
     root.render(content);
   });
   cardRoots.track(el, root);
+}
+
+/** Whether a card's for something that's still going on, so should stand out */
+function isLive(message: ChatMessage): boolean {
+  if (isGroupTestMessage(message)) {
+    const { status } = message.system;
+    return status === "gathering" || status === "testing";
+  }
+  if (isChallengeMessage(message)) {
+    return message.system.status === "open" && !isOvercome(message.system);
+  }
+  return (
+    isContestMessage(message) &&
+    message.system.status === "open" &&
+    getWinner(toContestState(message.system)) === null
+  );
 }
 
 /**
@@ -151,6 +171,8 @@ export const installAbilityCardChatWrangler = () => {
         // once Foundry has swapped the new element in
         setTimeout(() => restoreFocus(el), 0);
       }
+
+      if (isLive(chatMessage)) html.classList.add(...liveCardClass.split(" "));
 
       // attack messages carry their data in `system`, so we don't need to
       // dig anything out of the markup
