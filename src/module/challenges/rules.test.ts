@@ -21,6 +21,7 @@ const contribution = (testId: string, amount: number) => ({
   actorName: "Letitia",
   abilityName: "Athletics",
   amount,
+  isSecret: false,
 });
 
 describe("getContributionAmount", () => {
@@ -58,6 +59,8 @@ describe("the running total", () => {
   it("can't be adjusted to below 0", () => {
     expect(adjustChallenge({ contributions, adjustment: 1 }, 2)).toBe(3);
     expect(adjustChallenge({ contributions, adjustment: 1 }, -20)).toBe(-7);
+    // a success that paid for a setback turned out to be a failure
+    expect(adjustChallenge({ contributions: [], adjustment: -7 }, 0)).toBe(0);
   });
 });
 
@@ -71,6 +74,11 @@ describe("recordContribution", () => {
     expect(recordContribution(contributions, contribution("a", 0))).toEqual([
       contribution("a", 0),
     ]);
+  });
+
+  it("notices one being revealed or concealed", () => {
+    const secret = { ...contribution("a", 3), isSecret: true };
+    expect(recordContribution(contributions, secret)).toEqual([secret]);
   });
 
   it("keeps the list if nothing changed", () => {

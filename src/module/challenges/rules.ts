@@ -20,6 +20,8 @@ export type Contribution = {
   abilityName: string;
   /** what it added: 0 for a failure (a success always adds something) */
   amount: number;
+  /** a private or blind roll: only those who can see it may know the amount */
+  isSecret: boolean;
 };
 
 /** The state of a challenge that its total comes from */
@@ -75,12 +77,15 @@ export function adjustChallenge(
   challenge: Pick<ChallengeProgress, "contributions" | "adjustment">,
   by: number,
 ): number {
-  return Math.max(-getTestedTotal(challenge), challenge.adjustment + by);
+  return (
+    Math.max(0, getTestedTotal(challenge) + challenge.adjustment + by) -
+    getTestedTotal(challenge)
+  );
 }
 
 /**
- * Record a test, or correct it if its Difficulty was changed since. The same
- * list if there's nothing to change.
+ * Record a test, or correct it if its Difficulty was changed, or it was
+ * revealed or concealed, since. The same list if there's nothing to change.
  */
 export function recordContribution<T extends Contribution>(
   contributions: readonly T[],
@@ -90,7 +95,8 @@ export function recordContribution<T extends Contribution>(
     ({ testId }) => testId === contribution.testId,
   );
   if (index === -1) return [...contributions, contribution];
-  return contributions[index].amount === contribution.amount
+  const { amount, isSecret } = contributions[index];
+  return amount === contribution.amount && isSecret === contribution.isSecret
     ? contributions
     : contributions.with(index, contribution);
 }

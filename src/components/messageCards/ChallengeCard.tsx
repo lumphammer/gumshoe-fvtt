@@ -54,7 +54,13 @@ export const ChallengeCard = ({
   const [busy, setBusy] = useState(false);
   const [change, setChange] = useState("");
   const canTest = usePlayableActors().length > 0;
-  const total = getChallengeTotal(challenge);
+  const isSecret = (testId: string) => secretTestIds.includes(testId);
+  const hasSecrets = secretTestIds.length > 0;
+  // without anything this user can't see, which the total would give away
+  const total = getChallengeTotal({
+    contributions: contributions.filter(({ testId }) => !isSecret(testId)),
+    adjustment,
+  });
   const overcome = isOvercome(challenge);
   const showNumbers = isGM || !hidden;
   const by = Math.round(Number(change)) || 0;
@@ -116,7 +122,7 @@ export const ChallengeCard = ({
             >
               <Translate
                 values={{
-                  N: String(total),
+                  N: hasSecrets ? `${total} + ?` : String(total),
                   Total: String(challengeDifficulty),
                 }}
               >
@@ -144,7 +150,7 @@ export const ChallengeCard = ({
             )}
           </span>
           <span>
-            {secretTestIds.includes(testId) ? (
+            {isSecret(testId) ? (
               <Translate>Secret</Translate>
             ) : amount === 0 ? (
               <Translate>Failure</Translate>
@@ -162,7 +168,7 @@ export const ChallengeCard = ({
           <span>{signed(adjustment)}</span>
         </div>
       )}
-      {overcome ? (
+      {overcome && status === "open" ? (
         <div
           data-testid="challenge-outcome"
           className={cx(

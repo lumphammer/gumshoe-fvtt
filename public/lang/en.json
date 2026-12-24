@@ -629,6 +629,7 @@
   "investigator.ChallengeAbilitiesHint": "Which General abilities can be used. Leave this empty to allow any of them.",
   "investigator.HideTheNumbers": "Hide the numbers",
   "investigator.HideTheNumbersHint": "Players see who's tested and how it went, but not the Difficulties or the total.",
+  "investigator.NumbersHiddenForAbility": "The challenge's numbers are hidden from players, because {AbilityName}'s Difficulty is always secret.",
   "investigator.AnyGeneralAbility": "Any General ability",
   "investigator.EachTestDifficultyN": "Each test: Difficulty {Difficulty}",
   "investigator.ContributionName": "{ActorName}, {AbilityName}",

@@ -8,19 +8,32 @@ import { systemLogger } from "../../functions/utilities";
 import { DialogV2 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
 import { difficultyChoices, standardDifficulty } from "../abilityTests/outcome";
-import { getGeneralAbilityNamesIn } from "../items/findGeneralAbility";
+import type { GeneralAbilityItem } from "../items/generalAbility";
+import { isGeneralAbilityItem } from "../items/generalAbility";
 import { defaultChallengeDifficulty } from "./rules";
 
-/** The General abilities the world's characters have */
-function getAbilityNames(): string[] {
+/** Every General ability in the world that can be tested */
+function getAbilities(): GeneralAbilityItem[] {
   assertGame(game);
-  const names = new Set(
-    game.actors.contents.flatMap((actor) =>
-      getGeneralAbilityNamesIn(actor.items.contents),
-    ),
-  );
+  return game.actors.contents
+    .flatMap((actor): Item[] => actor.items.contents)
+    .filter(isGeneralAbilityItem)
+    .filter(({ system }) => !system.isPushPool);
+}
+
+/** Their names, each once */
+function getAbilityNames(): string[] {
+  const names = new Set(getAbilities().map(({ name }) => name ?? ""));
   return [...names].sort((a, b) => a.localeCompare(b, game.i18n?.lang));
 }
+
+/** Those which players mustn't know the Difficulty of */
+const getSecretAbilities = (abilityNames: readonly string[]): string[] =>
+  abilityNames.filter((name) =>
+    getAbilities().some(
+      (ability) => ability.name === name && ability.system.alwaysHideDifficulty,
+    ),
+  );
 
 function field(label: string, input: HTMLElement, hint?: string): HTMLElement {
   const group = document.createElement("div");
@@ -136,6 +149,12 @@ export async function startChallenge(): Promise<void> {
     position: { width: 440 },
     content: buildContent(),
     rejectClose: false,
+    render: (_event, dialog) => {
+      // the label's for the element around it, which doesn't pass it on
+      dialog.element
+        .querySelector("multi-select select")
+        ?.setAttribute("aria-label", getTranslated("ChallengeAbilities"));
+    },
     buttons: [
       {
         action: "start",
@@ -156,6 +175,13 @@ export async function startChallenge(): Promise<void> {
     ],
   });
   if (options === undefined) return;
+  const secret = getSecretAbilities(options.abilityNames);
+  if (secret.length > 0 && !options.hidden) {
+    options.hidden = true;
+    ui.notifications?.info(
+      getTranslated("NumbersHiddenForAbility", { AbilityName: secret[0] }),
+    );
+  }
   await ChatMessage.implementation.create({
     type: "challenge",
     speaker: { alias: game.user.name },

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { getPool, setUpPlayerTest } from "./abilityTests.ts";
 import {
   createActor,
+  createOwnedItem,
   createSceneWithTokens,
   expect,
   forceDice,
@@ -169,16 +170,98 @@ test("with the numbers hidden, players only see how the tests went", async ({
   await expect(card.getByRole("button", { name: "Make a test" })).toBeVisible();
 });
 
+test("the total doesn't give a blind roll away", async ({ page, joinAs }) => {
+  const { player } = await setUpPlayerTest(page, joinAs, "Mabel");
+  const name = "Hold the door";
+  await startChallenge(page, {
+    name,
+    challengeDifficulty: 12,
+    abilityNames: ["Athletics"],
+  });
+  await player.evaluate(() =>
+    game.settings.set("core", "messageMode" as never, "blind" as never),
+  );
+  const card = challengeCard(player);
+  await card.getByRole("button", { name: "Make a test" }).click();
+  await makeTest(player, name, 3, 3);
+  await expect(challengeCard(page).getByTestId("challenge-total")).toHaveText(
+    "3 of 12",
+  );
+  const isSecret = async () => {
+    await expect(card.getByTestId("challenge-contribution")).toHaveText(
+      "MabelSecret",
+    );
+    await expect(card.getByTestId("challenge-total")).toHaveText("0 + ? of 12");
+  };
+  await isSecret();
+  // nor does deleting it
+  await page.evaluate(async () => {
+    await game.messages.contents
+      .findLast(({ type }) => (type as string) === "abilityTest")!
+      .delete();
+  });
+  await page
+    .locator("#chat")
+    .getByRole("button", { name: "End challenge" })
+    .last()
+    .click();
+  await expect(card.getByTestId("challenge-outcome")).toBeVisible();
+  await isSecret();
+});
+
+test("a test still being made when the GM ends it doesn't win it", async ({
+  page,
+  joinAs,
+}) => {
+  const { player } = await setUpPlayerTest(page, joinAs, "Oscar");
+  const name = "Break the wall";
+  await startChallenge(page, {
+    name,
+    challengeDifficulty: 1,
+    abilityNames: ["Athletics"],
+  });
+  const card = challengeCard(page);
+  // hold up the test's message until it's ended
+  await player.evaluate(() => {
+    const create = ChatMessage.create.bind(ChatMessage);
+    ChatMessage.create = (async (...args: Parameters<typeof create>) => {
+      await new Promise((resolve) => {
+        Hooks.once("updateChatMessage", resolve);
+      });
+      return create(...args);
+    }) as typeof ChatMessage.create;
+  });
+  await challengeCard(player)
+    .getByRole("button", { name: "Make a test" })
+    .click();
+  await makeTest(player, name, 3, 3);
+  await card.getByRole("button", { name: "End challenge" }).click();
+  await expect(card.getByTestId("challenge-total")).toHaveText("3 of 1");
+  await expect(card.getByTestId("challenge-outcome")).toHaveText(
+    "Challenge ended",
+  );
+});
+
 test("the GM starts one from the party sheet", async ({ page }) => {
   const party = await createActor(page, { name: "The Party", type: "party" });
+  const dowser = await createActor(page, { name: "Dowser", type: "pc" });
+  await createOwnedItem(page, dowser, {
+    name: "Dowsing",
+    type: "generalAbility",
+    system: { alwaysHideDifficulty: true },
+  });
   const sheet = await openSheet(page, `Actor.${party}`);
   await sheet.getByRole("button", { name: "Challenge" }).click();
   const dialog = page.locator(".application.dialog");
-  await dialog.getByLabel("Hide the numbers").check();
+  // its Difficulty is always a secret, so the challenge's numbers are too
+  await expect(dialog.getByLabel("Hide the numbers")).not.toBeChecked();
+  await dialog
+    .getByRole("combobox", { name: "Abilities" })
+    .selectOption("Dowsing");
   await dialog.getByRole("button", { name: "Start challenge" }).click();
   const card = challengeCard(page);
   await expect(card).toContainText("Continuing challenge");
-  await expect(card).toContainText("Any General ability");
+  await expect(card).toContainText("Dowsing");
   // the GM sees them anyway
   await expect(card.getByTestId("challenge-total")).toHaveText("0 of 12");
   expect(

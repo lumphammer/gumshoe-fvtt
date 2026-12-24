@@ -61,6 +61,11 @@ export const challengeMessageSchema = {
         integer: true,
         min: 0,
       }),
+      isSecret: new BooleanField({
+        nullable: false,
+        required: true,
+        initial: false,
+      }),
     }),
     { nullable: false, required: true, initial: () => [] },
   ),

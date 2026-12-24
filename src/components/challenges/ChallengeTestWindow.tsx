@@ -1,6 +1,7 @@
 import { FoundryAppContext } from "@lumphammer/shared-fvtt-bits/src/FoundryAppContext";
 import { useContext, useState } from "react";
 
+import { generalAbility } from "../../constants";
 import { useActorByUuid } from "../../hooks/useActorByUuid";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useActorTheme } from "../../hooks/useActorTheme";
@@ -8,10 +9,6 @@ import { usePlayableActors } from "../../hooks/usePlayableActors";
 import type { TestChallenge } from "../../module/challenges/rules";
 import { isAbilityAllowed } from "../../module/challenges/rules";
 import { isAbilityItem } from "../../module/items/exports";
-import {
-  findGeneralAbility,
-  getGeneralAbilityNamesIn,
-} from "../../module/items/findGeneralAbility";
 import { css } from "../../styled-system/css";
 import { AbilityRollPanel } from "../characters/AbilityRollPanel";
 import { CSSReset } from "../CSSReset";
@@ -38,21 +35,32 @@ export const ChallengeTestWindow = () => {
   const [pickedActor, setPickedActor] = useState<string | null>(
     () => game.user?.character?.uuid ?? null,
   );
-  const [pickedAbility, setPickedAbility] = useState<string | null>(null);
+  const [pickedAbility, setPickedAbility] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const picked = actors.find(({ uuid }) => uuid === pickedActor) ?? actors[0];
   const actor = useActorByUuid(picked?.uuid ?? null);
   const theme = useActorTheme(actor);
   const abilities = useActorSnapshot(actor, (snapshot) =>
-    getGeneralAbilityNamesIn(snapshot?.items ?? [])
-      .filter((name) => isAbilityAllowed(abilityNames, name))
-      .sort((a, b) => a.localeCompare(b, game.i18n?.lang)),
+    (snapshot?.items ?? [])
+      .filter(
+        (item) =>
+          item.type === generalAbility &&
+          !item.system.isPushPool &&
+          isAbilityAllowed(abilityNames, item.name),
+      )
+      .map(({ _id, name }) => ({ id: _id ?? "", name }))
+      .sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang)),
   );
-  const abilityName =
-    abilities.find((name) => name === pickedAbility) ?? abilities[0];
+  const abilityId = (
+    abilities.find(({ id }) => id === pickedAbility?.id) ??
+    // the same one, if it's now someone else's
+    abilities.find(({ name }) => name === pickedAbility?.name) ??
+    abilities[0]
+  )?.id;
   const ability =
-    abilityName === undefined
-      ? undefined
-      : findGeneralAbility(actor, abilityName);
+    abilityId === undefined ? undefined : actor?.items.get(abilityId);
 
   return (
     <CSSReset
@@ -90,12 +98,17 @@ export const ChallengeTestWindow = () => {
         {abilities.length > 1 && (
           <GridField label="Ability">
             <Select
-              value={abilityName}
-              onChange={(e) => setPickedAbility(e.currentTarget.value)}
+              value={abilityId}
+              onChange={(e) =>
+                setPickedAbility(
+                  abilities.find(({ id }) => id === e.currentTarget.value) ??
+                    null,
+                )
+              }
               className={css({ width: "100%" })}
             >
-              {abilities.map((name) => (
-                <option key={name} value={name}>
+              {abilities.map(({ id, name }) => (
+                <option key={id} value={id}>
                   {name}
                 </option>
               ))}

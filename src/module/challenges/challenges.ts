@@ -11,7 +11,7 @@ import {
   fromStoredDifficultyModifiers,
   getTestDifficulty,
 } from "../abilityTests/outcome";
-import { InvestigatorItem } from "../items/InvestigatorItem";
+import { isGeneralAbilityItem } from "../items/generalAbility";
 import type { ChallengeMessage } from "./ChallengeMessageModel";
 import { isChallengeMessage } from "./ChallengeMessageModel";
 import type { TestChallenge } from "./rules";
@@ -40,12 +40,16 @@ export function getOpenChallenge(messageId: string): TestChallenge | null {
     : null;
 }
 
-/** Whether a test's author could have made it: the message is their say-so */
+/**
+ * Whether a test's author has the ability it says it used. (The rest is their
+ * say-so, as with any roll.)
+ */
 function isTestGenuine(test: AbilityTestMessage): boolean {
   const ability = fromUuidSync(test.system.abilityUuid);
   return (
     test.author !== null &&
-    ability instanceof InvestigatorItem &&
+    isGeneralAbilityItem(ability) &&
+    ability.name === test.system.abilityName &&
     ability.testUserPermission(test.author, "OWNER")
   );
 }
@@ -85,13 +89,18 @@ function withTest(
       ),
       oneAlwaysFails: test.system.oneIsDamagingFailure,
     }),
+    isSecret: test.whisper.length > 0 || test.blind,
   });
 }
 
 /** one at a time, as each writes the whole list */
 const runExclusive = createKeyedQueue();
 
-/** Count these tests towards a challenge, if this is the active GM's client */
+/**
+ * Count these tests towards a challenge, if this is the active GM's client.
+ * One that was already being made when the challenge ended still counts, as its
+ * points are spent, but doesn't change that it's ended.
+ */
 async function countTests(
   messageId: string,
   tests: readonly AbilityTestMessage[],
@@ -107,7 +116,14 @@ async function countTests(
       before as readonly (typeof before)[number][],
     );
     if (contributions !== before) {
-      await message.update({ system: { contributions: [...contributions] } });
+      const { adjustment } = message.system;
+      await message.update({
+        system: {
+          contributions: [...contributions],
+          // a correction can leave less to take a setback from
+          adjustment: adjustChallenge({ contributions, adjustment }, 0),
+        },
+      });
     }
   });
 }
@@ -139,8 +155,10 @@ export async function adjustChallengeTotal(
   message: ChallengeMessage,
   by: number,
 ): Promise<void> {
-  await message.update({
-    system: { adjustment: adjustChallenge(message.system, by) },
+  await runExclusive(message.id ?? "", async () => {
+    await message.update({
+      system: { adjustment: adjustChallenge(message.system, by) },
+    });
   });
 }
 

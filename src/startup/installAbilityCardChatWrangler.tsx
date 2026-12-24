@@ -182,13 +182,17 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               challenge={chatMessage.system}
               isGM={user.isGM}
-              // private and blind tests: the card says no more about them
-              secretTestIds={chatMessage.system.contributions.flatMap(
-                ({ testId }) =>
-                  messages.get(testId)?.isContentVisible === false
-                    ? [testId]
-                    : [],
-              )}
+              // (one that's been deleted can't be seen by anyone)
+              secretTestIds={
+                user.isGM
+                  ? []
+                  : chatMessage.system.contributions.flatMap(
+                      ({ testId, isSecret }) =>
+                        isSecret && !messages.get(testId)?.isContentVisible
+                          ? [testId]
+                          : [],
+                    )
+              }
             />
           </StrictMode>,
         );
