@@ -22,6 +22,10 @@ export const toggle = defineSlotRecipe({
       fontSize: "0.9em",
       width: "3em",
       height: "1.5em",
+      // (Foundry's buttons have one)
+      minHeight: "0",
+      // keeps its shape beside a long hint
+      flexShrink: "0",
       padding: "0",
       margin: "0",
       position: "relative",
