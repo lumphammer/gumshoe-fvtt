@@ -5,6 +5,7 @@ import {
   createOwnedItem,
   expect,
   openSheet,
+  pointsButton,
   setSettings,
   test,
   updateAbility,
@@ -500,7 +501,8 @@ test("controls: a checkbox's box can be patched, check buttons work from the key
   await expect(label("4")).toHaveAttribute("data-disabled", "true");
 
   // an invalid field (a rating below 0): a danger border
-  const rating = ability.getByLabel("Rating", { exact: true });
+  await pointsButton(ability, "Rating").click();
+  const rating = ability.getByTestId("points-panel").getByRole("spinbutton");
   await rating.fill("-5");
   await expect(rating).toHaveAttribute("aria-invalid", "true");
   await expect(rating).toHaveCSS("border-top-color", danger);

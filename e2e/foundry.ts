@@ -503,6 +503,11 @@ export function abilityRow(sheet: Locator, name: string) {
   return sheet.getByRole("button", { name: new RegExp(`^${name}\\s*pool`) });
 }
 
+/** The button on an ability's sheet which shows its pool or rating, and sets it */
+export function pointsButton(sheet: Locator, kind: "Pool" | "Rating") {
+  return sheet.getByRole("button", { name: new RegExp(`^${kind}: `) });
+}
+
 /** The newest chat message. */
 export function lastChatMessage(page: Page) {
   return page.locator("#chat .chat-message").last();

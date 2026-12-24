@@ -8,6 +8,7 @@ import {
   forceDice,
   giveOwnership,
   openSheet,
+  pointsButton,
   setSettings,
   test,
   updateAbility,
@@ -32,11 +33,61 @@ test("an open ability sheet follows its pool and rating, changed elsewhere", asy
   await updateAbility(page, actorId, "Athletics", { rating: 4, pool: 4 });
   const id = await getAbilityId(page, actorId, "Athletics");
   const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
-  await expect(sheet.getByLabel("Pool")).toHaveValue("4");
+  await expect(pointsButton(sheet, "Pool")).toHaveText("4");
 
   await updateAbility(page, actorId, "Athletics", { rating: 5, pool: 2 });
-  await expect(sheet.getByLabel("Pool")).toHaveValue("2");
-  await expect(sheet.getByLabel("Rating")).toHaveValue("5");
+  await expect(pointsButton(sheet, "Pool")).toHaveText("2");
+  await expect(pointsButton(sheet, "Rating")).toHaveText("5");
+});
+
+test("a pool and rating are set from popovers", async ({ page }) => {
+  const actorId = await createActor(page, { name: "Setter", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", { rating: 4, pool: 4 });
+  const id = await getAbilityId(page, actorId, "Athletics");
+  const points = () =>
+    page.evaluate(
+      ({ actorId, id }) => {
+        const { pool, rating } = game.actors.get(actorId)!.items.get(id)!
+          .system as { pool: number; rating: number };
+        return { pool, rating };
+      },
+      { actorId, id },
+    );
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+  const panel = sheet.getByTestId("points-panel");
+  const input = panel.getByRole("spinbutton");
+  const set = panel.getByRole("button", { name: "Set" });
+
+  // it's ready to type over, and Enter sets it
+  await pointsButton(sheet, "Rating").click();
+  await expect(input).toBeFocused();
+  await page.keyboard.type("6");
+  expect(await points()).toEqual({ pool: 4, rating: 4 });
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveCount(0);
+  await expect(pointsButton(sheet, "Rating")).toHaveText("6");
+  await expect(pointsButton(sheet, "Rating")).toBeFocused();
+  expect(await points()).toEqual({ pool: 4, rating: 6 });
+
+  // not past the rating, or blank
+  await pointsButton(sheet, "Pool").click();
+  await input.fill("7");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(set).toBeDisabled();
+  await input.fill("");
+  await expect(set).toBeDisabled();
+  await input.fill("5");
+  await set.click();
+  await expect(panel).toHaveCount(0);
+  await expect(pointsButton(sheet, "Pool")).toHaveText("5");
+
+  // Escape leaves it alone
+  await pointsButton(sheet, "Pool").click();
+  await input.fill("1");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  expect(await points()).toEqual({ pool: 5, rating: 6 });
 });
 
 test("a Stability sheet lists Bonds added and changed elsewhere", async ({
@@ -151,8 +202,8 @@ test("an ability sheet's rating row grows to fit its badges", async ({
   // the notes
   const box = async (locator: ReturnType<Page["locator"]>) =>
     (await locator.boundingBox())!;
-  const pool = await box(sheet.getByLabel("Pool"));
-  const rating = await box(sheet.getByLabel("Rating"));
+  const pool = await box(pointsButton(sheet, "Pool"));
+  const rating = await box(pointsButton(sheet, "Rating"));
   const badgeBox = await box(badge);
   const notes = await box(sheet.locator("prose-mirror").first());
   expect(rating.y).toBeGreaterThanOrEqual(pool.y + pool.height);
@@ -176,10 +227,14 @@ test.describe("with the canvas", () => {
 
     const player = await joinAs("Heir");
     const sheet = await openSheet(player, `Actor.${actorId}.Item.${id}`);
-    await expect(sheet.getByLabel("Pool")).toBeDisabled();
+    await expect(sheet.getByTestId("pool-value")).toBeVisible();
+    await expect(pointsButton(sheet, "Pool")).toHaveCount(0);
+    await expect(sheet.getByRole("button", { name: "Refresh…" })).toHaveCount(
+      0,
+    );
 
     // the item's own ownership doesn't change: it has its actor's
     await giveOwnership(page, actorId, playerId, "OWNER");
-    await expect(sheet.getByLabel("Pool")).toBeEnabled();
+    await expect(pointsButton(sheet, "Pool")).toBeEnabled();
   });
 });

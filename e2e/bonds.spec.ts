@@ -1417,7 +1417,8 @@ test("Adapted to Helplessness: refreshes give a point fewer", async ({
     page,
     `Actor.${actorId}.Item.${athleticsId}`,
   );
-  await abilitySheet.getByRole("button", { name: "Refresh" }).click();
+  await abilitySheet.getByRole("button", { name: "Refresh…" }).click();
+  await abilitySheet.getByRole("button", { name: /^Full Refresh/ }).click();
   await expect
     .poll(() => getAbility(page, actorId, "Athletics"))
     .toEqual({ rating: 8, pool: 7 });

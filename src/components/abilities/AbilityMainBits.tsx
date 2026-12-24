@@ -1,6 +1,5 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback } from "react";
 
-import { getTranslated } from "../../functions/getTranslated";
 import {
   useActorAndSettings,
   useActorSnapshot,
@@ -17,8 +16,8 @@ import {
   isInvestigativeAbilitySnapshot,
 } from "../../module/items/abilitySnapshots";
 import type { AbilityItem } from "../../module/items/exports";
-import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
-import { Button, ToolbarButton } from "../inputs/Button";
+import { getPoolAfterRefreshIn } from "../../module/refreshes/rules";
+import { ToolbarButton } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { InputGrid } from "../inputs/InputGrid";
@@ -26,7 +25,8 @@ import { RichTextEditor } from "../inputs/RichTextEditor";
 import { Toggle } from "../inputs/Toggle";
 import { Translate } from "../Translate";
 import { AbilityBadges } from "./AbilityBadges";
-import { RegainPoints } from "./RegainPoints";
+import { PointsPopover } from "./PointsPopover";
+import { RefreshButton } from "./RefreshButton";
 import { SpecialityList } from "./SpecialityList";
 import { css } from "../../styled-system/css";
 
@@ -55,10 +55,6 @@ export const AbilityMainBits = memo(function AbilityMainBits({
   );
   // rating caps come from a PC's adaptations, or Sanity's cap
   const ratingCap = useRatingCap(item).cap;
-
-  const onClickRefresh = useCallback(() => {
-    void methods.refreshPool();
-  }, [methods]);
 
   // only a character's ability can be their initiative ability
   const isCombatAbility =
@@ -93,20 +89,23 @@ export const AbilityMainBits = memo(function AbilityMainBits({
     [setRatingAndRefreshPool],
   );
 
-  // what it refreshes to, less any points Network contacts hold
-  const refreshTarget = useActorAndSettings(itemActor, (actor, s) =>
-    actor?.type === c.pc
-      ? getRefreshTargetIn(actor, ability, s)
-      : system.rating,
+  // what a full refresh makes it, and the most it can have back: the rating,
+  // less any points Network contacts hold. (One that isn't a character's has
+  // nothing to refresh.)
+  const refresh = useActorAndSettings(itemActor, (actor, s) =>
+    actor?.type === c.pc || actor?.type === c.npc
+      ? {
+          refreshed: getPoolAfterRefreshIn(actor, ability, s),
+          target:
+            actor.type === c.pc
+              ? getRefreshTargetIn(actor, ability, s)
+              : system.rating,
+        }
+      : null,
   );
-  const missing = refreshTarget - system.pool;
-  const [isRegaining, setIsRegaining] = useState(false);
-  const showRegain =
-    isRegaining && missing > 0 && itemActor !== null && !isQuickShock;
 
-  // the quick shock toggle, or the pool and rating; regaining; initiative
-  const fieldRows =
-    (isQuickShock ? 1 : 2) + (showRegain ? 1 : 0) + (isCombatAbility ? 1 : 0);
+  // the quick shock toggle, or the pool and rating; initiative
+  const fieldRows = (isQuickShock ? 1 : 2) + (isCombatAbility ? 1 : 0);
 
   return (
     <InputGrid
@@ -127,64 +126,31 @@ export const AbilityMainBits = memo(function AbilityMainBits({
       {!isQuickShock && (
         <>
           <GridField label="Pool">
-            <div
-              className={css({
-                display: "flex",
-                flexDirection: "row",
-              })}
-            >
-              <AsyncNumberInput
+            <div className={css({ display: "flex", gap: "0.3em" })}>
+              <PointsPopover
+                kind="Pool"
+                value={system.pool}
                 min={system.min}
                 max={poolMax}
-                value={system.pool}
-                onChange={methods.setPool}
-                className={css({
-                  flex: "[1]",
-                })}
+                onSet={methods.setPool}
               />
-              <Button
-                className={css({
-                  flexBasis: "min-content",
-                  flex: "[0]",
-                  lineHeight: "inherit",
-                })}
-                onClick={onClickRefresh}
-              >
-                <Translate>Refresh</Translate>
-              </Button>
-              {itemActor !== null && (
-                <Button
-                  className={css({
-                    flexBasis: "min-content",
-                    flex: "[0]",
-                    lineHeight: "inherit",
-                    whiteSpace: "nowrap",
-                  })}
-                  title={getTranslated("Regain some points")}
-                  aria-expanded={showRegain}
-                  disabled={missing <= 0}
-                  onClick={() => setIsRegaining(!showRegain)}
-                >
-                  <Translate>Some…</Translate>
-                </Button>
+              {refresh !== null && (
+                <RefreshButton
+                  item={item}
+                  pool={system.pool}
+                  refreshed={refresh.refreshed}
+                  missing={refresh.target - system.pool}
+                />
               )}
             </div>
           </GridField>
-          {showRegain && (
-            <GridField label="Regain" noLabel>
-              <RegainPoints
-                item={item}
-                missing={missing}
-                onDone={() => setIsRegaining(false)}
-              />
-            </GridField>
-          )}
           <GridField label="Rating">
-            <AsyncNumberInput
+            <PointsPopover
+              kind="Rating"
+              value={system.rating}
               min={0}
               max={ratingCap ?? undefined}
-              value={system.rating}
-              onChange={methods.setRating}
+              onSet={methods.setRating}
             />
             <AbilityBadges
               className={css({

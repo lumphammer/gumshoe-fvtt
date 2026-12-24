@@ -7,6 +7,7 @@ import {
   forceDice,
   lastChatMessage,
   openSheet,
+  pointsButton,
   test,
   updateAbility,
 } from "./foundry.ts";
@@ -36,9 +37,7 @@ test("testing a general ability spends from its pool and rolls", async ({
   const card = lastChatMessage(page);
   await expect(card).toContainText("Athletics");
   await expect(card.locator(".dice-total")).toHaveText("8");
-  await expect(abilitySheet.getByLabel("Pool", { exact: true })).toHaveValue(
-    "2",
-  );
+  await expect(pointsButton(abilitySheet, "Pool")).toHaveText("2");
 });
 
 /** The id of the first of an actor's abilities of this type. */

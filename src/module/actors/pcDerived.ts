@@ -271,7 +271,7 @@ export function hasHurtPenaltiesIn(
 }
 
 /** A PC or an NPC: enough to tell what condition they're in */
-type CharacterView = WoundedView & {
+export type CharacterView = WoundedView & {
   readonly type: typeof c.pc | typeof c.npc;
 };
 

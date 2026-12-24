@@ -5,6 +5,7 @@ import type { SettingsView } from "../../settings/settingsView";
 import type { PCView } from "../actors/pcDerived";
 import {
   getHavenOptionsIn,
+  getPoolAfterRefreshIn,
   getPoolWithoutRefresh,
   getPoolWithPoints,
 } from "./rules";
@@ -151,5 +152,33 @@ describe("getPoolWithoutRefresh", () => {
     it("can go back to what it was, over what it refreshes to", () => {
       expect(getPoolWithoutRefresh(6, { before: 10, after: 6 }, 0, 8)).toBe(10);
     });
+  });
+});
+
+describe("getPoolAfterRefreshIn", () => {
+  const athletics = general("Athletics", 1, 8);
+
+  it("goes up to the rating, or down to it", () => {
+    expect(getPoolAfterRefreshIn(pc([athletics]), athletics, s)).toBe(8);
+    const over = general("Athletics", 9, 8);
+    expect(getPoolAfterRefreshIn(pc([over]), over, s)).toBe(8);
+  });
+
+  it("is halved for an Exhausted NPC too, for General abilities only", () => {
+    const npc = {
+      type: "npc" as const,
+      system: {},
+      items: [],
+      effects: [{ statuses: ["exhausted"] }],
+    };
+    const exhaustion = { ...s, useExhaustion: true };
+    expect(getPoolAfterRefreshIn(npc, athletics, exhaustion)).toBe(5);
+    expect(
+      getPoolAfterRefreshIn(
+        npc,
+        { ...athletics, type: "investigativeAbility" },
+        exhaustion,
+      ),
+    ).toBe(8);
   });
 });

@@ -130,9 +130,9 @@ test("a die says how many points come back", async ({ page }) => {
     actorId,
   );
   const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
-  await sheet.getByRole("button", { name: "Some…" }).click();
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
   await forceDice(page, 4);
-  const regain = sheet.getByTestId("regain-points");
+  const regain = sheet.getByTestId("refresh-panel");
   await regain.getByRole("textbox").fill("Confidence");
   await regain.getByRole("button", { name: "Roll a die" }).click();
   await expect(regain).toHaveCount(0);
@@ -144,7 +144,7 @@ test("a die says how many points come back", async ({ page }) => {
   );
 
   // only up to the rating, whatever the die says
-  await sheet.getByRole("button", { name: "Some…" }).click();
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
   await regain.getByRole("button", { name: "Roll a die" }).click();
   await expect(lastChatMessage(page).getByTestId("refreshed-pools")).toHaveText(
     "Stability +1 (7 → 8)",
