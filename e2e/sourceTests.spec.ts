@@ -56,7 +56,9 @@ test("time with a Source regains the margin", async ({ page }) => {
   await forceDice(page, 5);
   await sheet.getByRole("button", { name: "Regain Stability" }).click();
   const panel = sheet.getByTestId("source-test-panel");
-  await expect(panel).toContainText("Difficulty 2");
+  await expect(panel).toContainText(
+    "In a scene with Alice, spend 1 Interpersonal point and make a Stability test (Difficulty 2).",
+  );
   await expect(panel.getByLabel("Spend 1 from")).toHaveText(
     "Reassurance (2 left)",
   );

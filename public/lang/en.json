@@ -792,7 +792,7 @@
   "investigator.TimeWithName": "Time with {Name}",
   "investigator.RegainAbilityName": "Regain {AbilityName}",
   "investigator.RegainAbilityNameWithName": "Regain {AbilityName} with {Name}",
-  "investigator.SourceTestHint": "In a scene together, spend a point and make a {AbilityName} test at Difficulty {Difficulty}. A success regains the margin; a failure loses the Source.",
+  "investigator.SourceTestHint": "In a scene with {Name}, spend 1 {Category} point and make a {AbilityName} test (Difficulty {Difficulty}). If you fail, you lose your connection with {Name}. If you succeed, you regain {AbilityName} by the margin of success.",
   "investigator.Spend1From": "Spend 1 from",
   "investigator.NamePoolLeft": "{Name} ({Pool} left)",
   "investigator.NoCategoryPointsLeft": "They have no {Category} points left to spend.",

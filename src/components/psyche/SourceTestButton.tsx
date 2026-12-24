@@ -100,6 +100,8 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
       <div>
         <Translate
           values={{
+            Name: name,
+            Category: category,
             AbilityName: stability.name,
             Difficulty: String(difficulty),
           }}
