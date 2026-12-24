@@ -100,18 +100,29 @@ function renderCardNow(el: HTMLElement, content: ReactNode) {
 
 /**
  * Which of the tests on a card (of a challenge, or a contest) this user can't
- * see the result of: private and blind rolls, including deleted ones
+ * see the result of: private and blind rolls, including deleted ones. For a
+ * contest, which always shows who succeeded, it's the margin that's secret,
+ * so tests with a hidden Difficulty count too.
  */
 function getSecretTestIds(
   tests: readonly { testId: string; isSecret: boolean }[],
+  { withHiddenDifficulty = false } = {},
 ): string[] {
   assertGame(game);
   const { user, messages } = game;
-  return tests.flatMap(({ testId, isSecret }) =>
-    isSecret && !user.isGM && !messages.get(testId)?.isContentVisible
-      ? [testId]
-      : [],
-  );
+  if (user.isGM) return [];
+  return tests.flatMap(({ testId, isSecret }) => {
+    if (!isSecret) return [];
+    const test = messages.get(testId);
+    return test?.isContentVisible &&
+      !(
+        withHiddenDifficulty &&
+        isAbilityTestMessage(test) &&
+        test.system.difficulty.hidden
+      )
+      ? []
+      : [testId];
+  });
 }
 
 export const installAbilityCardChatWrangler = () => {
@@ -215,7 +226,9 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               contest={chatMessage.system}
               isGM={game.user.isGM}
-              secretTestIds={getSecretTestIds(tests)}
+              secretTestIds={getSecretTestIds(tests, {
+                withHiddenDifficulty: true,
+              })}
               abilities={sides.map(({ abilityUuid }) => {
                 const ability = fromUuidSync(abilityUuid);
                 return isAbilityItem(ability) ? ability : undefined;

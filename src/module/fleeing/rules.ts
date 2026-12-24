@@ -45,6 +45,20 @@ export function countFoes(
   ).length;
 }
 
+/** What Fleeing's called in our packs, and their translations */
+export const fleeingNames: readonly string[] = [
+  "Fleeing",
+  "Darsela a Gambe",
+  "Fliehen",
+  "Flüchten",
+  "Fuga",
+  "Fugida",
+  "Fuir",
+  "Huida",
+  "Ucieczka",
+  "逃走",
+];
+
 /**
  * Whether an ability's one to run away with: Fleeing or Athletics, which is
  * the ability behind Hit Threshold in every game that has one
@@ -53,5 +67,7 @@ export function canFleeWith(
   abilityName: string,
   hitThresholdAbility: string,
 ): boolean {
-  return abilityName === "Fleeing" || abilityName === hitThresholdAbility;
+  return (
+    fleeingNames.includes(abilityName) || abilityName === hitThresholdAbility
+  );
 }

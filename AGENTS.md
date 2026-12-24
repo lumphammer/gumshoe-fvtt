@@ -239,7 +239,8 @@ descriptive text.
   the card, as Foundry replaces the card's element on every update.
 - A contest (`module/contests`) is a `contest` message, counted the same way.
   Each test carries the turn it was made for (`contestTurn`), and only one
-  counts for each turn. Raises are worked out from the tests, never stored.
+  counts for each turn. All of them are counted again on any change, as
+  correcting one can let another in. Raises are worked out from the tests, never stored.
 - Running away from a fight (`module/fleeing`) is an ordinary test that knows
   how many foes there are (`fleeingFrom`). Foundry makes every new token
   hostile, PCs' too, so never take a PC's disposition at its word.

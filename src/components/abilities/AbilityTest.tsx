@@ -263,9 +263,10 @@ export const AbilityTest = memo(function AbilityTest({
     trauma === undefined &&
     !isFromCard &&
     fleesWith &&
-    foesInFight !== null;
+    foesInFight !== null &&
+    foesInFight > 0;
   const fleeing = canFlee && fleeingWanted;
-  const foes = pickedFoes ?? Math.max(1, foesInFight ?? 0);
+  const foes = pickedFoes ?? foesInFight ?? 0;
   // a trauma test doesn't use the ability, so it isn't powered
   const powered = trauma === undefined ? fromActor.powered : null;
   const activationCost = isGeneral ? ability.system.activationCost : 0;
@@ -469,6 +470,7 @@ export const AbilityTest = memo(function AbilityTest({
       {isGeneral &&
         trauma === undefined &&
         !isGM &&
+        !fleeing &&
         (isDifficultySecret || setBy !== undefined) && (
           <GridField label="Difficulty">
             {/* level with the field's label */}
@@ -511,7 +513,11 @@ export const AbilityTest = memo(function AbilityTest({
             data-testid="fleeing-difficulty"
             className={css({ paddingTop: "0.2em" })}
           >
-            {getFleeingDifficulty(foes)}
+            {isDifficultySecret && !isGM ? (
+              <Translate>Secret</Translate>
+            ) : (
+              getFleeingDifficulty(foes)
+            )}
           </span>
         </GridField>
       )}

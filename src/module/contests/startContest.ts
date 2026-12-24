@@ -8,9 +8,11 @@ import { assertGame } from "../../functions/isGame";
 import { systemLogger } from "../../functions/utilities";
 import { DialogV2 } from "../../fvtt-exports";
 import { settings } from "../../settings/settings";
+import { liveSettings } from "../../settings/settingsView";
 import { difficultyChoices, standardDifficulty } from "../abilityTests/outcome";
 import type { GeneralAbilityItem } from "../items/generalAbility";
 import { isGeneralAbilityItem } from "../items/generalAbility";
+import { canUseAbility } from "../zeroRated/rules";
 import type { ContestKind, SideIndex } from "./rules";
 import { getFirstToAct, sideIndexes } from "./rules";
 
@@ -24,7 +26,12 @@ type Contestant = {
 function toContestant(actor: Actor, name: string | null): Contestant[] {
   const abilities = (actor.items.contents as Item[])
     .filter(isGeneralAbilityItem)
-    .filter(({ system }) => !system.isPushPool)
+    .filter(
+      ({ system }) =>
+        !system.isPushPool &&
+        // (some games don't allow tests at a rating of 0)
+        canUseAbility(system, "test", liveSettings),
+    )
     .map((ability: GeneralAbilityItem) => ({
       uuid: ability.uuid ?? "",
       name: ability.name ?? "",

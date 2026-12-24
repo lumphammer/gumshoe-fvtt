@@ -36,7 +36,7 @@ export type ContestTest = {
   margin: number;
   /** made at a raised Difficulty */
   isRaised: boolean;
-  /** a private or blind roll: only those who can see it may know the margin */
+  /** private, blind, or at a hidden Difficulty: not everyone may know the margin */
   isSecret: boolean;
 };
 

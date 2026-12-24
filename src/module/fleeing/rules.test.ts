@@ -1,6 +1,13 @@
+import { globSync, readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { canFleeWith, countFoes, getFleeingDifficulty } from "./rules";
+import {
+  canFleeWith,
+  countFoes,
+  fleeingNames,
+  getFleeingDifficulty,
+} from "./rules";
 
 const fighter = (
   actorUuid: string,
@@ -42,6 +49,18 @@ describe("countFoes", () => {
   it("is null for someone who isn't in the fight", () => {
     expect(countFoes(fight, "Boothroyd")).toBe(null);
   });
+});
+
+it("knows what every translation of our packs calls Fleeing", () => {
+  const files = globSync("public/lang/babele/*/investigator.*Abilities.json");
+  const names = files.flatMap((file) => {
+    const { entries } = JSON.parse(readFileSync(file, "utf8")) as {
+      entries: Record<string, { name?: string }>;
+    };
+    return entries["Fleeing"]?.name ?? [];
+  });
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.filter((name) => !fleeingNames.includes(name))).toEqual([]);
 });
 
 it("is for Fleeing, or the ability behind Hit Threshold", () => {

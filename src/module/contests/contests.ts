@@ -41,10 +41,19 @@ function getContest(messageId: string): ContestMessage | null {
   return message && isContestMessage(message) ? message : null;
 }
 
-const isTestOf = (message: ChatMessage, contestId: string, turn: number) =>
-  isAbilityTestMessage(message) &&
-  message.system.contestId === contestId &&
-  message.system.contestTurn === turn;
+/** Every test that says it's part of a contest, in turn (oldest first) */
+const getTestsFor = (contestId: string): AbilityTestMessage[] =>
+  (game.messages?.contents ?? [])
+    .filter(
+      (message): message is AbilityTestMessage & ChatMessage.Stored =>
+        isAbilityTestMessage(message) && message.system.contestId === contestId,
+    )
+    .sort((a, b) => a.system.contestTurn - b.system.contestTurn);
+
+/** Whether a test's by whoever's turn it says it was */
+const isBySide = (system: ContestSystem, test: AbilityTestMessage): boolean =>
+  system.sides[getSideOfTurn(test.system.contestTurn)]?.abilityUuid ===
+    test.system.abilityUuid && isTestGenuine(test);
 
 /**
  * The turn a contest is waiting for, if it's this ability's, and nobody's
@@ -62,7 +71,9 @@ export function getContestTurn(
   const turn = system.tests.length;
   if (
     side?.abilityUuid !== abilityUuid ||
-    game.messages?.contents.some((test) => isTestOf(test, messageId, turn))
+    getTestsFor(messageId).some(
+      (test) => test.system.contestTurn === turn && isBySide(system, test),
+    )
   ) {
     return null;
   }
@@ -80,10 +91,22 @@ function withTest(
   tests: readonly ContestSystem["tests"][number][],
   test: AbilityTestMessage,
 ) {
-  const { contestTurn, abilityUuid, difficultyModifiers } = test.system;
+  const { contestTurn, difficulty, difficultyModifiers } = test.system;
   const side = system.sides[getSideOfTurn(contestTurn)];
-  const result = readTestResult(test, side?.difficulty ?? 0);
-  if (side === undefined || result === null) return tests;
+  const state = { ...toContestState(system), tests };
+  // a contest can't do without a Difficulty: if the GM takes a test's away,
+  // it stands as it was
+  if (
+    difficulty.base === null &&
+    tests.some(({ testId }) => testId === test.id)
+  ) {
+    return tests;
+  }
+  const result = readTestResult(
+    test,
+    (side?.difficulty ?? 0) + getRaises(state),
+  );
+  if (result === null) return tests;
   return recordTest(
     tests,
     contestTurn,
@@ -91,11 +114,10 @@ function withTest(
       testId: test.id ?? "",
       ...getMargin(result),
       isRaised: difficultyModifiers.some(({ kind }) => kind === "raised"),
-      isSecret: isTestSecret(test),
+      // (the margin would give a hidden Difficulty away)
+      isSecret: isTestSecret(test) || difficulty.hidden,
     },
-    side.abilityUuid === abilityUuid &&
-      isTestGenuine(test) &&
-      getSideToTest({ ...toContestState(system), tests }) !== null,
+    isBySide(system, test) && getSideToTest(state) !== null,
   );
 }
 
@@ -103,20 +125,20 @@ function withTest(
 const runExclusive = createKeyedQueue();
 
 /**
- * Count these tests in a contest, if this is the active GM's client. One that
- * was already being made when the GM ended it still counts, but it stays ended.
+ * Count a contest's tests, if this is the active GM's client. It's always all
+ * of them, as correcting one can make another count: the next side may have
+ * tested just as the GM made the one before a failure, and then a success
+ * again. One that was already being made when the GM ended the contest still
+ * counts, but it stays ended.
  */
-async function countTests(
-  messageId: string,
-  messages: readonly AbilityTestMessage[],
-): Promise<void> {
+async function countTests(messageId: string): Promise<void> {
   assertGame(game);
   if (!game.user.isActiveGM) return;
   await runExclusive(messageId, async () => {
     const message = getContest(messageId);
     if (message === null) return;
     const before = message.system.tests;
-    const tests = messages.reduce(
+    const tests = getTestsFor(messageId).reduce(
       (current, test) => withTest(message.system, current, test),
       before as readonly (typeof before)[number][],
     );
@@ -129,25 +151,15 @@ async function countTests(
 /** Count a test that was just made, or changed, if it's in a contest */
 export async function countContestTest(message: ChatMessage): Promise<void> {
   if (isAbilityTestMessage(message) && message.system.contestId !== "") {
-    await countTests(message.system.contestId, [message]);
+    await countTests(message.system.contestId);
   }
 }
 
 /** Count every test that was made while there was no GM around to do it */
 export async function countMissedContestTests(): Promise<void> {
   assertGame(game);
-  const tests = game.messages.contents.filter(
-    (message): message is AbilityTestMessage & ChatMessage.Stored =>
-      isAbilityTestMessage(message) && message.system.contestId !== "",
-  );
-  for (const [id, ours] of Map.groupBy(
-    tests,
-    (test) => test.system.contestId,
-  )) {
-    await countTests(
-      id,
-      ours.toSorted((a, b) => a.system.contestTurn - b.system.contestTurn),
-    );
+  for (const message of game.messages.contents) {
+    if (isContestMessage(message)) await countTests(message.id);
   }
 }
 

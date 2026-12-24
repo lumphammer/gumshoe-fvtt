@@ -150,17 +150,22 @@ export const getUserTargetsStore = once(() =>
 
 /**
  * Everyone in the fight that's on show, for counting someone's foes: changes
- * when anyone joins it, leaves it or is defeated, or their side changes.
+ * when anyone joins it, leaves it or is defeated, or their side changes. Only
+ * those this user knows about, so the count doesn't give an ambush away.
  */
 export const getFightersStore = once(() =>
   createHookStore(
     (): Fighter[] =>
-      (game as foundry.Game).combat?.combatants.map((combatant) => ({
-        actorUuid: combatant.actor?.uuid ?? null,
-        disposition: combatant.token?.disposition ?? 0,
-        isPC: isPCActor(combatant.actor),
-        isDefeated: combatant.isDefeated,
-      })) ?? [],
+      ((game as foundry.Game).combat?.combatants.contents ?? [])
+        .filter(
+          ({ isOwner, hidden, token }) => isOwner || !(hidden || token?.hidden),
+        )
+        .map((combatant) => ({
+          actorUuid: combatant.actor?.uuid ?? null,
+          disposition: combatant.token?.disposition ?? 0,
+          isPC: isPCActor(combatant.actor),
+          isDefeated: combatant.isDefeated,
+        })),
     [
       onHook("createCombat"),
       onHook("updateCombat"),
@@ -171,7 +176,10 @@ export const getFightersStore = once(() =>
       // (someone can be defeated by their status, too)
       onHook("createActiveEffect"),
       onHook("deleteActiveEffect"),
-      onHook("updateToken", (_token, changes) => "disposition" in changes),
+      onHook(
+        "updateToken",
+        (_token, changes) => "disposition" in changes || "hidden" in changes,
+      ),
       onHook("canvasReady"),
     ],
   ),

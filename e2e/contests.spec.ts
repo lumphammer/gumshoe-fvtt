@@ -73,10 +73,59 @@ async function takeTurn(
   await panel.getByRole("button", { name: "Test", exact: true }).click();
 }
 
+/** Post a test for a turn, without the card: 6 against Difficulty 4 */
+async function postTest(page: Page, actorId: string, contestTurn: number) {
+  await page.evaluate(
+    async ({ actorId, contestTurn }) => {
+      const ability = game.actors.get(actorId)!.items.getName("Athletics")!;
+      const contest = game.messages.contents.findLast(
+        ({ type }) => (type as string) === "contest",
+      )!;
+      const roll = await new Roll("6").evaluate();
+      await roll.toMessage({
+        type: "abilityTest",
+        system: {
+          abilityUuid: ability.uuid,
+          abilityName: ability.name,
+          abilityImg: "",
+          formula: "6",
+          contestId: contest.id,
+          contestTurn,
+          difficulty: { base: 4, hidden: false },
+        },
+      } as never);
+    },
+    { actorId, contestTurn },
+  );
+}
+
 const waitingFor = (page: Page, name: string) =>
   expect(contestCard(page).getByTestId("contest-waiting")).toHaveText(
     `Waiting for ${name}`,
   );
+
+/** Start a fight with these tokens, one of them maybe hidden from players */
+async function startFight(page: Page, tokenIds: string[], hidden?: number) {
+  await page.evaluate(
+    async ({ tokenIds, hidden }) => {
+      const combat = (await Combat.create({
+        scene: canvas.scene!.id,
+        type: "classic",
+      }))!;
+      await combat.activate();
+      await combat.createEmbeddedDocuments(
+        "Combatant",
+        tokenIds.map((tokenId, i) => ({
+          tokenId,
+          sceneId: canvas.scene!.id,
+          actorId: canvas.scene!.tokens.get(tokenId)!.actorId,
+          hidden: i === hidden,
+        })) as never,
+      );
+    },
+    { tokenIds, hidden },
+  );
+}
 
 test.beforeEach(async ({ page }) => {
   await setSettings(page, { hideTestDifficulty: false });
@@ -135,6 +184,58 @@ test("they take turns until one fails, and raises stay", async ({
     .last()
     .selectOption("3");
   await waitingFor(player, "Cultist");
+  // without a Difficulty, it stands as it was
+  const martinsLast = page
+    .locator("#chat")
+    .getByTestId("test-difficulty-input")
+    .nth(2);
+  await martinsLast.selectOption("6");
+  await expect(contestCard(page).getByTestId("contest-outcome")).toHaveText(
+    "Cultist wins",
+  );
+  await martinsLast.selectOption("none");
+  await expect(
+    page.locator("#chat").getByTestId("test-no-difficulty"),
+  ).toBeVisible();
+  await expect(contestCard(page).getByTestId("contest-outcome")).toHaveText(
+    "Cultist wins",
+  );
+  // a test that was being made when the GM did that counts once it's undone
+  await postTest(page, cultist, 3);
+  await expect(contestCard(page).getByTestId("contest-outcome")).toHaveText(
+    "Cultist wins",
+  );
+  await martinsLast.selectOption("3");
+  await expect(
+    contestCard(player).getByRole("button", { name: "Test for Martin" }),
+  ).toBeVisible();
+});
+
+test("a corrected Difficulty stays secret in an open contest", async ({
+  page,
+  joinAs,
+}) => {
+  const { actorId: carla, player } = await setUpPlayerTest(
+    page,
+    joinAs,
+    "Carla",
+  );
+  const rival = await makeContestant(page, "Rival", "npc");
+  await startContest(page, [{ actorId: carla }, { actorId: rival }], {
+    kind: "quick",
+  });
+  await takeTurn(player, "Carla", 0, 6);
+  const tests = contestCard(player).getByTestId("contest-tests");
+  await expect(tests).toHaveText(/\+2= \+2$/);
+  await setSettings(page, { hideTestDifficulty: true });
+  await page
+    .locator("#chat")
+    .getByTestId("test-difficulty-input")
+    .selectOption("5");
+  await expect(tests).toHaveText(/\?= \+0 \+ \?$/);
+  await expect(contestCard(page).getByTestId("contest-tests")).toHaveText(
+    /\+1= \+1$/,
+  );
 });
 
 test("a quick contest is three tests each, and the GM settles a tie", async ({
@@ -182,31 +283,8 @@ test("players only act for their own, and may not see the numbers", async ({
   await waitingFor(player, "Rival");
   await expect(card).not.toContainText("Difficulty");
 
-  // a test out of turn doesn't count
-  await player.evaluate(async (actorId) => {
-    const ability = game.actors.get(actorId)!.items.getName("Athletics")!;
-    const contest = game.messages.contents.findLast(
-      ({ type }) => (type as string) === "contest",
-    )!;
-    const roll = await new Roll("6").evaluate();
-    await roll.toMessage({
-      type: "abilityTest",
-      system: {
-        abilityUuid: ability.uuid,
-        abilityName: ability.name,
-        abilityImg: "",
-        formula: "6",
-        contestId: contest.id,
-        contestTurn: 0,
-        difficulty: { base: 4, hidden: false },
-      },
-    } as never);
-  }, letitia);
-  await page.evaluate(async () => {
-    await game.messages.contents
-      .findLast(({ type }) => (type as string) === "abilityTest")!
-      .delete();
-  });
+  // a test out of turn doesn't count, or keep whoever's turn it is from testing
+  await postTest(player, letitia, 0);
   await takeTurn(page, "Rival", 1, 6);
   await expect(card.getByTestId("contest-tests")).toHaveCount(1);
   await card.getByRole("button", { name: "Test for Letitia" }).click();
@@ -272,21 +350,7 @@ test.describe("with the canvas", () => {
     // not in a fight
     await expect(sheet.getByRole("button", { name: "Test" })).toHaveCount(2);
     await expect(toggle).toHaveCount(0);
-    await page.evaluate(async (tokenIds) => {
-      const combat = (await Combat.create({
-        scene: canvas.scene!.id,
-        type: "classic",
-      }))!;
-      await combat.activate();
-      await combat.createEmbeddedDocuments(
-        "Combatant",
-        tokenIds.map((tokenId) => ({
-          tokenId,
-          sceneId: canvas.scene!.id,
-          actorId: canvas.scene!.tokens.get(tokenId)!.actorId,
-        })) as never,
-      );
-    }, tokenIds);
+    await startFight(page, tokenIds);
     await toggle.click();
     await expect(sheet.getByRole("combobox", { name: "Foes" })).toHaveValue(
       "2",
@@ -303,6 +367,35 @@ test.describe("with the canvas", () => {
     );
     // and it's only for that test
     await expect(toggle).not.toBeChecked();
+    // with nobody left to run from, it isn't offered
+    await page.evaluate(async () => {
+      await game.combat!.updateEmbeddedDocuments(
+        "Combatant",
+        game
+          .combat!.combatants.filter(({ actor }) => actor?.type === "npc")
+          .map(({ id }) => ({ _id: id, defeated: true })) as never,
+      );
+    });
+    await expect(toggle).toHaveCount(0);
+  });
+
+  test("running away doesn't give away an ambush", async ({ page, joinAs }) => {
+    const { actorId: oscar, player } = await setUpPlayerTest(
+      page,
+      joinAs,
+      "Oscar",
+    );
+    const ghoul = await createActor(page, { name: "Ghoul", type: "npc" });
+    const lurker = await createActor(page, { name: "Lurker", type: "npc" });
+    const tokenIds = await createSceneWithTokens(page, [oscar, ghoul, lurker]);
+    await startFight(page, tokenIds, 2);
+    const getFoes = async (page: Page) => {
+      const sheet = await openAbilitySheet(page, oscar, "Athletics");
+      await sheet.getByRole("switch", { name: "Running away" }).click();
+      return sheet.getByRole("combobox", { name: "Foes" });
+    };
+    await expect(await getFoes(player)).toHaveValue("1");
+    await expect(await getFoes(page)).toHaveValue("2");
   });
 
   test("the GM starts one from the token controls", async ({ page }) => {

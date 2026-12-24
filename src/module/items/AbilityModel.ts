@@ -305,7 +305,8 @@ export abstract class AbilityModel<
       setBy !== null
         ? // set when it was started; a GM can still change it
           ((game.user.isGM ? difficulty : null) ?? setBy.difficulty)
-        : alwaysHidden && !game.user.isGM
+        : // (running away sets its own)
+          alwaysHidden && !game.user.isGM && fleeingFrom === 0
           ? null
           : difficulty === undefined
             ? settings.defaultTestDifficulty.get()
@@ -336,7 +337,9 @@ export abstract class AbilityModel<
       setBy !== null
         ? setBy.hidden || alwaysHidden
         : (settings.hideTestDifficulty.get() || alwaysHidden) &&
-          (base === null || game.user.isGM);
+          (base === null ||
+            game.user.isGM ||
+            (alwaysHidden && fleeingFrom > 0));
     const messageData = {
       type: "abilityTest" as const,
       speaker: ChatMessage.getSpeaker({
