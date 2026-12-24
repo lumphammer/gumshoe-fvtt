@@ -110,11 +110,11 @@ test("someone can regain a few points, up to their rating", async ({
     "Driven",
   );
   await updateAbility(page, actorId, "Athletics", { rating: 4, pool: 1 });
-  await sheet.getByRole("button", { name: "Some…" }).click();
-  const regain = sheet.getByTestId("regain-points");
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
+  const regain = sheet.getByTestId("refresh-panel");
   await regain.getByText("2", { exact: true }).click();
   await regain.getByRole("textbox").fill("Followed my Drive");
-  await regain.getByRole("button", { name: "Regain" }).click();
+  await regain.getByRole("button", { name: /^Regain/ }).click();
   await expect(regain).toHaveCount(0);
   const card = lastChatMessage(player);
   await expect(card).toContainText("Followed my Drive");
@@ -124,13 +124,13 @@ test("someone can regain a few points, up to their rating", async ({
   expect(await poolOf(page, actorId, "Athletics")).toBe(3);
 
   // only as many as are missing
-  await sheet.getByRole("button", { name: "Some…" }).click();
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
   await expect(
     regain.getByRole("radio", { name: "2", exact: true }),
   ).toBeDisabled();
-  await regain.getByRole("button", { name: "Regain" }).click();
+  await regain.getByRole("button", { name: /^Regain/ }).click();
   await expect.poll(() => poolOf(page, actorId, "Athletics")).toBe(4);
-  await expect(sheet.getByRole("button", { name: "Some…" })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: "Refresh…" })).toBeDisabled();
 
   // the player can take it back themselves
   await card.getByRole("button", { name: "Undo" }).click();
@@ -202,8 +202,8 @@ test.describe("with the canvas", () => {
       tokenId,
     );
     const sheet = await openSheet(page, uuid);
-    await sheet.getByRole("button", { name: "Some…" }).click();
-    await sheet.getByRole("button", { name: "Regain" }).click();
+    await sheet.getByRole("button", { name: "Refresh…" }).click();
+    await sheet.getByRole("button", { name: /^Regain/ }).click();
     const undo = lastChatMessage(page).getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
     expect(await poolOf(page, actorId, "Health")).toBe(1);
@@ -219,14 +219,25 @@ test.describe("with the canvas", () => {
   });
 });
 
+test("a full refresh says what it'll do first", async ({ page }) => {
+  const actorId = await createTiredPC(page, "Weary");
+  await updateAbility(page, actorId, "Athletics", { rating: 8, pool: 3 });
+  const sheet = await openAbilitySheet(page, actorId, "Athletics");
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
+  await sheet.getByRole("button", { name: "Full Refresh (3 → 8)" }).click();
+  await expect(sheet.getByTestId("refresh-panel")).toHaveCount(0);
+  await expect.poll(() => poolOf(page, actorId, "Athletics")).toBe(8);
+  await expect(sheet.getByRole("button", { name: "Refresh…" })).toBeDisabled();
+});
+
 test("regaining points on an ability with few of them", async ({ page }) => {
   const actorId = await createTiredPC(page, "Shy");
   await updateAbility(page, actorId, "Firearms", { rating: 12, pool: 2 });
   const sheet = await openAbilitySheet(page, actorId, "Firearms");
-  await sheet.getByRole("button", { name: "Some…" }).click();
-  const regain = sheet.getByTestId("regain-points");
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
+  const regain = sheet.getByTestId("refresh-panel");
   await regain.getByRole("combobox").selectOption("9");
-  await regain.getByRole("button", { name: "Regain" }).click();
+  await regain.getByRole("button", { name: /^Regain/ }).click();
   await expect.poll(() => poolOf(page, actorId, "Firearms")).toBe(11);
   await expect(lastChatMessage(page)).toContainText("Points regained");
 });

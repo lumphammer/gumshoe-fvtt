@@ -5,7 +5,7 @@
 
 import * as c from "../../constants";
 import type { SettingsView } from "../../settings/settingsView";
-import type { PCView } from "../actors/pcDerived";
+import type { CharacterView, PCView } from "../actors/pcDerived";
 import {
   getRefreshPenaltyIn,
   getRefreshTargetIn,
@@ -23,6 +23,13 @@ export const refreshKinds = ["haven", "points", "drive"] as const;
 
 export type RefreshKind = (typeof refreshKinds)[number];
 
+/** An ability, as a snapshot or a live item */
+type AbilityView = {
+  readonly _id: string | null;
+  readonly type: string;
+  readonly system: { readonly pool?: number; readonly rating?: number };
+};
+
 /** An ability's pool, and what it goes up to */
 export type RefreshOption = {
   id: string;
@@ -30,6 +37,29 @@ export type RefreshOption = {
   before: number;
   after: number;
 };
+
+/**
+ * What an ability's pool goes to when it's refreshed on its own (see
+ * `AbilityModel.refreshPool`). Being Exhausted, adaptations, and points which
+ * Network contacts hold all make a difference.
+ */
+export function getPoolAfterRefreshIn(
+  actor: PCView | CharacterView,
+  ability: AbilityView,
+  s: SettingsView,
+): number {
+  // an NPC has no adaptations or contacts
+  const pc = "adaptations" in actor.system ? (actor as PCView) : null;
+  return getRefreshedPool({
+    pool: ability.system.pool ?? 0,
+    rating:
+      pc === null
+        ? (ability.system.rating ?? 0)
+        : getRefreshTargetIn(pc, ability, s),
+    refreshPenalty: pc === null ? 0 : getRefreshPenaltyIn(pc, s),
+    halved: ability.type === c.generalAbility && isExhaustedIn(actor, s),
+  });
+}
 
 /**
  * What each of a PC's General abilities would go up to in a safe haven: only
@@ -42,8 +72,6 @@ export function getHavenOptionsIn(
   s: SettingsView,
 ): RefreshOption[] {
   if (s.havenRefreshCount <= 0) return [];
-  const halved = isExhaustedIn(pc, s);
-  const refreshPenalty = getRefreshPenaltyIn(pc, s);
   return pc.items
     .flatMap((item) => {
       if (
@@ -54,12 +82,7 @@ export function getHavenOptionsIn(
       }
       const { pool = 0, isPushPool, excludeFromGeneralRefresh } = item.system;
       if (isPushPool || excludeFromGeneralRefresh) return [];
-      const after = getRefreshedPool({
-        pool,
-        rating: getRefreshTargetIn(pc, item, s),
-        refreshPenalty,
-        halved,
-      });
+      const after = getPoolAfterRefreshIn(pc, item, s);
       return after > pool
         ? [{ id: item._id ?? "", name: item.name, before: pool, after }]
         : [];

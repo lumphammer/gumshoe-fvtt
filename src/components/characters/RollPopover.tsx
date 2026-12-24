@@ -12,6 +12,8 @@ export interface RollPopoverProps {
   triggerProps: Omit<ComponentProps<"button">, "children">;
   /** the popover's accessible name */
   label: string;
+  /** narrow, for one with only a little in it */
+  narrow?: boolean;
   /** the popover's content, while it's open, given a way to close it */
   children: (close: () => void) => ReactNode;
 }
@@ -27,6 +29,7 @@ export function RollPopover({
   trigger,
   triggerProps,
   label,
+  narrow = false,
   children,
 }: RollPopoverProps) {
   const id = useId();
@@ -70,7 +73,7 @@ export function RollPopover({
           floating({ kind: "popover" }),
           css({
             padding: "0.5em",
-            width: "22em",
+            width: narrow ? "14em" : "22em",
             maxWidth: "calc(100vw - 1em)",
             // under its row where anchoring works; otherwise the browser's
             // own placement, centred on screen (Firefox before 147)
