@@ -28,8 +28,8 @@ const traumaTypeValidator = z.object({
 export const revelationLossesValidator = z.array(
   z.object({
     name: z.string(),
-    stability: z.number(),
-    sanity: z.number(),
+    stability: z.number().int().min(0),
+    sanity: z.number().int().min(0),
   }),
 );
 

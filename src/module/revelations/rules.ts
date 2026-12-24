@@ -3,6 +3,7 @@
 // 52, 110). There's no test to avoid it. Pure functions: keep Foundry out of
 // this file.
 
+import { getCappedRating } from "../bonds/adaptation";
 import { getPoolWithoutRefresh } from "../refreshes/rules";
 import type { StabilityThresholds } from "../stability/states";
 import { getTraumaConsequences, getTraumaState } from "../stability/trauma";
@@ -79,15 +80,22 @@ export function getRevelationChanges({
 /**
  * An ability's pool and rating once what a revelation did to it is undone.
  * Either may have changed since: it gives back what was lost, and the pool
- * doesn't go past the rating for that (or what it was).
+ * doesn't go past the rating for that (or what it was). Neither goes past the
+ * rating's cap, which may have come down (Sanity's does as Cthulhu Mythos goes
+ * up).
  */
 export function getPointsWithoutRevelation(
   { pool, rating }: { pool: number; rating: number },
   changes: readonly Omit<RevelationChange, "id" | "name">[],
+  cap: number | null,
 ): { pool: number; rating: number } {
-  const ratingAfter = changes
+  // (one that's over its cap already stays as it is)
+  const capped = (before: number, after: number) =>
+    Math.max(before, getCappedRating(after, cap));
+  const restoredRating = changes
     .filter(({ field }) => field === "rating")
     .reduce((sum, { before, after }) => sum + before - after, rating);
+  const ratingAfter = capped(rating, restoredRating);
   const poolAfter = changes
     .filter(({ field }) => field === "pool")
     .reduce(
@@ -95,5 +103,5 @@ export function getPointsWithoutRevelation(
         getPoolWithoutRefresh(points, change, -Infinity, ratingAfter),
       pool,
     );
-  return { pool: poolAfter, rating: ratingAfter };
+  return { pool: capped(pool, poolAfter), rating: ratingAfter };
 }

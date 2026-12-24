@@ -11,6 +11,8 @@ import { assertGame } from "../../functions/isGame";
 import type { PCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
 import { isAbilityItem } from "../items/exports";
+import type { PillarLossMessage } from "../pillars/PillarLossMessageModel";
+import { isPillarLossMessage } from "../pillars/PillarLossMessageModel";
 import { getStabilityThresholds } from "../stability/settings";
 import type { RevelationMessage } from "./RevelationMessageModel";
 import {
@@ -18,6 +20,9 @@ import {
   isRevelationMessage,
 } from "./RevelationMessageModel";
 import { getPointsWithoutRevelation, getRevelationChanges } from "./rules";
+
+// one at a time for each character, so a double click can't cost them twice
+const runExclusive = createKeyedQueue();
 
 /** What the GM says a revelation was, and costs */
 export type RevelationRuling = {
@@ -31,12 +36,7 @@ export type RevelationRuling = {
 const isPC = (actor: Actor.Implementation | null): actor is PCActor =>
   actor?.type === constants.pc;
 
-/**
- * Spend points (`cost`, which a Boost can make less than `spend`) from an
- * ability like Cthulhu Mythos, if any, with a card for the GM to say what that
- * costs
- */
-export async function postRevelation(
+async function spendAndPost(
   ability: AbilityItem,
   spend: number,
   cost: number,
@@ -44,6 +44,13 @@ export async function postRevelation(
   assertGame(game);
   const { actor } = ability;
   if (actor === null) return;
+  // they may have been spent since they were picked, on another sheet say
+  if (spend > 0 && spend > ability.system.pool) {
+    ui.notifications?.warn(
+      getTranslated("NotEnoughPoolPoints", { PoolName: ability.name ?? "" }),
+    );
+    return;
+  }
   const message = new ChatMessage.implementation({
     type: "revelation",
     speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
@@ -57,9 +64,10 @@ export async function postRevelation(
       spend,
     },
   });
-  message.applyMode(
-    game.settings.get("core", "messageMode") as ChatMessage.Mode,
-  );
+  // the GM has to see it, to settle it, and whoever posted it has to see what
+  // it cost them
+  const mode = game.settings.get("core", "messageMode") as ChatMessage.Mode;
+  message.applyMode(mode === "blind" || mode === "self" ? "gm" : mode);
   await changeTogether([
     // an update which changes nothing would count as cancelled
     ...(cost === 0 ? [] : [poolUpdate(ability, ability.system.pool - cost)]),
@@ -69,6 +77,21 @@ export async function postRevelation(
       data: [message.toObject()],
     },
   ]);
+}
+
+/**
+ * Spend points (`cost`, which a Boost can make less than `spend`) from an
+ * ability like Cthulhu Mythos, if any, with a card for the GM to say what that
+ * costs
+ */
+export function postRevelation(
+  ability: AbilityItem,
+  spend: number,
+  cost: number,
+): Promise<void> {
+  return runExclusive(ability.actor?.uuid ?? "", () =>
+    spendAndPost(ability, spend, cost),
+  );
 }
 
 /**
@@ -85,9 +108,6 @@ export function canRuleOnRevelation(message: RevelationMessage): boolean {
       false)
   );
 }
-
-// one at a time for each character, so a double click can't cost them twice
-const runExclusive = createKeyedQueue();
 
 /** Do something with a card as it is by the time its turn comes */
 function withLiveCard(
@@ -169,7 +189,39 @@ export function applyRevelation(
   });
 }
 
-/** Give back what it cost, for the GM to think again */
+/**
+ * The card asking for a Pillar of Sanity to go because of this, if it's still
+ * waiting: settle it for as many as have gone already
+ */
+function settlePillarLoss(
+  actor: PCActor,
+  { name, before, after }: RevelationMessage["system"]["changes"][number],
+): BatchOperation[] {
+  assertGame(game);
+  const card = game.messages.contents.findLast(
+    (message): message is typeof message & PillarLossMessage =>
+      isPillarLossMessage(message) &&
+      message.system.actorUuid === actor.uuid &&
+      message.system.abilityName === name &&
+      message.system.before === before &&
+      message.system.after === after,
+  );
+  if (card === undefined || card.system.lost.length >= card.system.count) {
+    return [];
+  }
+  return [
+    {
+      action: "update",
+      documentName: "ChatMessage",
+      updates: [{ _id: card.id, system: { count: card.system.lost.length } }],
+    },
+  ];
+}
+
+/**
+ * Give back what it cost, for the GM to think again. Pillars of Sanity which
+ * have gone already stay lost: they can be brought back on the Psyche tab.
+ */
 export function undoRevelation(message: RevelationMessage): Promise<void> {
   return withLiveCard(message, "done", async (live, actor) => {
     const { changes } = live.system;
@@ -183,11 +235,15 @@ export function undoRevelation(message: RevelationMessage): Promise<void> {
         const after = getPointsWithoutRevelation(
           { pool, rating },
           changes.filter((change) => change.id === id),
+          ability.system.getRatingCap(),
         );
         return after.pool === pool && after.rating === rating
           ? []
           : [abilityUpdate(actor, id, after)];
       }),
+      ...changes
+        .filter(({ field }) => field === "rating")
+        .flatMap((change) => settlePillarLoss(actor, change)),
       {
         action: "update",
         documentName: "ChatMessage",

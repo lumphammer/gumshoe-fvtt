@@ -37,6 +37,8 @@ export async function markMenuLinks(app: Locator) {
       ),
     ).filter((link) => {
       link.removeAttribute("data-e2e-link");
+      // a long page's last links may be out of sight
+      link.scrollIntoView({ block: "nearest" });
       const rect = link.getBoundingClientRect();
       const top = document.elementFromPoint(
         rect.left + rect.width / 2,

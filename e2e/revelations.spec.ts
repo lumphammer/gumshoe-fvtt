@@ -143,9 +143,50 @@ test("it costs them without spending any points, and a Pillar can go", async ({
     sanity: "5/5",
     mythos: "2/2",
   });
-  await expect(page.getByTestId("pillar-loss-card")).toContainText(
-    "Sanity 7 → 5",
+  const pillarCard = page.getByTestId("pillar-loss-card");
+  await expect(pillarCard).toContainText("Sanity 7 → 5");
+  const remaining = pillarCard.getByTestId("pillar-loss-remaining");
+  await expect(remaining).toHaveText("Pillars of Sanity to lose: 1");
+
+  // undoing it saves the Pillar, too
+  await card.getByRole("button", { name: "Undo" }).click();
+  await expect(remaining).toHaveText("Pillars of Sanity to lose: 0");
+  expect(await getPoints(page, actorId)).toEqual({
+    stability: "-2/8",
+    sanity: "7/7",
+    mythos: "2/2",
+  });
+});
+
+test("a private card still goes to the GM, and only what's left can be spent", async ({
+  page,
+  joinAs,
+}) => {
+  const { actorId, mythosId } = await setUpScholar(page);
+  const playerId = await createPlayer(page, "Whisperer");
+  await giveOwnership(page, actorId, playerId);
+  const player = await joinAs("Whisperer");
+  await player.evaluate(
+    async ({ actorId, mythosId }) => {
+      await game.settings.set("core", "messageMode", "self");
+      const { system } = game.actors.get(actorId)!.items.get(mythosId)!;
+      const ability = system as unknown as {
+        spendAbility: (spend: number) => Promise<void>;
+      };
+      await Promise.all([ability.spendAbility(2), ability.spendAbility(2)]);
+    },
+    { actorId, mythosId },
   );
+  await expect(
+    player.locator("#notifications", {
+      hasText: "Not enough Cthulhu Mythos points",
+    }),
+  ).toBeVisible();
+  await expect(page.getByTestId("revelation-card")).toHaveCount(1);
+  await expect(
+    page.getByTestId("revelation-card").getByRole("button", { name: "Apply" }),
+  ).toBeVisible();
+  expect((await getPoints(page, actorId)).mythos).toBe("0/2");
 });
 
 test("a player can't write a card about someone else", async ({

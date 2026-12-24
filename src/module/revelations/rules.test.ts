@@ -89,19 +89,32 @@ describe("getPointsWithoutRevelation", () => {
 
   it("gives back what was lost", () => {
     expect(
-      getPointsWithoutRevelation({ pool: -6, rating: 7 }, changes),
+      getPointsWithoutRevelation({ pool: -6, rating: 7 }, changes, null),
     ).toEqual({ pool: -2, rating: 8 });
   });
 
   it("allows for changes since, but not past the rating", () => {
     expect(
-      getPointsWithoutRevelation({ pool: -4, rating: 7 }, changes),
+      getPointsWithoutRevelation({ pool: -4, rating: 7 }, changes, null),
     ).toEqual({ pool: 0, rating: 8 });
-    expect(getPointsWithoutRevelation({ pool: 7, rating: 7 }, changes)).toEqual(
-      {
-        pool: 8,
-        rating: 8,
-      },
+    expect(
+      getPointsWithoutRevelation({ pool: 7, rating: 7 }, changes, null),
+    ).toEqual({
+      pool: 8,
+      rating: 8,
+    });
+  });
+
+  it("doesn't go past a cap which has come down", () => {
+    const lost = [
+      { field: "rating" as const, before: 8, after: 7 },
+      { field: "pool" as const, before: 8, after: 7 },
+    ];
+    expect(getPointsWithoutRevelation({ pool: 7, rating: 7 }, lost, 7)).toEqual(
+      { pool: 7, rating: 7 },
+    );
+    expect(getPointsWithoutRevelation({ pool: 5, rating: 6 }, lost, 7)).toEqual(
+      { pool: 6, rating: 7 },
     );
   });
 });

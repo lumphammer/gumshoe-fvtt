@@ -38,7 +38,9 @@ const RulingForm = ({ busy, onApply }: RulingFormProps) => {
   }));
   const id = useId();
   // its place in the list, or -1 for nothing worth losing anything over
-  const [index, setIndex] = useState(losses.length > 0 ? 0 : -1);
+  const [pickedIndex, setIndex] = useState(0);
+  // (the settings may have changed since it was picked)
+  const index = pickedIndex < losses.length ? pickedIndex : -1;
   const picked = losses[index] ?? noLoss;
   // until they're changed, the picked one's
   const [changed, setChanged] = useState<{
