@@ -1,6 +1,7 @@
 import { memo } from "react";
 
 import { useSettings } from "../../hooks/useSettings";
+import type { TestGroup } from "../../module/groupTests/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import {
   isGeneralAbilitySnapshot,
@@ -22,6 +23,8 @@ interface AbilityRollControlsProps {
   initialPotentialLoss?: number;
   /** Called once a Stability test against trauma has been made */
   onTraumaTest?: () => void;
+  /** Making the test of a group others have joined (see `module/groupTests`) */
+  group?: TestGroup;
 }
 
 /**
@@ -36,6 +39,7 @@ export const AbilityRollControls = memo(function AbilityRollControls({
   onDone,
   initialPotentialLoss,
   onTraumaTest,
+  group,
 }: AbilityRollControlsProps) {
   const settings = useSettings((s) => ({
     useMwStyleAbilities: s.useMwStyleAbilities,
@@ -65,6 +69,7 @@ export const AbilityRollControls = memo(function AbilityRollControls({
       onDone={onDone}
       initialPotentialLoss={initialPotentialLoss}
       onTraumaTest={onTraumaTest}
+      group={group}
     />
   );
 });

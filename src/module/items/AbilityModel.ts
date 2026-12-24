@@ -38,6 +38,13 @@ import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
 import { isSurprised } from "../surprise/surprise";
+import { testForGroup } from "../groupTests/groupTests";
+import type { Helper } from "../groupTests/rules";
+import {
+  getAssists,
+  getAssistsToRoll,
+  getGroupDifficultyModifiers,
+} from "../groupTests/rules";
 import { canBuyExtraDie, extraDieCost, getTestDice } from "../mastery/rules";
 import type { Draw } from "../abilityTests/draws";
 import {
@@ -71,6 +78,15 @@ function warnOverdrawn(draw: Draw): void {
       : getTranslated("BondCantSpareThatMany", { BondName: draw.name }),
   );
 }
+
+/** What else goes on a test, besides points from the ability's own pool */
+type TestOptions = {
+  bondSpends?: { bond: BondItem; spend: number }[];
+  /** points from the powering ability's pool, on the roll */
+  poweringSpend?: number;
+  /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
+  extraDie?: boolean;
+};
 
 /**
  * AbilityModel
@@ -112,22 +128,40 @@ export abstract class AbilityModel<
   async testAbility(
     spend: number,
     {
-      bondSpends = [],
-      poweringSpend = 0,
-      extraDie = false,
-    }: {
-      bondSpends?: { bond: BondItem; spend: number }[];
-      /** points from the powering ability's pool, on the roll */
-      poweringSpend?: number;
-      /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
-      extraDie?: boolean;
+      groupTestId = "",
+      ...options
+    }: TestOptions & {
+      /** the card others joined it from (see `groupTests/rules.ts`) */
+      groupTestId?: string;
     } = {},
     difficulty?: number | null,
   ): Promise<void> {
+    if (groupTestId === "") {
+      await this.makeTest(spend, options, difficulty);
+      return;
+    }
+    await testForGroup(groupTestId, this.parent, (helpers) =>
+      this.makeTest(spend, options, difficulty, { groupTestId, helpers }),
+    );
+  }
+
+  /** Make a test (see `testAbility`), if it can be. Resolves to whether it was. */
+  private async makeTest(
+    spend: number,
+    { bondSpends = [], poweringSpend = 0, extraDie = false }: TestOptions,
+    difficulty: number | null | undefined,
+    {
+      groupTestId,
+      helpers,
+    }: { groupTestId: string; helpers: readonly Helper[] } = {
+      groupTestId: "",
+      helpers: [],
+    },
+  ): Promise<boolean> {
     assertGame(game);
     const actor = this.parent.parent;
     if (actor === null) {
-      return;
+      return false;
     }
     // the sheet doesn't offer a test the rules forbid, but it may be out of date
     const zeroRated = this.getZeroRatedRules("test");
@@ -135,20 +169,20 @@ export abstract class AbilityModel<
       ui.notifications?.warn(
         getTranslated("NeedsARatingToTest", { AbilityName: this.parent.name }),
       );
-      return;
+      return false;
     }
     if (extraDie && !this.canBuyExtraDie()) {
       ui.notifications?.warn(
         getTranslated("CantUseMastery", { AbilityName: this.parent.name }),
       );
-      return;
+      return false;
     }
     const extraDieSpend = extraDie ? extraDieCost : 0;
     // everything from this ability's own pool
     const poolSpend = (Number(spend) || 0) + extraDieSpend;
     if (poolSpend > 0 && poolSpend > this.pool) {
       ui.notifications?.warn(getTranslated("NotEnoughPointsToSpend"));
-      return;
+      return false;
     }
     const draws = [
       ...bondSpends.map(({ bond, spend }): Draw => ({
@@ -165,7 +199,7 @@ export abstract class AbilityModel<
     const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
     if (overdrawn) {
       warnOverdrawn(overdrawn);
-      return;
+      return false;
     }
     const bondsToRoll = getDrawsToRoll(
       draws.filter(({ kind }) => kind === "bond"),
@@ -173,6 +207,8 @@ export abstract class AbilityModel<
     const poweringToRoll = getDrawsToRoll(
       draws.filter(({ kind }) => kind === "ability"),
     );
+    const assists = getAssists(helpers);
+    const assistsToRoll = getAssistsToRoll(assists);
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
     // GREEN, p. 113), and Exhausted, another +1 (Trail of Cthulhu 2e, PG
     // p. 101). So does being Hurt (PG p. 90). A zero-rated ability can have
@@ -189,6 +225,7 @@ export abstract class AbilityModel<
               },
             ),
             ...getZeroRatedDifficultyModifiers(zeroRated),
+            ...getGroupDifficultyModifiers(helpers),
           ]
         : [];
     const isBoosted = settings.useBoost.get() && this.boost;
@@ -210,6 +247,10 @@ export abstract class AbilityModel<
     if (poweringToRoll > 0) {
       rollExpression += " + @powering";
       rollValues["powering"] = poweringToRoll;
+    }
+    if (assistsToRoll > 0) {
+      rollExpression += " + @assists";
+      rollValues["assists"] = assistsToRoll;
     }
     if (isBoosted) {
       rollExpression += " + @boost";
@@ -243,6 +284,8 @@ export abstract class AbilityModel<
       rollPerPoint,
       extraDieSpend,
       draws,
+      assists,
+      groupTestId,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
       oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     };
@@ -263,6 +306,7 @@ export abstract class AbilityModel<
     clearActiveSituationalModifiers(this.parent.uuid);
     // take the points before anyone can act on the card, and give back
     // whatever was taken if it never appears
+    let posted: ChatMessage | undefined;
     const taken = {
       spend: 0,
       draws: [] as Draw[],
@@ -272,7 +316,7 @@ export abstract class AbilityModel<
       const refused = await takeDraws(this.parent, draws);
       if (refused) {
         warnOverdrawn(refused);
-        return;
+        return false;
       }
       taken.draws = draws;
       await this.parent.update({
@@ -298,11 +342,11 @@ export abstract class AbilityModel<
         // withdraw it: a blind or private one goes to the GM, and a blind
         // one's roll is blind
         message.applyMode(mode === "blind" || mode === "self" ? "gm" : mode);
-        await ChatMessage.implementation.create(message.toObject());
+        posted = await ChatMessage.implementation.create(message.toObject());
       } else {
         const roll = new Roll(rollExpression, rollValues);
         await roll.evaluate();
-        await roll.toMessage({
+        posted = await roll.toMessage({
           ...messageData,
           system: {
             ...system,
@@ -315,6 +359,12 @@ export abstract class AbilityModel<
       await refundSpends({ ability: this.parent, ...taken });
       throw error;
     }
+    if (!posted) {
+      // a hook stopped it: that isn't an error, but nothing was made
+      await refundSpends({ ability: this.parent, ...taken });
+      return false;
+    }
+    return true;
   }
 
   /**

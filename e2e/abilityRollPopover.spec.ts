@@ -25,7 +25,7 @@ test("a row's popover tests the ability, then closes", async ({ page }) => {
   await expect(popover).toBeVisible();
   await expect(popover).toBeFocused();
   await popover.locator("label", { hasText: /^2$/ }).click();
-  await popover.getByRole("button", { name: /Test/ }).click();
+  await popover.getByRole("button", { name: "Test", exact: true }).click();
 
   await expect(popover).toBeHidden();
   await expect(row).toContainText("pool 2, rating 4");

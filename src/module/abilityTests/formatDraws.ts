@@ -1,6 +1,7 @@
 // Draws as text, for the cards and the Difficulty prompt
 
 import { getTranslated } from "../../functions/getTranslated";
+import type { Assist } from "../groupTests/rules";
 import type { AbilityDrawSummary } from "./draws";
 
 /**
@@ -26,4 +27,11 @@ export function formatAbilityDraw({
     ...(spend > 0 ? [`+${spend}`] : []),
   ];
   return `${name}: ${parts.join(", ")}`;
+}
+
+/** Who assisted, e.g. "Assisted by Letitia +2, Martin +1" */
+export function formatAssists(assists: readonly Assist[]): string {
+  return getTranslated("AssistedByNames", {
+    Names: assists.map(({ name, toRoll }) => `${name} +${toRoll}`).join(", "),
+  });
 }

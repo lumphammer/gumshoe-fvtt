@@ -42,6 +42,7 @@ import { installStabilityStatusHandler } from "./startup/installStabilityStatusH
 import { installConsciousnessHandler } from "./startup/installConsciousnessHandler";
 import { installExhaustionHandler } from "./startup/installExhaustionHandler";
 import { installSceneDarknessField } from "./startup/installSceneDarknessField";
+import { installGroupTestHandler } from "./startup/installGroupTestHandler";
 import { installHealingHandler } from "./startup/installHealingHandler";
 import { installHitThresholdHandler } from "./startup/installHitThresholdHandler";
 import { installSanityCapHandler } from "./startup/installSanityCapHandler";
@@ -114,6 +115,7 @@ installWoundStatusHandler();
 installStabilityStatusHandler();
 installConsciousnessHandler();
 installExhaustionHandler();
+installGroupTestHandler();
 installHealingHandler();
 installSceneDarknessField();
 installHitThresholdHandler();

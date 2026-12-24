@@ -3,6 +3,7 @@ import type {
   EditAbilityTestArgs,
   EditAttackArgs,
   EditPillarLossArgs,
+  RequestGroupTestArgs,
   RequestHealingArgs,
   RequestTurnPassArgs,
   SystemSocketAction,
@@ -14,6 +15,7 @@ export type SystemSocketActionHandlers = {
   editAttack(args: EditAttackArgs, requestingUserId: string): void;
   editAbilityTest(args: EditAbilityTestArgs, requestingUserId: string): void;
   requestHealing(args: RequestHealingArgs, requestingUserId: string): void;
+  requestGroupTest(args: RequestGroupTestArgs, requestingUserId: string): void;
   editPillarLoss(args: EditPillarLossArgs, requestingUserId: string): void;
 };
 
@@ -40,6 +42,9 @@ export function dispatchSystemSocketAction(
       break;
     case "requestHealing":
       handlers.requestHealing({ request: action.request }, requestingUserId);
+      break;
+    case "requestGroupTest":
+      handlers.requestGroupTest({ request: action.request }, requestingUserId);
       break;
     case "editPillarLoss":
       handlers.editPillarLoss(
@@ -70,6 +75,8 @@ export function dispatchSystemSocketActionToHooks(
       Hooks.call(constants.editAbilityTest, args, userId),
     requestHealing: (args, userId) =>
       Hooks.call(constants.requestHealing, args, userId),
+    requestGroupTest: (args, userId) =>
+      Hooks.call(constants.requestGroupTest, args, userId),
     editPillarLoss: (args, userId) =>
       Hooks.call(constants.editPillarLoss, args, userId),
   });

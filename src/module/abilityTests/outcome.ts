@@ -93,6 +93,14 @@ export type DifficultyModifier =
       amount: number;
     }
   | {
+      /**
+       * others came along who couldn't pay (Trail of Cthulhu 2e, PG p. 85):
+       * see `groupTests/rules.ts`
+       */
+      kind: "piggybacking";
+      amount: number;
+    }
+  | {
       /** testing an ability with a rating of 0 (see `zeroRated/rules.ts`) */
       kind: "zeroRated";
       amount: number;
@@ -105,6 +113,7 @@ export const difficultyModifierKinds = [
   "exhausted",
   "hurt",
   "surprised",
+  "piggybacking",
   "zeroRated",
 ] as const satisfies readonly DifficultyModifierKind[];
 

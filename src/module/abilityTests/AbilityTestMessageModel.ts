@@ -100,6 +100,24 @@ export const abilityTestMessageSchema = {
     { nullable: false, required: true, initial: () => [] },
   ),
   /**
+   * what others who assisted added to the roll, for a test made together. (The
+   * group's card has what they paid.)
+   */
+  assists: new ArrayField(
+    new SchemaField({
+      name: new StringField({ nullable: false, required: true }),
+      spend: new NumberField({ nullable: false, required: true }),
+      toRoll: new NumberField({ nullable: false, required: true }),
+    }),
+    { nullable: false, required: true, initial: () => [] },
+  ),
+  /** the `groupTest` message it was made from, or "" */
+  groupTestId: new StringField({
+    nullable: false,
+    required: true,
+    initial: "",
+  }),
+  /**
    * What changed the Difficulty when the test was made (e.g. Shaken, or
    * Exhausted). Read through `fromStoredDifficultyModifier`.
    */

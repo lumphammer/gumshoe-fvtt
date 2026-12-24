@@ -4,8 +4,10 @@ import type { Draw } from "../../module/abilityTests/draws";
 import { summariseDraws } from "../../module/abilityTests/draws";
 import {
   formatAbilityDraw,
+  formatAssists,
   formatSpend,
 } from "../../module/abilityTests/formatDraws";
+import type { Assist } from "../../module/groupTests/rules";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import type { AbilityTestStatus } from "../../module/abilityTests/AbilityTestMessageModel";
 import type { DifficultyModifier } from "../../module/abilityTests/outcome";
@@ -30,6 +32,8 @@ interface AbilityTestCardProps {
   imageUrl: string | null;
   /** points taken from other items: Bonds, and a powering ability */
   draws?: readonly Draw[];
+  /** who added to the roll, in a test made together */
+  assists?: readonly Assist[];
   /** what changed the Difficulty when tested (e.g. Shaken) */
   difficultyModifiers?: readonly DifficultyModifier[];
   /** cards from before tests had a Difficulty are always rolled */
@@ -55,6 +59,7 @@ interface AbilityTestCardProps {
 
 const noModifiers: readonly DifficultyModifier[] = [];
 const noDraws: readonly Draw[] = [];
+const noAssists: readonly Assist[] = [];
 
 export const AbilityTestCard = React.memo(
   ({
@@ -64,6 +69,7 @@ export const AbilityTestCard = React.memo(
     name,
     imageUrl,
     draws = noDraws,
+    assists = noAssists,
     difficultyModifiers = noModifiers,
     status = "rolled",
     spend = 0,
@@ -174,6 +180,9 @@ export const AbilityTestCard = React.memo(
                     .map(({ name, spend }) => `${name} ${spend}`)
                     .join(", ")}
                 </div>
+              )}
+              {assists.length > 0 && (
+                <div data-testid="test-assists">{formatAssists(assists)}</div>
               )}
               {(difficulty === null ||
                 status === "requested" ||
