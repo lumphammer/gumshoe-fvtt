@@ -62,9 +62,6 @@ test("time with a Source regains the margin", async ({ page }) => {
   );
   // more than 1 would make no difference
   await expect(panel.getByRole("radio")).toHaveCount(2);
-  await expect(panel.getByTestId("source-spend-hint")).toContainText(
-    "a spend of 1 can't fail",
-  );
   await expect(panel.getByTestId("conditions-warning")).toHaveCount(0);
   await panel.getByText("1", { exact: true }).click();
   await panel.getByRole("button", { name: "Test" }).click();

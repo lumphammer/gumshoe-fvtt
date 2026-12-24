@@ -66,8 +66,6 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
   const abilities = test.abilities.filter(({ pool }) => pool >= sourceTestCost);
   const ability = abilities.find(({ id }) => id === pickedId) ?? abilities[0];
   const maxSpend = Math.min(maxUsefulSpend, Math.max(0, stability.pool));
-  const canMakeSure =
-    maxSpend === maxUsefulSpend && !zeroRated?.oneIsDamagingFailure;
   const spend = Math.min(pickedSpend, maxSpend);
 
   const onTest = () => {
@@ -142,19 +140,6 @@ const SourceTestPanel = ({ source, onDone }: SourceTestPanelProps) => {
                 disabled={maxSpend === 0}
                 overflowToMax
               />
-              <div
-                data-testid="source-spend-hint"
-                className={css({ fontSize: "0.9em", marginTop: "0.3em" })}
-              >
-                <Translate
-                  values={{
-                    AbilityName: stability.name,
-                    Points: String(maxUsefulSpend),
-                  }}
-                >
-                  {canMakeSure ? "SourceSpendMakesSure" : "SourceSpendHelps"}
-                </Translate>
-              </div>
             </GridField>
           )}
         </InputGrid>
