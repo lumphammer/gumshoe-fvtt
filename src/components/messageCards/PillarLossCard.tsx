@@ -160,6 +160,7 @@ export const PillarLossCard = ({ msg, loss, actor }: PillarLossCardProps) => {
               className: css({ width: "100%" }),
             }}
             label={testLabel}
+            themeActor={actor ?? undefined}
           >
             {(close) => (
               <AbilityRollPanel

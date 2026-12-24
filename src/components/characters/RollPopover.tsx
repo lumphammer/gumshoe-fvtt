@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { css, cx } from "../../styled-system/css";
 import { keyboardFocus } from "../clickable";
 import { floating } from "../../styled-system/recipes";
+import { ActorThemeRoot } from "../ActorThemeRoot";
 
 export interface RollPopoverProps {
   /** what the trigger shows */
@@ -14,6 +15,11 @@ export interface RollPopoverProps {
   label: string;
   /** narrow, for one with only a little in it */
   narrow?: boolean;
+  /**
+   * whose theme the popover has, when it's opened from outside a themed root
+   * (a chat card): without one it would have no background
+   */
+  themeActor?: Actor.Implementation;
   /** the popover's content, while it's open, given a way to close it */
   children: (close: () => void) => ReactNode;
 }
@@ -30,6 +36,7 @@ export function RollPopover({
   triggerProps,
   label,
   narrow = false,
+  themeActor,
   children,
 }: RollPopoverProps) {
   const id = useId();
@@ -39,6 +46,47 @@ export function RollPopover({
   const [popover, setPopover] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const close = () => popover?.hidePopover();
+
+  const dialog = (
+    <div
+      ref={setPopover}
+      id={id}
+      popover="auto"
+      role="dialog"
+      aria-label={label}
+      tabIndex={-1}
+      // it takes focus: or Foundry takes Tab (cycling tokens) and Space
+      // (pausing) from it
+      {...keyboardFocus}
+      onToggle={(e) => {
+        const isOpen = e.newState === "open";
+        setOpen(isOpen);
+        // into the dialog (the browser puts it back on the trigger when
+        // it closes)
+        if (isOpen) e.currentTarget.focus();
+      }}
+      className={cx(
+        floating({ kind: "popover" }),
+        css({
+          padding: "0.5em",
+          width: narrow ? "14em" : "22em",
+          maxWidth: "calc(100vw - 1em)",
+          // under its row where anchoring works; otherwise the browser's
+          // own placement, centred on screen (Firefox before 147)
+          "@supports (position-area: block-end)": {
+            inset: "auto",
+            margin: "0",
+            marginBlockStart: "0.25em",
+            positionArea: "block-end span-inline-start",
+            positionTryFallbacks: "flip-block, flip-inline",
+          },
+        }),
+      )}
+      style={{ positionAnchor: anchorName }}
+    >
+      {open && children(close)}
+    </div>
+  );
 
   return (
     <>
@@ -52,44 +100,11 @@ export function RollPopover({
       >
         {trigger}
       </button>
-      <div
-        ref={setPopover}
-        id={id}
-        popover="auto"
-        role="dialog"
-        aria-label={label}
-        tabIndex={-1}
-        // it takes focus: or Foundry takes Tab (cycling tokens) and Space
-        // (pausing) from it
-        {...keyboardFocus}
-        onToggle={(e) => {
-          const isOpen = e.newState === "open";
-          setOpen(isOpen);
-          // into the dialog (the browser puts it back on the trigger when
-          // it closes)
-          if (isOpen) e.currentTarget.focus();
-        }}
-        className={cx(
-          floating({ kind: "popover" }),
-          css({
-            padding: "0.5em",
-            width: narrow ? "14em" : "22em",
-            maxWidth: "calc(100vw - 1em)",
-            // under its row where anchoring works; otherwise the browser's
-            // own placement, centred on screen (Firefox before 147)
-            "@supports (position-area: block-end)": {
-              inset: "auto",
-              margin: "0",
-              marginBlockStart: "0.25em",
-              positionArea: "block-end span-inline-start",
-              positionTryFallbacks: "flip-block, flip-inline",
-            },
-          }),
-        )}
-        style={{ positionAnchor: anchorName }}
-      >
-        {open && children(close)}
-      </div>
+      {themeActor ? (
+        <ActorThemeRoot actor={themeActor}>{dialog}</ActorThemeRoot>
+      ) : (
+        dialog
+      )}
     </>
   );
 }

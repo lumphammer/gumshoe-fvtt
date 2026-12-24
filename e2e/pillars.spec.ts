@@ -165,6 +165,9 @@ test("a smashed Pillar costs a 6-point Stability test", async ({ page }) => {
 
   await card.getByRole("button", { name: "6-point Stability test" }).click();
   const panel = page.getByRole("dialog", { name: "6-point Stability test" });
+  // it's themed, though the card isn't: or it's see-through
+  await expect(panel).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(panel).not.toHaveCSS("box-shadow", "none");
   await expect(panel.getByLabel("Trauma")).toHaveValue("violence");
   await expect(panel.getByLabel("Potential loss")).toHaveValue("6");
   await panel.getByRole("button", { name: "Test", exact: true }).click();

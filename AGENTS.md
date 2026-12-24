@@ -167,7 +167,9 @@ translations, adding fields and settings, releases).
 - Components apply recipes from `styled-system/recipes` (defined in
   `src/themes/catalogue/`) and write only layout. The native world (chat
   cards, combat tracker) never uses the catalogue or reads the theme:
-  `src/themes/catalogue/nativeWorld.test.ts` checks it.
+  `src/themes/catalogue/nativeWorld.test.ts` checks it. Sheet parts opened
+  from there (a `RollPopover` in a card) need a themed root of their own: pass
+  it `themeActor`.
 - A theme's overrides patch the catalogue's defaults (start a part from
   nothing with `all: "revert-layer"`); palette entries in a theme's values are
   `var(--inv-…)`, not bare names. V1 themes are converted in `fromV1.ts`.
