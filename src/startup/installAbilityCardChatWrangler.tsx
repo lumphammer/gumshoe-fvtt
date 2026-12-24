@@ -16,6 +16,7 @@ import {
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { ChallengeCard } from "../components/messageCards/ChallengeCard";
+import { ContestCard } from "../components/messageCards/ContestCard";
 import { GroupTestCard } from "../components/messageCards/GroupTestCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
 import { PillarLossCard } from "../components/messageCards/PillarLossCard";
@@ -55,6 +56,7 @@ import {
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
 import { isChallengeMessage } from "../module/challenges/ChallengeMessageModel";
+import { isContestMessage } from "../module/contests/ContestMessageModel";
 import { isGroupTestMessage } from "../module/groupTests/GroupTestMessageModel";
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
@@ -94,6 +96,22 @@ function renderCardNow(el: HTMLElement, content: ReactNode) {
     root.render(content);
   });
   cardRoots.track(el, root);
+}
+
+/**
+ * Which of the tests on a card (of a challenge, or a contest) this user can't
+ * see the result of: private and blind rolls, including deleted ones
+ */
+function getSecretTestIds(
+  tests: readonly { testId: string; isSecret: boolean }[],
+): string[] {
+  assertGame(game);
+  const { user, messages } = game;
+  return tests.flatMap(({ testId, isSecret }) =>
+    isSecret && !user.isGM && !messages.get(testId)?.isContentVisible
+      ? [testId]
+      : [],
+  );
 }
 
 export const installAbilityCardChatWrangler = () => {
@@ -174,7 +192,7 @@ export const installAbilityCardChatWrangler = () => {
         return;
       }
       if (isChallengeMessage(chatMessage)) {
-        const { user, messages } = game;
+        const { user } = game;
         renderCardNow(
           el,
           <StrictMode>
@@ -182,17 +200,26 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               challenge={chatMessage.system}
               isGM={user.isGM}
-              // (one that's been deleted can't be seen by anyone)
-              secretTestIds={
-                user.isGM
-                  ? []
-                  : chatMessage.system.contributions.flatMap(
-                      ({ testId, isSecret }) =>
-                        isSecret && !messages.get(testId)?.isContentVisible
-                          ? [testId]
-                          : [],
-                    )
-              }
+              secretTestIds={getSecretTestIds(chatMessage.system.contributions)}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
+      if (isContestMessage(chatMessage)) {
+        const { sides, tests } = chatMessage.system;
+        renderCardNow(
+          el,
+          <StrictMode>
+            <ContestCard
+              msg={chatMessage}
+              contest={chatMessage.system}
+              isGM={game.user.isGM}
+              secretTestIds={getSecretTestIds(tests)}
+              abilities={sides.map(({ abilityUuid }) => {
+                const ability = fromUuidSync(abilityUuid);
+                return isAbilityItem(ability) ? ability : undefined;
+              })}
             />
           </StrictMode>,
         );
@@ -252,6 +279,7 @@ export const installAbilityCardChatWrangler = () => {
           difficultyModifiers,
           difficulty,
           oneIsDamagingFailure,
+          fleeingFrom,
         } = chatMessage.system;
         const ability = fromUuidSync(abilityUuid);
         renderCardNow(
@@ -278,6 +306,7 @@ export const installAbilityCardChatWrangler = () => {
               isGM={game.user.isGM}
               isRequester={chatMessage.author?.id === game.user.id}
               oneIsDamagingFailure={oneIsDamagingFailure}
+              fleeingFrom={fleeingFrom}
             />
           </StrictMode>,
         );

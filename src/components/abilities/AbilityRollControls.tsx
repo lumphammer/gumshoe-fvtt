@@ -2,6 +2,7 @@ import { memo } from "react";
 
 import { useSettings } from "../../hooks/useSettings";
 import type { TestChallenge } from "../../module/challenges/rules";
+import type { TestContest } from "../../module/contests/rules";
 import type { TestGroup } from "../../module/groupTests/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import {
@@ -28,6 +29,8 @@ interface AbilityRollControlsProps {
   group?: TestGroup;
   /** Testing towards a continuing challenge (see `module/challenges`) */
   challenge?: TestChallenge;
+  /** Taking a turn in a contest (see `module/contests`) */
+  contest?: TestContest;
 }
 
 /**
@@ -44,6 +47,7 @@ export const AbilityRollControls = memo(function AbilityRollControls({
   onTraumaTest,
   group,
   challenge,
+  contest,
 }: AbilityRollControlsProps) {
   const settings = useSettings((s) => ({
     useMwStyleAbilities: s.useMwStyleAbilities,
@@ -75,6 +79,7 @@ export const AbilityRollControls = memo(function AbilityRollControls({
       onTraumaTest={onTraumaTest}
       group={group}
       challenge={challenge}
+      contest={contest}
     />
   );
 });

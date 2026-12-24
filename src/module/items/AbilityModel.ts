@@ -39,6 +39,8 @@ import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
 import { isSurprised } from "../surprise/surprise";
 import { getOpenChallenge } from "../challenges/challenges";
+import { getContestTurn } from "../contests/contests";
+import { raiseAmount } from "../contests/rules";
 import { testForGroup } from "../groupTests/groupTests";
 import type { Helper } from "../groupTests/rules";
 import {
@@ -89,6 +91,12 @@ type TestOptions = {
   extraDie?: boolean;
   /** the continuing challenge it counts towards (see `challenges/rules.ts`) */
   challengeId?: string;
+  /** the contest whose turn it's for (see `contests/rules.ts`) */
+  contestId?: string;
+  /** make it harder, in a contest */
+  raise?: boolean;
+  /** how many foes they're running away from (see `fleeing/rules.ts`) */
+  fleeingFrom?: number;
 };
 
 /**
@@ -156,6 +164,9 @@ export abstract class AbilityModel<
       poweringSpend = 0,
       extraDie = false,
       challengeId = "",
+      contestId = "",
+      raise = false,
+      fleeingFrom = 0,
     }: TestOptions,
     difficulty: number | null | undefined,
     {
@@ -176,6 +187,14 @@ export abstract class AbilityModel<
       ui.notifications?.warn(getTranslated("ChallengeIsOver"));
       return false;
     }
+    const contest =
+      contestId === "" ? null : getContestTurn(contestId, this.parent.uuid);
+    if (contestId !== "" && contest === null) {
+      ui.notifications?.warn(getTranslated("NotYourTurnInContest"));
+      return false;
+    }
+    // a card which sets the Difficulty
+    const setBy = challenge ?? contest;
     // the sheet doesn't offer a test the rules forbid, but it may be out of date
     const zeroRated = this.getZeroRatedRules("test");
     if (zeroRated?.needsRating) {
@@ -239,6 +258,9 @@ export abstract class AbilityModel<
             ),
             ...getZeroRatedDifficultyModifiers(zeroRated),
             ...getGroupDifficultyModifiers(helpers),
+            ...(contest !== null && raise
+              ? [{ kind: "raised" as const, amount: raiseAmount }]
+              : []),
           ]
         : [];
     const isBoosted = settings.useBoost.get() && this.boost;
@@ -280,9 +302,9 @@ export abstract class AbilityModel<
     const alwaysHidden = this.isDifficultyAlwaysHidden();
     // a player can't pick a Difficulty they mustn't know
     const asked =
-      challenge !== null
+      setBy !== null
         ? // set when it was started; a GM can still change it
-          ((game.user.isGM ? difficulty : null) ?? challenge.difficulty)
+          ((game.user.isGM ? difficulty : null) ?? setBy.difficulty)
         : alwaysHidden && !game.user.isGM
           ? null
           : difficulty === undefined
@@ -303,13 +325,16 @@ export abstract class AbilityModel<
       assists,
       groupTestId,
       challengeId,
+      contestId,
+      contestTurn: contest?.turn ?? 0,
+      fleeingFrom,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
       oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     };
     // the GM's Difficulty, whether asked for or on their own test
     const hidden =
-      challenge !== null
-        ? challenge.hidden || alwaysHidden
+      setBy !== null
+        ? setBy.hidden || alwaysHidden
         : (settings.hideTestDifficulty.get() || alwaysHidden) &&
           (base === null || game.user.isGM);
     const messageData = {

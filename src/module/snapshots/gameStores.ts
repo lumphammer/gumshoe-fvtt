@@ -7,6 +7,8 @@ import {
   isRefreshGenuine,
   isRefreshMessage,
 } from "../refreshes/RefreshMessageModel";
+import { isPCActor } from "../actors/pc";
+import type { Fighter } from "../fleeing/rules";
 import { createHookCounter, createHookStore, onHook, once } from "./hookStores";
 
 /** What's shown of an Item compendium */
@@ -141,6 +143,35 @@ export const getUserTargetsStore = once(() =>
       onHook("targetToken"),
       onHook("updateToken"),
       onHook("deleteToken"),
+      onHook("canvasReady"),
+    ],
+  ),
+);
+
+/**
+ * Everyone in the fight that's on show, for counting someone's foes: changes
+ * when anyone joins it, leaves it or is defeated, or their side changes.
+ */
+export const getFightersStore = once(() =>
+  createHookStore(
+    (): Fighter[] =>
+      (game as foundry.Game).combat?.combatants.map((combatant) => ({
+        actorUuid: combatant.actor?.uuid ?? null,
+        disposition: combatant.token?.disposition ?? 0,
+        isPC: isPCActor(combatant.actor),
+        isDefeated: combatant.isDefeated,
+      })) ?? [],
+    [
+      onHook("createCombat"),
+      onHook("updateCombat"),
+      onHook("deleteCombat"),
+      onHook("createCombatant"),
+      onHook("updateCombatant"),
+      onHook("deleteCombatant"),
+      // (someone can be defeated by their status, too)
+      onHook("createActiveEffect"),
+      onHook("deleteActiveEffect"),
+      onHook("updateToken", (_token, changes) => "disposition" in changes),
       onHook("canvasReady"),
     ],
   ),

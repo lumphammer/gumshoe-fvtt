@@ -19,6 +19,7 @@ import {
   isSuccessfulOutcome,
   standardDifficulty,
 } from "../../module/abilityTests/outcome";
+import { blockingCost } from "../../module/fleeing/rules";
 import { nativeStatus } from "../native/nativeStatus";
 import { Translate } from "../Translate";
 import { css, cx } from "../../styled-system/css";
@@ -248,6 +249,8 @@ type TestResolutionProps = {
    * a zero-rated ability whose rules make a 1 an automatic, damaging failure
    */
   oneIsDamagingFailure?: boolean;
+  /** running away from a fight: failing it has a price */
+  isFleeing?: boolean;
 };
 
 /**
@@ -260,6 +263,7 @@ export const TestResolution = ({
   modifiers,
   isGM,
   oneIsDamagingFailure = false,
+  isFleeing = false,
 }: TestResolutionProps) => {
   const roll = msg.rolls?.[0];
   const die = roll?.dice[0]?.total ?? 0;
@@ -342,6 +346,13 @@ export const TestResolution = ({
           )}
         >
           <Translate>{outcomeText[outcome]}</Translate>
+        </div>
+      )}
+      {isFleeing && outcome !== null && !isSuccessfulOutcome(outcome) && (
+        <div data-testid="fleeing-failed">
+          <Translate values={{ N: String(blockingCost) }}>
+            RunningAwayFailed
+          </Translate>
         </div>
       )}
       {oneIsDamagingFailure && die === 1 && <DamagingFailureNotice />}

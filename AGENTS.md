@@ -237,6 +237,12 @@ descriptive text.
   counts each one (again, if its Difficulty changes) and writes the card, so
   players never ask for anything. The test's made in a window, not a popover on
   the card, as Foundry replaces the card's element on every update.
+- A contest (`module/contests`) is a `contest` message, counted the same way.
+  Each test carries the turn it was made for (`contestTurn`), and only one
+  counts for each turn. Raises are worked out from the tests, never stored.
+- Running away from a fight (`module/fleeing`) is an ordinary test that knows
+  how many foes there are (`fleeingFrom`). Foundry makes every new token
+  hostile, PCs' too, so never take a PC's disposition at its word.
 - Every change to an attack card (cover, targets, damage rolls, walking
   fire, apply/undo) is an `AttackEdit` (`attackEdits.ts`) made through
   `editAttack` (`editAttack.ts`). They all run on the active GM's client,

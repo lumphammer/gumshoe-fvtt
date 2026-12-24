@@ -1,7 +1,7 @@
 // The GM's prompt to start a continuing challenge, which posts its card
 
-import { systemId } from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
+import { formField, formSelect } from "../../functions/formField";
 import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { systemLogger } from "../../functions/utilities";
@@ -35,26 +35,6 @@ const getSecretAbilities = (abilityNames: readonly string[]): string[] =>
     ),
   );
 
-function field(label: string, input: HTMLElement, hint?: string): HTMLElement {
-  const group = document.createElement("div");
-  group.className = "form-group";
-  const labelElement = document.createElement("label");
-  labelElement.textContent = getTranslated(label);
-  input.id = `${systemId}-challenge-${input.getAttribute("name")}`;
-  labelElement.htmlFor = input.id;
-  const fields = document.createElement("div");
-  fields.className = "form-fields";
-  fields.append(input);
-  group.append(labelElement, fields);
-  if (hint !== undefined) {
-    const hintElement = document.createElement("p");
-    hintElement.className = "hint";
-    hintElement.textContent = getTranslated(hint);
-    group.append(hintElement);
-  }
-  return group;
-}
-
 /** Built through the DOM, because the abilities' names are user-supplied */
 function buildContent(): string {
   const name = document.createElement("input");
@@ -72,15 +52,14 @@ function buildContent(): string {
   // attributes, not properties, for what's picked: this is serialised
   challengeDifficulty.defaultValue = String(defaultChallengeDifficulty);
 
-  const testDifficulty = document.createElement("select");
-  testDifficulty.name = "testDifficulty";
-  for (const difficulty of difficultyChoices()) {
-    const option = document.createElement("option");
-    option.value = String(difficulty);
-    option.textContent = String(difficulty);
-    option.defaultSelected = difficulty === standardDifficulty;
-    testDifficulty.append(option);
-  }
+  const testDifficulty = formSelect(
+    "testDifficulty",
+    difficultyChoices().map((difficulty) => ({
+      value: String(difficulty),
+      label: String(difficulty),
+    })),
+    String(standardDifficulty),
+  );
 
   // Foundry's own: a menu to add from, and a tag for each
   const abilityNames = document.createElement("multi-select");
@@ -99,15 +78,15 @@ function buildContent(): string {
 
   const wrapper = document.createElement("div");
   wrapper.append(
-    field("Name", name),
-    field(
+    formField("Name", name),
+    formField(
       "ChallengeDifficulty",
       challengeDifficulty,
       "ChallengeDifficultyHint",
     ),
-    field("DifficultyOfEachTest", testDifficulty),
-    field("ChallengeAbilities", abilityNames, "ChallengeAbilitiesHint"),
-    field("HideTheNumbers", hidden, "HideTheNumbersHint"),
+    formField("DifficultyOfEachTest", testDifficulty),
+    formField("ChallengeAbilities", abilityNames, "ChallengeAbilitiesHint"),
+    formField("HideTheNumbers", hidden, "HideTheNumbersHint"),
   );
   return wrapper.innerHTML;
 }

@@ -8,10 +8,10 @@ import { assertGame } from "../../functions/isGame";
 import type { AbilityTestMessage } from "../abilityTests/AbilityTestMessageModel";
 import { isAbilityTestMessage } from "../abilityTests/AbilityTestMessageModel";
 import {
-  fromStoredDifficultyModifiers,
-  getTestDifficulty,
-} from "../abilityTests/outcome";
-import { isGeneralAbilityItem } from "../items/generalAbility";
+  isTestGenuine,
+  isTestSecret,
+  readTestResult,
+} from "../abilityTests/readTest";
 import type { ChallengeMessage } from "./ChallengeMessageModel";
 import { isChallengeMessage } from "./ChallengeMessageModel";
 import type { TestChallenge } from "./rules";
@@ -40,20 +40,6 @@ export function getOpenChallenge(messageId: string): TestChallenge | null {
     : null;
 }
 
-/**
- * Whether a test's author has the ability it says it used. (The rest is their
- * say-so, as with any roll.)
- */
-function isTestGenuine(test: AbilityTestMessage): boolean {
-  const ability = fromUuidSync(test.system.abilityUuid);
-  return (
-    test.author !== null &&
-    isGeneralAbilityItem(ability) &&
-    ability.name === test.system.abilityName &&
-    ability.testUserPermission(test.author, "OWNER")
-  );
-}
-
 /** the contributions with this test's, if it counts */
 function withTest(
   message: ChallengeMessage,
@@ -61,11 +47,10 @@ function withTest(
   test: AbilityTestMessage,
 ) {
   const { abilityNames, testDifficulty } = message.system;
-  const { status, abilityName, difficulty, difficultyModifiers } = test.system;
-  const roll = test.rolls[0];
+  const { abilityName } = test.system;
+  const result = readTestResult(test, testDifficulty);
   if (
-    status !== "rolled" ||
-    roll === undefined ||
+    result === null ||
     !isAbilityAllowed(abilityNames, abilityName) ||
     // (its ability may be gone by now, if it's one we've counted)
     !(
@@ -79,17 +64,8 @@ function withTest(
     testId: test.id ?? "",
     actorName: test.alias,
     abilityName,
-    amount: getContributionAmount({
-      die: roll.dice[0]?.total ?? 0,
-      total: roll.total ?? 0,
-      // (the GM can take a test's Difficulty away)
-      difficulty: getTestDifficulty(
-        difficulty.base ?? testDifficulty,
-        fromStoredDifficultyModifiers(difficultyModifiers),
-      ),
-      oneAlwaysFails: test.system.oneIsDamagingFailure,
-    }),
-    isSecret: test.whisper.length > 0 || test.blind,
+    amount: getContributionAmount(result),
+    isSecret: isTestSecret(test),
   });
 }
 

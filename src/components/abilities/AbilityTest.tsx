@@ -34,6 +34,15 @@ import {
   warnGroupTestFailed,
 } from "../../module/groupTests/groupTests";
 import type { TestChallenge } from "../../module/challenges/rules";
+import type { TestContest } from "../../module/contests/rules";
+import { raiseAmount } from "../../module/contests/rules";
+import {
+  canFleeWith,
+  countFoes,
+  getFleeingDifficulty,
+} from "../../module/fleeing/rules";
+import { getFightersStore } from "../../module/snapshots/gameStores";
+import { useSnapshotSelector } from "../../hooks/useSnapshot";
 import type { TestGroup } from "../../module/groupTests/rules";
 import { getGroupDifficultyModifiers } from "../../module/groupTests/rules";
 import { canHeal } from "../../module/healing/rules";
@@ -54,8 +63,10 @@ import {
 } from "../../module/zeroRated/rules";
 import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "./ConditionsWarning";
+import { FleeingField } from "./FleeingField";
 import { HealingPanel } from "./HealingPanel";
 import { MasteryField } from "./MasteryField";
+import { RaiseField } from "./RaiseField";
 import { RollPerPointHint } from "./RollPerPointHint";
 import { ZeroRatedWarning } from "./ZeroRatedWarning";
 import { useIsGM } from "../../hooks/useIsGM";
@@ -90,6 +101,8 @@ interface AbilityTestProps {
   group?: TestGroup;
   /** Testing towards a continuing challenge (see `module/challenges`) */
   challenge?: TestChallenge;
+  /** Taking a turn in a contest (see `module/contests`) */
+  contest?: TestContest;
 }
 
 export const AbilityTest = memo(function AbilityTest({
@@ -100,6 +113,7 @@ export const AbilityTest = memo(function AbilityTest({
   onTraumaTest,
   group,
   challenge,
+  contest,
 }: AbilityTestProps) {
   const methods = useSystemMethods(item);
   const [spend, setSpend] = useState(0);
@@ -107,6 +121,11 @@ export const AbilityTest = memo(function AbilityTest({
   const [spending, setSpending] = useState(false);
   // an extra die, if it's allowed (Mastery: Trail of Cthulhu 2e, PG p. 85)
   const [extraDieWanted, setExtraDieWanted] = useState(false);
+  // making it harder, in a contest
+  const [raise, setRaise] = useState(false);
+  // running away from a fight, and from how many (by default, the foes in it)
+  const [fleeingWanted, setFleeingWanted] = useState(false);
+  const [pickedFoes, setPickedFoes] = useState<number | null>(null);
   // points to spend from each Bond, by id
   const [bondSpends, setBondSpends] = useState<Record<string, number>>({});
   // points from the powering ability's pool, on the roll
@@ -128,12 +147,14 @@ export const AbilityTest = memo(function AbilityTest({
       : s.defaultTestDifficulty,
   );
 
-  const defaultDifficulty = challenge?.difficulty ?? usualDifficulty;
+  // a card which sets the Difficulty
+  const setBy = challenge ?? contest;
+  const defaultDifficulty = setBy?.difficulty ?? usualDifficulty;
 
   const isGeneral = isGeneralAbilitySnapshot(ability);
   const isDifficultySecret =
     (isGeneral && ability.system.alwaysHideDifficulty) ||
-    challenge?.hidden === true;
+    setBy?.hidden === true;
   const actor = item.actor;
   // what happens when it's tested at a rating of 0
   const zeroRatedSettings = useSettings((s) => ({
@@ -225,12 +246,26 @@ export const AbilityTest = memo(function AbilityTest({
   const { isStability, bonds, canExhaust, actorName, spendRefund, reveals } =
     fromActor;
   // from a card, which is only for making a test
-  const isFromCard = group !== undefined || challenge !== undefined;
+  const isFromCard = group !== undefined || setBy !== undefined;
   // (a trauma test is only about whoever's shocked)
   const canTestTrauma =
     !isFromCard && isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
   const traumaDifficulty = canTestTrauma ? fromActor.traumaDifficulty : null;
+  const foesInFight = useSnapshotSelector(getFightersStore(), (fighters) =>
+    countFoes(fighters, actor?.uuid ?? ""),
+  );
+  const fleesWith = useSettings((s) =>
+    canFleeWith(ability.name, s.hitThresholdAbility),
+  );
+  const canFlee =
+    isGeneral &&
+    trauma === undefined &&
+    !isFromCard &&
+    fleesWith &&
+    foesInFight !== null;
+  const fleeing = canFlee && fleeingWanted;
+  const foes = pickedFoes ?? Math.max(1, foesInFight ?? 0);
   // a trauma test doesn't use the ability, so it isn't powered
   const powered = trauma === undefined ? fromActor.powered : null;
   const activationCost = isGeneral ? ability.system.activationCost : 0;
@@ -321,8 +356,11 @@ export const AbilityTest = memo(function AbilityTest({
           extraDie,
           groupTestId: group?.messageId,
           challengeId: challenge?.messageId,
+          contestId: contest?.messageId,
+          raise,
+          fleeingFrom: fleeing ? foes : 0,
         },
-        pickedDifficulty,
+        fleeing ? getFleeingDifficulty(foes) : pickedDifficulty,
       );
     }
     setSpend(0);
@@ -330,6 +368,9 @@ export const AbilityTest = memo(function AbilityTest({
     setPoweringSpend(0);
     setExtraDieWanted(false);
     setPickedDifficulty(undefined);
+    setRaise(false);
+    setFleeingWanted(false);
+    setPickedFoes(null);
     onDone?.();
   };
 
@@ -428,7 +469,7 @@ export const AbilityTest = memo(function AbilityTest({
       {isGeneral &&
         trauma === undefined &&
         !isGM &&
-        (isDifficultySecret || challenge !== undefined) && (
+        (isDifficultySecret || setBy !== undefined) && (
           <GridField label="Difficulty">
             {/* level with the field's label */}
             <span
@@ -440,14 +481,15 @@ export const AbilityTest = memo(function AbilityTest({
               {isDifficultySecret ? (
                 <Translate>Secret</Translate>
               ) : (
-                challenge?.difficulty
+                setBy?.difficulty
               )}
             </span>
           </GridField>
         )}
       {isGeneral &&
         trauma === undefined &&
-        (isGM || !(isDifficultySecret || challenge !== undefined)) && (
+        !fleeing &&
+        (isGM || !(isDifficultySecret || setBy !== undefined)) && (
           <GridField label="Difficulty">
             <DifficultySelect
               canAskTheGM={!isGM}
@@ -462,6 +504,25 @@ export const AbilityTest = memo(function AbilityTest({
             />
           </GridField>
         )}
+      {fleeing && (
+        <GridField label="Difficulty">
+          {/* level with the field's label */}
+          <span
+            data-testid="fleeing-difficulty"
+            className={css({ paddingTop: "0.2em" })}
+          >
+            {getFleeingDifficulty(foes)}
+          </span>
+        </GridField>
+      )}
+      {canFlee && (
+        <FleeingField
+          checked={fleeing}
+          onChange={setFleeingWanted}
+          foes={foes}
+          onChangeFoes={setPickedFoes}
+        />
+      )}
       <GridField
         label={
           <>
@@ -486,6 +547,9 @@ export const AbilityTest = memo(function AbilityTest({
           onChange={setExtraDieWanted}
           disabled={!canAffordExtraDie}
         />
+      )}
+      {contest !== undefined && (
+        <RaiseField checked={raise} onChange={setRaise} />
       )}
       {powered !== null && (
         <GridField
@@ -648,6 +712,9 @@ export const AbilityTest = memo(function AbilityTest({
           modifiers={[
             ...fromActor.conditions,
             ...getGroupDifficultyModifiers(group?.helpers ?? []),
+            ...(raise
+              ? [{ kind: "raised" as const, amount: raiseAmount }]
+              : []),
           ]}
           use={!isGeneral ? "spend" : trauma !== undefined ? "trauma" : "test"}
         />
