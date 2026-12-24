@@ -38,6 +38,7 @@ import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
 import { isSurprised } from "../surprise/surprise";
+import { getOpenChallenge } from "../challenges/challenges";
 import { testForGroup } from "../groupTests/groupTests";
 import type { Helper } from "../groupTests/rules";
 import {
@@ -86,6 +87,8 @@ type TestOptions = {
   poweringSpend?: number;
   /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
   extraDie?: boolean;
+  /** the continuing challenge it counts towards (see `challenges/rules.ts`) */
+  challengeId?: string;
 };
 
 /**
@@ -148,7 +151,12 @@ export abstract class AbilityModel<
   /** Make a test (see `testAbility`), if it can be. Resolves to whether it was. */
   private async makeTest(
     spend: number,
-    { bondSpends = [], poweringSpend = 0, extraDie = false }: TestOptions,
+    {
+      bondSpends = [],
+      poweringSpend = 0,
+      extraDie = false,
+      challengeId = "",
+    }: TestOptions,
     difficulty: number | null | undefined,
     {
       groupTestId,
@@ -161,6 +169,11 @@ export abstract class AbilityModel<
     assertGame(game);
     const actor = this.parent.parent;
     if (actor === null) {
+      return false;
+    }
+    const challenge = challengeId === "" ? null : getOpenChallenge(challengeId);
+    if (challengeId !== "" && challenge === null) {
+      ui.notifications?.warn(getTranslated("ChallengeIsOver"));
       return false;
     }
     // the sheet doesn't offer a test the rules forbid, but it may be out of date
@@ -267,11 +280,14 @@ export abstract class AbilityModel<
     const alwaysHidden = this.isDifficultyAlwaysHidden();
     // a player can't pick a Difficulty they mustn't know
     const asked =
-      alwaysHidden && !game.user.isGM
-        ? null
-        : difficulty === undefined
-          ? settings.defaultTestDifficulty.get()
-          : difficulty;
+      challenge !== null
+        ? // set when it was started; a GM can still change it
+          ((game.user.isGM ? difficulty : null) ?? challenge.difficulty)
+        : alwaysHidden && !game.user.isGM
+          ? null
+          : difficulty === undefined
+            ? settings.defaultTestDifficulty.get()
+            : difficulty;
     // the GM can't ask themselves
     const base = asked === null && game.user.isGM ? standardDifficulty : asked;
     const system = {
@@ -286,13 +302,16 @@ export abstract class AbilityModel<
       draws,
       assists,
       groupTestId,
+      challengeId,
       difficultyModifiers: difficultyModifiers.map(toStoredDifficultyModifier),
       oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     };
     // the GM's Difficulty, whether asked for or on their own test
     const hidden =
-      (settings.hideTestDifficulty.get() || alwaysHidden) &&
-      (base === null || game.user.isGM);
+      challenge !== null
+        ? challenge.hidden || alwaysHidden
+        : (settings.hideTestDifficulty.get() || alwaysHidden) &&
+          (base === null || game.user.isGM);
     const messageData = {
       type: "abilityTest" as const,
       speaker: ChatMessage.getSpeaker({

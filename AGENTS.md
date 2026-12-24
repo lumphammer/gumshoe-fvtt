@@ -232,6 +232,11 @@ descriptive text.
   test's made. Whether it was made is worked out from the `abilityTest`
   message itself, on the GM's client (`settleGroupTest`): withdrawing it
   reopens the group.
+- A continuing challenge (`module/challenges`) is a `challenge` message. Tests
+  towards it are ordinary `abilityTest`s with its id; the active GM's client
+  counts each one (again, if its Difficulty changes) and writes the card, so
+  players never ask for anything. The test's made in a window, not a popover on
+  the card, as Foundry replaces the card's element on every update.
 - Every change to an attack card (cover, targets, damage rolls, walking
   fire, apply/undo) is an `AttackEdit` (`attackEdits.ts`) made through
   `editAttack` (`editAttack.ts`). They all run on the active GM's client,

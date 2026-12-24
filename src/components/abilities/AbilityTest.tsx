@@ -33,6 +33,7 @@ import {
   startGroupTest,
   warnGroupTestFailed,
 } from "../../module/groupTests/groupTests";
+import type { TestChallenge } from "../../module/challenges/rules";
 import type { TestGroup } from "../../module/groupTests/rules";
 import { getGroupDifficultyModifiers } from "../../module/groupTests/rules";
 import { canHeal } from "../../module/healing/rules";
@@ -87,6 +88,8 @@ interface AbilityTestProps {
   onTraumaTest?: () => void;
   /** Making the test of a group others have joined (see `module/groupTests`) */
   group?: TestGroup;
+  /** Testing towards a continuing challenge (see `module/challenges`) */
+  challenge?: TestChallenge;
 }
 
 export const AbilityTest = memo(function AbilityTest({
@@ -96,6 +99,7 @@ export const AbilityTest = memo(function AbilityTest({
   initialPotentialLoss,
   onTraumaTest,
   group,
+  challenge,
 }: AbilityTestProps) {
   const methods = useSystemMethods(item);
   const [spend, setSpend] = useState(0);
@@ -118,13 +122,18 @@ export const AbilityTest = memo(function AbilityTest({
   const [pickedDifficulty, setPickedDifficulty] = useState<number | null>();
   const isGM = useIsGM();
   // the GM can't ask themselves: their tests start at the usual Difficulty
-  const defaultDifficulty = useSettings((s) =>
+  const usualDifficulty = useSettings((s) =>
     isGM
       ? (s.defaultTestDifficulty ?? standardDifficulty)
       : s.defaultTestDifficulty,
   );
 
+  const defaultDifficulty = challenge?.difficulty ?? usualDifficulty;
+
   const isGeneral = isGeneralAbilitySnapshot(ability);
+  const isDifficultySecret =
+    (isGeneral && ability.system.alwaysHideDifficulty) ||
+    challenge?.hidden === true;
   const actor = item.actor;
   // what happens when it's tested at a rating of 0
   const zeroRatedSettings = useSettings((s) => ({
@@ -215,12 +224,11 @@ export const AbilityTest = memo(function AbilityTest({
   });
   const { isStability, bonds, canExhaust, actorName, spendRefund, reveals } =
     fromActor;
+  // from a card, which is only for making a test
+  const isFromCard = group !== undefined || challenge !== undefined;
   // (a trauma test is only about whoever's shocked)
   const canTestTrauma =
-    group === undefined &&
-    isStability &&
-    isPCActor(actor) &&
-    traumaTypes.length > 0;
+    !isFromCard && isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
   const traumaDifficulty = canTestTrauma ? fromActor.traumaDifficulty : null;
   // a trauma test doesn't use the ability, so it isn't powered
@@ -312,6 +320,7 @@ export const AbilityTest = memo(function AbilityTest({
           poweringSpend: usedPoweringSpend,
           extraDie,
           groupTestId: group?.messageId,
+          challengeId: challenge?.messageId,
         },
         pickedDifficulty,
       );
@@ -419,20 +428,26 @@ export const AbilityTest = memo(function AbilityTest({
       {isGeneral &&
         trauma === undefined &&
         !isGM &&
-        ability.system.alwaysHideDifficulty && (
+        (isDifficultySecret || challenge !== undefined) && (
           <GridField label="Difficulty">
             {/* level with the field's label */}
             <span
-              data-testid="secret-difficulty"
+              data-testid={
+                isDifficultySecret ? "secret-difficulty" : "set-difficulty"
+              }
               className={css({ paddingTop: "0.2em" })}
             >
-              <Translate>Secret</Translate>
+              {isDifficultySecret ? (
+                <Translate>Secret</Translate>
+              ) : (
+                challenge?.difficulty
+              )}
             </span>
           </GridField>
         )}
       {isGeneral &&
         trauma === undefined &&
-        (isGM || !ability.system.alwaysHideDifficulty) && (
+        (isGM || !(isDifficultySecret || challenge !== undefined)) && (
           <GridField label="Difficulty">
             <DifficultySelect
               canAskTheGM={!isGM}
@@ -554,7 +569,7 @@ export const AbilityTest = memo(function AbilityTest({
             flexDirection: "row",
           })}
         >
-          {group === undefined && (
+          {!isFromCard && (
             <Button
               className={css({ flex: "[1]" })}
               disabled={(spend === 0 && reveals === null) || spending}
@@ -581,7 +596,7 @@ export const AbilityTest = memo(function AbilityTest({
           )}
         </div>
       </GridFieldStacked>
-      {isGeneral && trauma === undefined && group === undefined && (
+      {isGeneral && trauma === undefined && !isFromCard && (
         <GridFieldStacked>
           <Button
             disabled={needsRating || spending}
@@ -594,7 +609,7 @@ export const AbilityTest = memo(function AbilityTest({
         </GridFieldStacked>
       )}
       {isGeneral &&
-        group === undefined &&
+        !isFromCard &&
         actor !== null &&
         isGeneralAbilityItem(item) &&
         canHeal(ability.name, ability.system.healing) && (
