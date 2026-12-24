@@ -11,6 +11,7 @@ import { nativeStatus } from "../native/nativeStatus";
 import { signed } from "../../functions/signed";
 import { Translate } from "../Translate";
 import { CardFrame } from "./CardFrame";
+import { DieFace } from "./DiceTerms";
 
 type RefreshCardProps = {
   msg: RefreshMessage;
@@ -32,7 +33,7 @@ export const RefreshCard = ({ msg, refresh, actor }: RefreshCardProps) => {
     canUndo: snapshot !== null && canUndoRefresh(msg),
   }));
   const [busy, setBusy] = useState(false);
-  const { status, kind, actorName, img, reason, abilities } = refresh;
+  const { status, kind, actorName, img, reason, die, abilities } = refresh;
 
   const onUndo = () => {
     setBusy(true);
@@ -53,6 +54,11 @@ export const RefreshCard = ({ msg, refresh, actor }: RefreshCardProps) => {
           reason || <Translate>Points regained</Translate>
         )}
       </div>
+      {die !== null && (
+        <div data-testid="refresh-die">
+          <DieFace value={die} />
+        </div>
+      )}
       <div
         data-testid="refreshed-pools"
         className={cx(

@@ -15,6 +15,7 @@ import { ItemNameWithIcon } from "../characters/ItemNameWithIcon";
 import { clickable } from "../clickable";
 import { DeleteItemButton } from "../inputs/DeleteItemButton";
 import { ItemRowButton } from "../inputs/ItemRowButton";
+import { SourceTestButton } from "./SourceTestButton";
 
 export type SupportItem = PillarOfSanityItem | SourceOfStabilityItem;
 
@@ -23,14 +24,18 @@ export const isSupportItem = (x: unknown): x is SupportItem =>
 
 /**
  * One Pillar of Sanity or Source of Stability on the Psyche tab, crossed out
- * if it's been lost, with buttons to lose (or get back) and delete it. The
+ * if it's been lost, with buttons to lose (or get back) and delete it,
+ * and to regain Stability with a Source. The
  * rest of the row opens its sheet, and drags it.
  */
 export const SupportRow = memo(function SupportRow({
   support,
+  offersTest,
 }: {
   /** The live item: the row reads it through a snapshot */
   support: SupportItem;
+  /** whether the table has a column for tests with Sources */
+  offersTest: boolean;
 }) {
   const row = useItemSelector(support, ({ name, img, system }) => ({
     name,
@@ -79,6 +84,14 @@ export const SupportRow = memo(function SupportRow({
           }
         />
       </a>
+      {offersTest && (
+        // empty for a lost one, to keep the column
+        <div className={css({ alignSelf: "center" })}>
+          {!row.isLost && isSourceOfStabilityItem(support) && (
+            <SourceTestButton source={support} compact />
+          )}
+        </div>
+      )}
       <ItemRowButton
         label={getTranslated(row.isLost ? "Not lost after all" : "Mark lost")}
         icon={row.isLost ? "fa-rotate-left" : "fa-heart-crack"}

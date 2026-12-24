@@ -2,13 +2,17 @@ import { memo } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
+import { useSettings } from "../../hooks/useSettings";
 import { useItemSheetContext } from "../../hooks/useSheetContexts";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
+import { isPCActor } from "../../module/actors/pc";
 import { isSourceOfStabilityItem } from "../../module/items/sourceOfStability";
+import { areSourceTestsOn } from "../../module/stability/settings";
 import { css } from "../../styled-system/css";
 import { absoluteCover } from "../absoluteCover";
 import { BondConfig } from "../bonds/BondConfig";
 import { GridField } from "../inputs/GridField";
+import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { InputGrid } from "../inputs/InputGrid";
 import { RichTextEditor } from "../inputs/RichTextEditor";
 import { Toggle } from "../inputs/Toggle";
@@ -16,6 +20,7 @@ import { ModeSelect } from "../ItemSheetFramework/ModeSelect";
 import { ItemSheetFramework } from "../ItemSheetFramework/SheetFramework";
 import { ItemSheetMode } from "../ItemSheetFramework/types";
 import { LinkedActor } from "../LinkedActor";
+import { SourceTestButton } from "./SourceTestButton";
 import { isSupportItem } from "./SupportRow";
 
 /**
@@ -34,6 +39,12 @@ export const SupportSheet = memo(function SupportSheet() {
   }));
   const { setIsLost, setNotes } = useSystemMethods(item);
   const source = isSourceOfStabilityItem(item) ? item : null;
+  const canTest =
+    useSettings((s) => areSourceTestsOn(s)) &&
+    source !== null &&
+    isPCActor(source.actor) &&
+    !isLost;
+  const fieldCount = 1 + (source ? 1 : 0) + (canTest ? 1 : 0);
 
   return (
     <ItemSheetFramework>
@@ -41,7 +52,7 @@ export const SupportSheet = memo(function SupportSheet() {
         <InputGrid
           className={css({ ...absoluteCover })}
           // the fields, then notes fill the rest
-          style={{ gridTemplateRows: `repeat(${source ? 2 : 1}, auto) 1fr` }}
+          style={{ gridTemplateRows: `repeat(${fieldCount}, auto) 1fr` }}
         >
           {source && (
             <GridField label="Actor">
@@ -52,6 +63,11 @@ export const SupportSheet = memo(function SupportSheet() {
           <GridField label={`${getTranslated("Lost")}?`} noTranslate>
             <Toggle checked={isLost} onChange={setIsLost} />
           </GridField>
+          {canTest && (
+            <GridFieldStacked>
+              <SourceTestButton source={source} />
+            </GridFieldStacked>
+          )}
           <div className={css({ position: "relative", gridColumn: "1/-1" })}>
             <RichTextEditor html={notes} onSave={setNotes} name="notes" />
           </div>

@@ -785,6 +785,18 @@ export interface PresetV1 {
    */
   stabilityPerSource?: number;
   /**
+   * Can PCs regain Stability in a scene with a Source (Trail of Cthulhu 2e)?
+   * They spend a point from `sourceTestSpendCategory` and test Stability: a
+   * success regains its margin, and a failure loses the Source. Needs
+   * `useSourcesOfStability`.
+   */
+  useSourceTests?: boolean;
+  /**
+   * The investigative ability category a point is spent from to test Stability
+   * with a Source. Defaults to Interpersonal.
+   */
+  sourceTestSpendCategory?: string;
+  /**
    * Stability tests against trauma.
    */
   useTrauma?: boolean;

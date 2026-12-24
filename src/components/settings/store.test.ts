@@ -148,6 +148,8 @@ const initialState: State = {
     pillarLossStat: "",
     useSourcesOfStability: false,
     stabilityPerSource: 3,
+    useSourceTests: false,
+    sourceTestSpendCategory: "",
     useTrauma: false,
     traumaTypes: [],
     useNetworkContacts: false,

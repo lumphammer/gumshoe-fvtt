@@ -27,6 +27,8 @@ export const refreshMessageSchema = {
   img: new StringField({ nullable: false, required: true }),
   /** what it was for, if they said */
   reason: new StringField({ nullable: false, required: true, initial: "" }),
+  /** what was rolled, if a die said how many points */
+  die: new NumberField({ nullable: true, required: true, initial: null }),
   abilities: new ArrayField(
     new SchemaField({
       id: new StringField({ nullable: false, required: true }),

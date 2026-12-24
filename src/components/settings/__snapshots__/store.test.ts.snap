@@ -241,7 +241,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -126,38 +161,63 @@
+@@ -126,40 +161,65 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -283,8 +283,12 @@ exports[`reducer > should apply a preset 1`] = `
       "pillarLossStat": "",
       "useSourcesOfStability": false,
       "stabilityPerSource": 3,
+-     "useSourceTests": false,
+-     "sourceTestSpendCategory": "",
 -     "useTrauma": false,
 -     "traumaTypes": Array [],
++     "useSourceTests": true,
++     "sourceTestSpendCategory": "Interpersonal",
 +     "useTrauma": true,
 +     "traumaTypes": Array [
 +       Object {

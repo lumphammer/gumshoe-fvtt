@@ -20,6 +20,7 @@ import { PillarLossCard } from "../components/messageCards/PillarLossCard";
 import { RefreshCard } from "../components/messageCards/RefreshCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
+import { SourceTestCard } from "../components/messageCards/SourceTestCard";
 import { TeamCrisisCard } from "../components/messageCards/TeamCrisisCard";
 import { TraumaTestCard } from "../components/messageCards/TraumaTestCard";
 import { isAbilityCardMode } from "../components/messageCards/types";
@@ -33,6 +34,7 @@ import { parseTraumaTestRecord } from "../module/stability/trauma";
 import { parseCrisisCall, parseCrisisRecord } from "../module/bonds/crisis";
 import { parseEstablishRecord } from "../module/bonds/establish";
 import { parseRebuildRecord } from "../module/bonds/rebuild";
+import { parseSourceTestRecord } from "../module/sources/rules";
 import {
   parseConsciousnessCall,
   parseConsciousnessTestRecord,
@@ -268,7 +270,23 @@ export const installAbilityCardChatWrangler = () => {
         return;
       }
 
-      // likewise establishing a new Bond
+      // likewise a Stability test with a Source
+      if (mode === constants.htmlDataModeSourceTest) {
+        const record = parseSourceTestRecord(
+          el.getAttribute(constants.htmlDataSourceTest),
+        );
+        if (record === null) {
+          renderBroken("BrokenCardDamaged");
+        } else {
+          renderCardNow(
+            el,
+            <SourceTestCard record={record} imageUrl={imageUrl ?? ""} />,
+          );
+        }
+        return;
+      }
+
+      // and establishing a new Bond
       if (mode === constants.htmlDataModeBondEstablish) {
         const record = parseEstablishRecord(
           el.getAttribute(constants.htmlDataBondEstablish),

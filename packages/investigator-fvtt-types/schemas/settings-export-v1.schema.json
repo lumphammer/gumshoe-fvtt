@@ -304,6 +304,14 @@
       "type": "number",
       "description": "How many points of the Stability ability's rating it takes to have each Source. Defaults to 3; 0 means they don't go by the rating."
     },
+    "useSourceTests": {
+      "type": "boolean",
+      "description": "Can PCs regain Stability in a scene with a Source (Trail of Cthulhu 2e)? They spend a point from `sourceTestSpendCategory` and test Stability: a success regains its margin, and a failure loses the Source. Needs `useSourcesOfStability`."
+    },
+    "sourceTestSpendCategory": {
+      "type": "string",
+      "description": "The investigative ability category a point is spent from to test Stability with a Source. Defaults to Interpersonal."
+    },
     "useTrauma": {
       "type": "boolean",
       "description": "Stability tests against trauma."

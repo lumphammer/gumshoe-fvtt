@@ -69,6 +69,7 @@ export const stabilityRulesOn = {
   },
   usePillarsOfSanity: false,
   useSourcesOfStability: false,
+  useSourceTests: false,
   useTrauma: true,
   traumaTypes: fodgTraumaTypes(),
 };

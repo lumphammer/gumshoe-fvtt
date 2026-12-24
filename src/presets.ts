@@ -191,6 +191,8 @@ export const defaultSettings: Required<PresetV1> = {
   pillarLossStat: "",
   useSourcesOfStability: false,
   stabilityPerSource: 3,
+  useSourceTests: false,
+  sourceTestSpendCategory: "Interpersonal",
   useTrauma: false,
   traumaTypes: [],
   useNetworkContacts: false,
@@ -217,6 +219,8 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   sanityCapAbility: "Cthulhu Mythos",
   sanityCapBase: 10,
   usePillarsOfSanity: true,
+  // for Pulp games, which use Sources (PG p. 116)
+  useSourceTests: true,
   useStabilityStates: true,
   stabilityStates: {
     shaken: { name: "Shaken", upTo: 0 },
