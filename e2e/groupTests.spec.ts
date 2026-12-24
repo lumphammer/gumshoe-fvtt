@@ -193,3 +193,111 @@ test("someone can be taken out again, and gets their point back", async ({
   await expect(card.getByTestId("group-test-helper")).toHaveCount(0);
   await expect.poll(() => getPool(page, barnaby)).toBe(4);
 });
+
+/** Send the GM's client a request the card wouldn't have offered */
+async function forgeRequest(player: Page, request: object) {
+  await player.evaluate((request) => {
+    const card = game.messages.contents.findLast(
+      ({ type }) => (type as string) === "groupTest",
+    )!;
+    game.socket.emit("system.investigator", {
+      type: "requestGroupTest",
+      request: { ...request, messageId: card.id },
+    });
+  }, request);
+}
+
+test("the GM's client holds players to what they may do", async ({
+  page,
+  joinAs,
+}) => {
+  const { actorId: ada, player } = await setUpPlayerTest(page, joinAs, "Ada");
+  const viola = await makeHelper(page, "Viola", 4);
+  const oscar = await makeHelper(page, "Oscar", 4);
+  // Ada's token leads to Ada
+  const adasToken = await page.evaluate(async (actorId) => {
+    const scene = (await Scene.create({ name: "Together" }))!;
+    const token = await game.actors.get(actorId)!.getTokenDocument();
+    const [created] = await scene.createEmbeddedDocuments("Token", [
+      token.toObject(),
+    ]);
+    return `${created.uuid}.Actor.${actorId}`;
+  }, ada);
+  const sheet = await openAbilitySheet(page, viola, "Athletics");
+  await sheet.getByRole("button", { name: "Test together" }).click();
+  await expect(groupCard(player)).toContainText("Viola is taking the lead");
+
+  // not theirs to enter, to call off, or to test with
+  await forgeRequest(player, {
+    kind: "join",
+    actorUuid: `Actor.${oscar}`,
+    assist: null,
+  });
+  await forgeRequest(player, { kind: "cancel" });
+  await forgeRequest(player, { kind: "claim", claimId: "forged" });
+  // and nobody can join twice
+  await forgeRequest(player, {
+    kind: "join",
+    actorUuid: `Actor.${ada}`,
+    assist: null,
+  });
+  await forgeRequest(player, {
+    kind: "join",
+    actorUuid: adasToken,
+    assist: null,
+  });
+  // (they're done in order, so once this is, so are those)
+  await forgeRequest(player, { kind: "leave", actorUuid: `Actor.${ada}` });
+  await expect.poll(() => getPool(page, ada)).toBe(4);
+  await forgeRequest(player, {
+    kind: "join",
+    actorUuid: adasToken,
+    assist: 2,
+  });
+
+  const card = groupCard(page);
+  await expect(card.getByTestId("group-test-helper")).toHaveText([
+    /Ada assists with 2, \+1/,
+  ]);
+  await expect.poll(() => getPool(page, ada)).toBe(2);
+  expect(await getPool(page, oscar)).toBe(4);
+  await expect(
+    card.getByRole("button", { name: "Make the test" }),
+  ).toBeVisible();
+});
+
+test("a test that isn't made after all gives everything back to the group", async ({
+  page,
+  joinAs,
+}) => {
+  const { actorId: ivy, player } = await setUpPlayerTest(page, joinAs, "Ivy");
+  await makeHelper(page, "Clement", 4);
+  const sheet = await openAbilitySheet(player, ivy, "Athletics");
+  await sheet.getByRole("button", { name: "Test together" }).click();
+  const card = groupCard(page);
+  await join(card, "Clement", "Piggyback for 1 point");
+
+  // a module stops the test's message
+  await player.evaluate(() => {
+    Hooks.once("preCreateChatMessage", () => false);
+  });
+  await groupCard(player)
+    .getByRole("button", { name: "Make the test" })
+    .click();
+  const panel = player.getByRole("dialog", { name: "Make the test" });
+  await panel.locator("label", { hasText: /^3$/ }).click();
+  const makeButton = card.getByRole("button", { name: "Make the test" });
+  await panel.getByRole("button", { name: "Test", exact: true }).click();
+  await expect.poll(() => getPool(page, ivy)).toBe(4);
+  await expect(makeButton).toBeVisible();
+
+  // they're held to it while it's made, unless whoever's making it goes
+  await forgeRequest(player, { kind: "claim", claimId: "mine" });
+  await expect(makeButton).toHaveCount(0);
+  await expect(
+    card.getByRole("button", { name: "Take Clement out" }),
+  ).toHaveCount(0);
+  await player.close();
+  await expect(makeButton).toBeVisible();
+  await expect(card.getByTestId("group-test-helper")).toHaveCount(1);
+});

@@ -10,7 +10,6 @@ import { nanoid } from "nanoid";
 import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
-import { systemLogger } from "../../functions/utilities";
 import { getTranslated } from "../../functions/getTranslated";
 import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToString";
 import { migrateValue } from "../../functions/migrateValue";
@@ -39,11 +38,8 @@ import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
 import { isSurprised } from "../surprise/surprise";
-import {
-  askForGroupTest,
-  getGroupTest,
-  warnGroupTestFailed,
-} from "../groupTests/groupTests";
+import { testForGroup } from "../groupTests/groupTests";
+import type { Helper } from "../groupTests/rules";
 import {
   getAssists,
   getAssistsToRoll,
@@ -82,6 +78,15 @@ function warnOverdrawn(draw: Draw): void {
       : getTranslated("BondCantSpareThatMany", { BondName: draw.name }),
   );
 }
+
+/** What else goes on a test, besides points from the ability's own pool */
+type TestOptions = {
+  bondSpends?: { bond: BondItem; spend: number }[];
+  /** points from the powering ability's pool, on the roll */
+  poweringSpend?: number;
+  /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
+  extraDie?: boolean;
+};
 
 /**
  * AbilityModel
@@ -123,25 +128,40 @@ export abstract class AbilityModel<
   async testAbility(
     spend: number,
     {
-      bondSpends = [],
-      poweringSpend = 0,
-      extraDie = false,
       groupTestId = "",
-    }: {
-      bondSpends?: { bond: BondItem; spend: number }[];
-      /** points from the powering ability's pool, on the roll */
-      poweringSpend?: number;
-      /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
-      extraDie?: boolean;
+      ...options
+    }: TestOptions & {
       /** the card others joined it from (see `groupTests/rules.ts`) */
       groupTestId?: string;
     } = {},
     difficulty?: number | null,
   ): Promise<void> {
+    if (groupTestId === "") {
+      await this.makeTest(spend, options, difficulty);
+      return;
+    }
+    await testForGroup(groupTestId, this.parent, (helpers) =>
+      this.makeTest(spend, options, difficulty, { groupTestId, helpers }),
+    );
+  }
+
+  /** Make a test (see `testAbility`), if it can be. Resolves to whether it was. */
+  private async makeTest(
+    spend: number,
+    { bondSpends = [], poweringSpend = 0, extraDie = false }: TestOptions,
+    difficulty: number | null | undefined,
+    {
+      groupTestId,
+      helpers,
+    }: { groupTestId: string; helpers: readonly Helper[] } = {
+      groupTestId: "",
+      helpers: [],
+    },
+  ): Promise<boolean> {
     assertGame(game);
     const actor = this.parent.parent;
     if (actor === null) {
-      return;
+      return false;
     }
     // the sheet doesn't offer a test the rules forbid, but it may be out of date
     const zeroRated = this.getZeroRatedRules("test");
@@ -149,20 +169,20 @@ export abstract class AbilityModel<
       ui.notifications?.warn(
         getTranslated("NeedsARatingToTest", { AbilityName: this.parent.name }),
       );
-      return;
+      return false;
     }
     if (extraDie && !this.canBuyExtraDie()) {
       ui.notifications?.warn(
         getTranslated("CantUseMastery", { AbilityName: this.parent.name }),
       );
-      return;
+      return false;
     }
     const extraDieSpend = extraDie ? extraDieCost : 0;
     // everything from this ability's own pool
     const poolSpend = (Number(spend) || 0) + extraDieSpend;
     if (poolSpend > 0 && poolSpend > this.pool) {
       ui.notifications?.warn(getTranslated("NotEnoughPointsToSpend"));
-      return;
+      return false;
     }
     const draws = [
       ...bondSpends.map(({ bond, spend }): Draw => ({
@@ -179,7 +199,7 @@ export abstract class AbilityModel<
     const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
     if (overdrawn) {
       warnOverdrawn(overdrawn);
-      return;
+      return false;
     }
     const bondsToRoll = getDrawsToRoll(
       draws.filter(({ kind }) => kind === "bond"),
@@ -187,17 +207,6 @@ export abstract class AbilityModel<
     const poweringToRoll = getDrawsToRoll(
       draws.filter(({ kind }) => kind === "ability"),
     );
-    const group = groupTestId === "" ? null : getGroupTest(groupTestId);
-    if (
-      groupTestId !== "" &&
-      (group?.system.status !== "gathering" ||
-        group.system.abilityUuid !== this.parent.uuid)
-    ) {
-      ui.notifications?.warn(getTranslated("GroupTestIsOver"));
-      return;
-    }
-    // (kept: more may join while this is made)
-    const helpers = group?.system.helpers ?? [];
     const assists = getAssists(helpers);
     const assistsToRoll = getAssistsToRoll(assists);
     // Shaken (or worse): General tests are at +1 Difficulty (Fall of DELTA
@@ -307,7 +316,7 @@ export abstract class AbilityModel<
       const refused = await takeDraws(this.parent, draws);
       if (refused) {
         warnOverdrawn(refused);
-        return;
+        return false;
       }
       taken.draws = draws;
       await this.parent.update({
@@ -350,20 +359,12 @@ export abstract class AbilityModel<
       await refundSpends({ ability: this.parent, ...taken });
       throw error;
     }
-    if (group !== null && posted?.id) {
-      try {
-        await askForGroupTest({
-          kind: "tested",
-          messageId: groupTestId,
-          testId: posted.id,
-          actorUuids: helpers.map(({ actorUuid }) => actorUuid),
-        });
-      } catch (error) {
-        // the test stands: it's only the group's card that's behind
-        systemLogger.error("Failed to settle a group test", error);
-        warnGroupTestFailed();
-      }
+    if (!posted) {
+      // a hook stopped it: that isn't an error, but nothing was made
+      await refundSpends({ ability: this.parent, ...taken });
+      return false;
     }
+    return true;
   }
 
   /**

@@ -42,7 +42,7 @@ it.each([
   },
   {
     type: "requestGroupTest",
-    request: { kind: "tested", messageId: "m", testId: "t", actorUuids: [1] },
+    request: { kind: "claim", messageId: "m", claimId: "" },
   },
 ])("rejects an invalid system socket action: %j", (action) => {
   expect(isSystemSocketAction(action)).toBe(false);
@@ -71,7 +71,7 @@ it.each([
   },
   {
     type: "requestGroupTest",
-    request: { kind: "tested", messageId: "m", testId: "t", actorUuids: [] },
+    request: { kind: "claim", messageId: "m", claimId: "c" },
   },
 ])("accepts the system socket action: %j", (action) => {
   expect(isSystemSocketAction(action)).toBe(true);

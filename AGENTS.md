@@ -227,7 +227,10 @@ descriptive text.
   removing and re-adding a target never changes the damage.
 - Tests made together (`module/groupTests`) gather on a `groupTest` message,
   which spends the helpers' points; the leader then makes an ordinary
-  `abilityTest` from it, which carries what they add. Withdrawing that test
+  `abilityTest` from it, which carries what they add. The leader's client
+  claims the group first (`testForGroup`), so nobody comes or goes while the
+  test's made. Whether it was made is worked out from the `abilityTest`
+  message itself, on the GM's client (`settleGroupTest`): withdrawing it
   reopens the group.
 - Every change to an attack card (cover, targets, damage rolls, walking
   fire, apply/undo) is an `AttackEdit` (`attackEdits.ts`) made through

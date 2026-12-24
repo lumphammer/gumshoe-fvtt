@@ -98,7 +98,9 @@ test("a Stability sheet lists Bonds added and changed elsewhere", async ({
   await updateAbility(page, actorId, "Stability", { rating: 6, pool: 6 });
   const id = await getAbilityId(page, actorId, "Stability");
   const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
-  await expect(sheet.getByRole("button", { name: /Test/ })).toBeVisible();
+  await expect(
+    sheet.getByRole("button", { name: "Test", exact: true }),
+  ).toBeVisible();
   await expect(sheet.getByText("Mom", { exact: true })).toHaveCount(0);
 
   const momId = await createOwnedItem(page, actorId, {
@@ -170,7 +172,7 @@ test("situational modifiers switched on show everywhere, until the test", async 
   await expect(badge(actorSheet)).toContainText("✓");
 
   await forceDice(page, 3);
-  await sheet.getByRole("button", { name: /Test/ }).click();
+  await sheet.getByRole("button", { name: "Test", exact: true }).click();
   await expect(page.locator("#chat .chat-message").last()).toContainText("4");
   await expect(badge(sheet)).toContainText("✗");
   await expect(badge(actorSheet)).toContainText("✗");

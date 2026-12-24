@@ -9,11 +9,17 @@ import { helperKinds } from "./rules";
 
 /**
  * - gathering: others can join, and the leader can test
+ * - testing: the leader's making the test, so nobody can come or go
  * - tested: the leader's made the test (or asked the GM for its Difficulty:
  *   if that's withdrawn, this goes back to gathering)
  * - cancelled: called off, and everyone's points went back
  */
-export const groupTestStatuses = ["gathering", "tested", "cancelled"] as const;
+export const groupTestStatuses = [
+  "gathering",
+  "testing",
+  "tested",
+  "cancelled",
+] as const;
 
 export const groupTestMessageSchema = {
   status: new StringField({
@@ -62,6 +68,13 @@ export const groupTestMessageSchema = {
     }),
     { nullable: false, required: true, initial: () => [] },
   ),
+  /** while it's testing: which attempt, and whose */
+  claimId: new StringField({ nullable: false, required: true, initial: "" }),
+  claimUserId: new StringField({
+    nullable: false,
+    required: true,
+    initial: "",
+  }),
   /** the `abilityTest` message, once it's tested */
   testId: new StringField({ nullable: false, required: true, initial: "" }),
 };

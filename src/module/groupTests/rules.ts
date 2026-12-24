@@ -148,13 +148,13 @@ export type GroupTestRequest =
   | { kind: "leave"; messageId: string; actorUuid: string }
   /** call it off: everyone gets their points back */
   | { kind: "cancel"; messageId: string }
-  /** the leader's made the test, counting these helpers */
-  | {
-      kind: "tested";
-      messageId: string;
-      testId: string;
-      actorUuids: string[];
-    };
+  /**
+   * the leader's about to make the test: nobody can come or go. The id is
+   * made up, to know it's this one that got it.
+   */
+  | { kind: "claim"; messageId: string; claimId: string }
+  /** the test wasn't made after all */
+  | { kind: "release"; messageId: string; claimId: string };
 
 const isId = (x: unknown): x is string => typeof x === "string" && x !== "";
 
@@ -181,13 +181,9 @@ export function isGroupTestRequest(x: unknown): x is GroupTestRequest {
       return length === 3 && isId(request["actorUuid"]);
     case "cancel":
       return length === 2;
-    case "tested":
-      return (
-        length === 4 &&
-        isId(request["testId"]) &&
-        Array.isArray(request["actorUuids"]) &&
-        request["actorUuids"].every(isId)
-      );
+    case "claim":
+    case "release":
+      return length === 3 && isId(request["claimId"]);
     default:
       return false;
   }
