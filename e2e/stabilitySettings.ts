@@ -68,6 +68,7 @@ export const stabilityRulesOn = {
     gone: { name: "Gone", upTo: -12 },
   },
   usePillarsOfSanity: false,
+  useRevelationLosses: false,
   useSourcesOfStability: false,
   useSourceTests: false,
   useTrauma: true,

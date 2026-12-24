@@ -15,6 +15,7 @@ import { AttackMessageModel } from "./module/attacks/AttackMessageModel";
 import { AbilityTestMessageModel } from "./module/abilityTests/AbilityTestMessageModel";
 import { HealingMessageModel } from "./module/healing/HealingMessageModel";
 import { PillarLossMessageModel } from "./module/pillars/PillarLossMessageModel";
+import { RevelationMessageModel } from "./module/revelations/RevelationMessageModel";
 import { RefreshMessageModel } from "./module/refreshes/RefreshMessageModel";
 import { NPCModel } from "./module/actors/npc";
 import { NPCSheetClass } from "./module/actors/NPCSheetClass";
@@ -148,6 +149,7 @@ declare module "fvtt-types/configuration" {
       healing: typeof HealingMessageModel;
       refresh: typeof RefreshMessageModel;
       pillarLoss: typeof PillarLossMessageModel;
+      revelation: typeof RevelationMessageModel;
     };
     Combat: {
       classic: typeof ClassicCombatModel;
@@ -256,6 +258,7 @@ Hooks.once("init", function () {
   CONFIG.ChatMessage.dataModels.healing = HealingMessageModel;
   CONFIG.ChatMessage.dataModels.refresh = RefreshMessageModel;
   CONFIG.ChatMessage.dataModels.pillarLoss = PillarLossMessageModel;
+  CONFIG.ChatMessage.dataModels.revelation = RevelationMessageModel;
 
   CONFIG.Combat.dataModels.classic = ClassicCombatModel;
   CONFIG.Combat.dataModels.turnPassing = TurnPassingCombatModel;

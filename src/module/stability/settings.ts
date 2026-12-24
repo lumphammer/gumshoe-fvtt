@@ -36,6 +36,22 @@ export function arePillarsOn(s: SettingsView = liveSettings): boolean {
   return isSanityOn(s) && s.usePillarsOfSanity;
 }
 
+/**
+ * Whether using this ability costs Stability and Sanity (see
+ * `module/revelations`): the one whose rating caps Sanity, e.g. Cthulhu Mythos
+ */
+export function isRevelationAbility(
+  name: string,
+  s: SettingsView = liveSettings,
+): boolean {
+  return (
+    isSanityOn(s) &&
+    s.useRevelationLosses &&
+    name !== "" &&
+    name === s.sanityCapAbility
+  );
+}
+
 export function areSourcesOn(s: SettingsView = liveSettings): boolean {
   return isStabilityOn(s) && s.useSourcesOfStability;
 }

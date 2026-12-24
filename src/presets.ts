@@ -189,6 +189,22 @@ export const defaultSettings: Required<PresetV1> = {
   bondRebuildSpendCategory: "Interpersonal",
   usePillarsOfSanity: false,
   pillarLossStat: "",
+  useRevelationLosses: false,
+  // Trail of Cthulhu 2e, PG p. 110, and Hypersensitivity (p. 52)
+  revelationLosses: [
+    { name: "Distant from their concerns", stability: 2, sanity: 0 },
+    {
+      name: "A danger to innocents",
+      stability: 3,
+      sanity: 1,
+    },
+    {
+      name: "A danger to them, or global",
+      stability: 4,
+      sanity: 2,
+    },
+    { name: "Hypersensitivity", stability: 0, sanity: 1 },
+  ],
   useSourcesOfStability: false,
   stabilityPerSource: 3,
   useSourceTests: false,
@@ -219,6 +235,7 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   sanityCapAbility: "Cthulhu Mythos",
   sanityCapBase: 10,
   usePillarsOfSanity: true,
+  useRevelationLosses: true,
   // for Pulp games, which use Sources (PG p. 116)
   useSourceTests: true,
   useStabilityStates: true,

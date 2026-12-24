@@ -32,6 +32,7 @@ import { equipmentCategoriesValidator } from "./validators/equipmentCategoriesVa
 import { personalDetailsValidator } from "./validators/personalDetailsValidator";
 import {
   stabilityStatesValidator,
+  revelationLossesValidator,
   traumaTypesValidator,
 } from "./validators/stabilityValidators";
 import { statsValidator } from "./validators/statsValidator";
@@ -511,6 +512,19 @@ export const settings = {
     key: "pillarLossStat",
     name: "Stat raised for each Pillar lost",
     default: defaultSettings.pillarLossStat,
+  }),
+  useRevelationLosses: createSettingBoolean({
+    key: "useRevelationLosses",
+    name: "Does using the ability which caps Sanity cost points?",
+    default: defaultSettings.useRevelationLosses,
+  }),
+  revelationLosses: createSetting<Mandatory<PresetV1["revelationLosses"]>>()(
+    Array,
+    revelationLossesValidator,
+  )({
+    key: "revelationLosses",
+    name: "What revelations cost",
+    default: defaultSettings.revelationLosses,
   }),
   useSourcesOfStability: createSettingBoolean({
     key: "useSourcesOfStability",
