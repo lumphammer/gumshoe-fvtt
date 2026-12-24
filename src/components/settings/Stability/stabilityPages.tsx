@@ -3,6 +3,7 @@ import type { SettingsPageDef } from "../SettingsMenu";
 import {
   bondsSettings,
   pillarsSettings,
+  revelationsSettings,
   sourcesSettings,
   stabilityStates,
   traumaTypes,
@@ -32,6 +33,12 @@ export const stabilityPages: SettingsPageDef[] = [
     description: "PillarsOfSanityDescription",
     // they go with Sanity's rating
     summary: (s) => onOff(s.useSanityRules && s.usePillarsOfSanity),
+  },
+  {
+    direction: revelationsSettings,
+    label: "Revelations",
+    description: "RevelationsDescription",
+    summary: (s) => onOff(s.useSanityRules && s.useRevelationLosses),
   },
   {
     direction: sourcesSettings,

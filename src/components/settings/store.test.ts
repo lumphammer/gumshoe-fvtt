@@ -146,6 +146,8 @@ const initialState: State = {
     bondRebuildSpendCategory: "",
     usePillarsOfSanity: false,
     pillarLossStat: "",
+    useRevelationLosses: false,
+    revelationLosses: [],
     useSourcesOfStability: false,
     stabilityPerSource: 3,
     useSourceTests: false,

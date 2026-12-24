@@ -241,7 +241,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -126,40 +161,65 @@
+@@ -126,42 +161,88 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -281,6 +281,31 @@ exports[`reducer > should apply a preset 1`] = `
 +     "bondRebuildSpendCategory": "Interpersonal",
 +     "usePillarsOfSanity": true,
       "pillarLossStat": "",
+-     "useRevelationLosses": false,
+-     "revelationLosses": Array [],
++     "useRevelationLosses": true,
++     "revelationLosses": Array [
++       Object {
++         "name": "Distant from their concerns",
++         "stability": 2,
++         "sanity": 0,
++       },
++       Object {
++         "name": "A danger to innocents",
++         "stability": 3,
++         "sanity": 1,
++       },
++       Object {
++         "name": "A danger to them, or global",
++         "stability": 4,
++         "sanity": 2,
++       },
++       Object {
++         "name": "Hypersensitivity",
++         "stability": 0,
++         "sanity": 1,
++       },
++     ],
       "useSourcesOfStability": false,
       "stabilityPerSource": 3,
 -     "useSourceTests": false,

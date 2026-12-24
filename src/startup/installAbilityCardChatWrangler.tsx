@@ -17,6 +17,7 @@ import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
 import { PillarLossCard } from "../components/messageCards/PillarLossCard";
+import { RevelationCard } from "../components/messageCards/RevelationCard";
 import { RefreshCard } from "../components/messageCards/RefreshCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
@@ -61,6 +62,10 @@ import {
   getPillarLossActor,
   isPillarLossMessage,
 } from "../module/pillars/PillarLossMessageModel";
+import {
+  getRevelationActor,
+  isRevelationMessage,
+} from "../module/revelations/RevelationMessageModel";
 import { InvestigatorItem } from "../module/items/InvestigatorItem";
 import { markKeyboardFocus } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import { rememberCardFocus } from "./keepCardFocus";
@@ -158,6 +163,19 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               loss={chatMessage.system}
               actor={getPillarLossActor(chatMessage)}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
+      if (isRevelationMessage(chatMessage)) {
+        renderCardNow(
+          el,
+          <StrictMode>
+            <RevelationCard
+              msg={chatMessage}
+              revelation={chatMessage.system}
+              actor={getRevelationActor(chatMessage)}
             />
           </StrictMode>,
         );

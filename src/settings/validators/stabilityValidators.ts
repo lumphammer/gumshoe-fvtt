@@ -25,6 +25,14 @@ const traumaTypeValidator = z.object({
   refreshPenalty: z.number(),
 });
 
+export const revelationLossesValidator = z.array(
+  z.object({
+    name: z.string(),
+    stability: z.number(),
+    sanity: z.number(),
+  }),
+);
+
 export const traumaTypesValidator = z
   .array(traumaTypeValidator)
   .superRefine((types, context) => {

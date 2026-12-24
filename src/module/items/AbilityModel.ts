@@ -32,6 +32,8 @@ import type { PCModel } from "../actors/pc";
 import { getCappedRating, getRefreshedPool } from "../bonds/adaptation";
 import type { StabilityState } from "../stability/states";
 import { isShakenOrWorse } from "../stability/states";
+import { isRevelationAbility } from "../stability/settings";
+import { postRevelation } from "../revelations/revelations";
 import { isExhausted } from "../exhaustion/isExhausted";
 import { findHealthAbility } from "../attacks/health";
 import { hasHurtPenalties } from "../hurt/isHurt";
@@ -431,11 +433,34 @@ export abstract class AbilityModel<
   };
 
   /**
+   * Whether using this costs Stability and Sanity, as the GM says (Trail of
+   * Cthulhu 2e's Cthulhu Mythos, PG p. 110)
+   */
+  private isRevelation(): boolean {
+    return (
+      this.parent.type === constants.investigativeAbility &&
+      this.getPCSystem() !== null &&
+      isRevelationAbility(this.parent.name)
+    );
+  }
+
+  /**
    * gumshoe spend - no dice, just spend a number of points in exchange for some
    * goodies
    */
   async spendAbility(spend: number): Promise<void> {
     if (this.parent.parent === null) {
+      return;
+    }
+    const boost = settings.useBoost.get() && this.boost ? 1 : 0;
+    if (this.isRevelation()) {
+      const points = Number(spend) || 0;
+      // (nothing spent, nothing for a Boost to give back)
+      await postRevelation(
+        this.parent as AbilityItem,
+        points,
+        points > 0 ? points - boost : 0,
+      );
       return;
     }
     const roll = new Roll("@spend", { spend });
@@ -453,7 +478,6 @@ export abstract class AbilityModel<
         [constants.htmlDataTokenId]: this.parent.parent?.token?.id,
       }),
     });
-    const boost = settings.useBoost.get() && this.boost ? 1 : 0;
     const pool = this.pool - (Number(spend) || 0) + boost;
     await this.parent.update({ system: { pool } });
   }

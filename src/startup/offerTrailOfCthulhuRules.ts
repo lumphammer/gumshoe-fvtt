@@ -21,6 +21,8 @@ const sanityAndStabilityKeys = [
   "bondRebuildSpendCategory",
   "usePillarsOfSanity",
   "pillarLossStat",
+  "useRevelationLosses",
+  "revelationLosses",
   "useSourcesOfStability",
   "stabilityPerSource",
   "useSourceTests",

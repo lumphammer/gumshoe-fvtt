@@ -34,6 +34,7 @@ import {
   areBondsOn,
   getTraumaTypes,
   getTraumaTypesFrom,
+  isRevelationAbility,
 } from "../../module/stability/settings";
 import { systemLogger } from "../../functions/utilities";
 import { traumaTest } from "../../module/stability/traumaTest";
@@ -174,6 +175,17 @@ export const AbilityTest = memo(function AbilityTest({
           settings,
         ),
       actorName: snapshot?.name ?? "",
+      // Trail of Cthulhu 2e: using Cthulhu Mythos costs Stability and Sanity,
+      // whether or not any points are spent (PG p. 110)
+      reveals:
+        !isGeneral &&
+        snapshot?.type === c.pc &&
+        isRevelationAbility(ability.name, settings)
+          ? {
+              Stability: settings.stabilityAbility,
+              Sanity: settings.sanityAbility,
+            }
+          : null,
       // a Boosted ability's simple spend gives a point back (a test doesn't)
       spendRefund: settings.useBoost && ability.system.boost === true ? 1 : 0,
       // Fall of DELTA GREEN: Bond points can go on Stability tests (p. 120)
@@ -192,7 +204,8 @@ export const AbilityTest = memo(function AbilityTest({
           : null,
     };
   });
-  const { isStability, bonds, canExhaust, actorName, spendRefund } = fromActor;
+  const { isStability, bonds, canExhaust, actorName, spendRefund, reveals } =
+    fromActor;
   const canTestTrauma =
     isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
@@ -514,10 +527,16 @@ export const AbilityTest = memo(function AbilityTest({
         >
           <Button
             className={css({ flex: "[1]" })}
-            disabled={spend === 0 || spending}
+            disabled={(spend === 0 && reveals === null) || spending}
             onClick={handleClickSpend}
           >
-            <Translate>{isGeneral ? "Simple Spend" : "Spend"}</Translate>
+            <Translate>
+              {isGeneral
+                ? "Simple Spend"
+                : reveals !== null && spend === 0
+                  ? "UseWithoutSpending"
+                  : "Spend"}
+            </Translate>
           </Button>
           {isGeneral && (
             <Button
@@ -545,6 +564,15 @@ export const AbilityTest = memo(function AbilityTest({
             onDone={handleHealed}
           />
         )}
+      {reveals !== null && (
+        <GridFieldStacked>
+          <div data-testid="revelation-warning">
+            <Callout tone="warning">
+              <Translate values={reveals}>RevelationWarning</Translate>
+            </Callout>
+          </div>
+        </GridFieldStacked>
+      )}
       {needsRating && (
         <GridFieldStacked>
           <div data-testid="needs-a-rating">

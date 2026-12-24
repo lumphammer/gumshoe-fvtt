@@ -1,0 +1,208 @@
+// Foundry glue for abilities like Cthulhu Mythos, which cost Stability and
+// Sanity to use. The rules are in `rules.ts`.
+
+import * as constants from "../../constants";
+import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
+import type { BatchOperation } from "../../functions/changeTogether";
+import { changeTogether, poolUpdate } from "../../functions/changeTogether";
+import { createKeyedQueue } from "../../functions/createKeyedQueue";
+import { getTranslated } from "../../functions/getTranslated";
+import { assertGame } from "../../functions/isGame";
+import type { PCActor } from "../actors/pc";
+import type { AbilityItem } from "../items/exports";
+import { isAbilityItem } from "../items/exports";
+import { getStabilityThresholds } from "../stability/settings";
+import type { RevelationMessage } from "./RevelationMessageModel";
+import {
+  getRevelationActor,
+  isRevelationMessage,
+} from "./RevelationMessageModel";
+import { getPointsWithoutRevelation, getRevelationChanges } from "./rules";
+
+/** What the GM says a revelation was, and costs */
+export type RevelationRuling = {
+  revealed: string;
+  stability: number;
+  sanity: number;
+};
+
+// (by type rather than `isPCActor`: pc.ts imports the abilities, and they
+// import this)
+const isPC = (actor: Actor.Implementation | null): actor is PCActor =>
+  actor?.type === constants.pc;
+
+/**
+ * Spend points (`cost`, which a Boost can make less than `spend`) from an
+ * ability like Cthulhu Mythos, if any, with a card for the GM to say what that
+ * costs
+ */
+export async function postRevelation(
+  ability: AbilityItem,
+  spend: number,
+  cost: number,
+): Promise<void> {
+  assertGame(game);
+  const { actor } = ability;
+  if (actor === null) return;
+  const message = new ChatMessage.implementation({
+    type: "revelation",
+    speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
+    // a bare marker for the card to render into
+    content: buildAbilityCardContent({}),
+    system: {
+      actorUuid: actor.uuid ?? "",
+      actorName: (actor.isToken ? actor.token?.name : null) ?? actor.name ?? "",
+      img: ability.img ?? "",
+      abilityName: ability.name ?? "",
+      spend,
+    },
+  });
+  message.applyMode(
+    game.settings.get("core", "messageMode") as ChatMessage.Mode,
+  );
+  await changeTogether([
+    // an update which changes nothing would count as cancelled
+    ...(cost === 0 ? [] : [poolUpdate(ability, ability.system.pool - cost)]),
+    {
+      action: "create",
+      documentName: "ChatMessage",
+      data: [message.toObject()],
+    },
+  ]);
+}
+
+/**
+ * Whether this user says what a card's revelation costs: the GM does, as long
+ * as whoever posted it owns the character (a player could write one about
+ * anyone)
+ */
+export function canRuleOnRevelation(message: RevelationMessage): boolean {
+  assertGame(game);
+  return (
+    game.user.isGM &&
+    message.author !== null &&
+    (getRevelationActor(message)?.testUserPermission(message.author, "OWNER") ??
+      false)
+  );
+}
+
+// one at a time for each character, so a double click can't cost them twice
+const runExclusive = createKeyedQueue();
+
+/** Do something with a card as it is by the time its turn comes */
+function withLiveCard(
+  message: RevelationMessage,
+  status: RevelationMessage["system"]["status"],
+  job: (live: RevelationMessage, actor: PCActor) => Promise<void>,
+): Promise<void> {
+  const id = message.id ?? "";
+  return runExclusive(message.system.actorUuid, async () => {
+    assertGame(game);
+    const live = game.messages.get(id);
+    if (
+      live === undefined ||
+      !isRevelationMessage(live) ||
+      live.system.status !== status ||
+      !canRuleOnRevelation(live)
+    ) {
+      return;
+    }
+    const actor = getRevelationActor(live);
+    if (isPC(actor)) await job(live, actor);
+  });
+}
+
+const abilityUpdate = (
+  actor: PCActor,
+  id: string,
+  system: { pool?: number; rating?: number },
+): BatchOperation => ({
+  action: "update",
+  documentName: "Item",
+  updates: [{ _id: id, system }],
+  parent: actor,
+});
+
+const pointsOf = (ability: AbilityItem | undefined) =>
+  ability === undefined
+    ? null
+    : {
+        id: ability.id ?? "",
+        name: ability.name ?? "",
+        pool: ability.system.pool,
+        rating: ability.system.rating,
+      };
+
+/** The GM's said what it revealed: take what that costs */
+export function applyRevelation(
+  message: RevelationMessage,
+  { revealed, stability, sanity }: RevelationRuling,
+): Promise<void> {
+  return withLiveCard(message, "waiting", async (live, actor) => {
+    const changes = getRevelationChanges({
+      stability: pointsOf(actor.system.getStabilityAbility()),
+      sanity: pointsOf(actor.system.getSanityAbility()),
+      loss: { stability, sanity },
+      thresholds: getStabilityThresholds(),
+    });
+    const ids = [...new Set(changes.map(({ id }) => id))];
+    await changeTogether([
+      ...ids.map((id) =>
+        abilityUpdate(
+          actor,
+          id,
+          Object.fromEntries(
+            changes
+              .filter((change) => change.id === id)
+              .map(({ field, after }) => [field, after]),
+          ),
+        ),
+      ),
+      {
+        action: "update",
+        documentName: "ChatMessage",
+        updates: [
+          { _id: live.id, system: { status: "done", revealed, changes } },
+        ],
+      },
+    ]);
+  });
+}
+
+/** Give back what it cost, for the GM to think again */
+export function undoRevelation(message: RevelationMessage): Promise<void> {
+  return withLiveCard(message, "done", async (live, actor) => {
+    const { changes } = live.system;
+    const ids = [...new Set(changes.map(({ id }) => id))];
+    await changeTogether([
+      ...ids.flatMap((id) => {
+        const ability = actor.items.get(id);
+        // one that's gone has nothing to give back
+        if (!isAbilityItem(ability)) return [];
+        const { pool, rating } = ability.system;
+        const after = getPointsWithoutRevelation(
+          { pool, rating },
+          changes.filter((change) => change.id === id),
+        );
+        return after.pool === pool && after.rating === rating
+          ? []
+          : [abilityUpdate(actor, id, after)];
+      }),
+      {
+        action: "update",
+        documentName: "ChatMessage",
+        updates: [
+          {
+            _id: live.id,
+            system: { status: "waiting", revealed: "", changes: [] },
+          },
+        ],
+      },
+    ]);
+  });
+}
+
+/** Say that something went wrong, for a rejected promise */
+export function warnRevelationFailed(): void {
+  ui.notifications?.error(getTranslated("RevelationFailed"));
+}

@@ -776,6 +776,16 @@ export interface PresetV1 {
    */
   pillarLossStat?: string;
   /**
+   * Does using the ability in `sanityCapAbility` (Cthulhu Mythos, in Trail of
+   * Cthulhu) cost Stability and Sanity? If so, each spend posts a card for the
+   * GM to say what it revealed. Needs `useSanityRules`.
+   */
+  useRevelationLosses?: boolean;
+  /**
+   * What the GM can say it revealed, and what each usually costs.
+   */
+  revelationLosses?: RevelationLoss[];
+  /**
    * Should PCs have Sources of Stability? If so, they're on the Psyche tab.
    */
   useSourcesOfStability?: boolean;
@@ -882,6 +892,15 @@ export interface StabilityStatesSettings {
   shaken: StabilityStateSettings;
   shattered: StabilityStateSettings;
   gone: StabilityStateSettings;
+}
+
+/** What using an ability like Cthulhu Mythos can reveal, and what it costs */
+export interface RevelationLoss {
+  name: string;
+  /** points off the Stability pool */
+  stability: number;
+  /** points off the Sanity rating */
+  sanity: number;
 }
 
 export interface TraumaType extends HasId {

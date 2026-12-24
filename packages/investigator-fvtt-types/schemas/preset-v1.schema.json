@@ -319,6 +319,17 @@
       "type": "string",
       "description": "The id of a PC stat (see `pcStats`) which goes up by 1 for each Pillar lost, e.g. Cthulhu Mythos Potential. Empty (the default) for none."
     },
+    "useRevelationLosses": {
+      "type": "boolean",
+      "description": "Does using the ability in `sanityCapAbility` (Cthulhu Mythos, in Trail of Cthulhu) cost Stability and Sanity? If so, each spend posts a card for the GM to say what it revealed. Needs `useSanityRules`."
+    },
+    "revelationLosses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/RevelationLoss"
+      },
+      "description": "What the GM can say it revealed, and what each usually costs."
+    },
     "useSourcesOfStability": {
       "type": "boolean",
       "description": "Should PCs have Sources of Stability? If so, they're on the Psyche tab."
@@ -594,6 +605,25 @@
       },
       "required": ["name", "upTo"],
       "additionalProperties": false
+    },
+    "RevelationLoss": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "stability": {
+          "type": "number",
+          "description": "points off the Stability pool"
+        },
+        "sanity": {
+          "type": "number",
+          "description": "points off the Sanity rating"
+        }
+      },
+      "required": ["name", "stability", "sanity"],
+      "additionalProperties": false,
+      "description": "What using an ability like Cthulhu Mythos can reveal, and what it costs"
     },
     "TraumaType": {
       "type": "object",
