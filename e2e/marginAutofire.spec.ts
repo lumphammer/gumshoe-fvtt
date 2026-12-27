@@ -4,8 +4,10 @@ import { getTokenHealth, rifle, setUpFight } from "./fight.ts";
 import {
   createActor,
   createOwnedItem,
+  createPlayer,
   expect,
   forceDice,
+  giveOwnership,
   lastChatMessage,
   openSheet,
   setSettings,
@@ -94,7 +96,9 @@ test.describe("attacks", () => {
     });
     await expect(sheet).toContainText("Out of ammo");
 
-    // give one to somebody else, for a point
+    // give one to somebody else, for a point: from here on, any new damage
+    // rolls would be 1s
+    await forceDice(page, 1);
     await targetTokens(page, [second]);
     await card.getByRole("button", { name: "1 Firearms", exact: true }).click();
     await expect(card).toContainText("extra target");
@@ -131,6 +135,7 @@ test.describe("attacks", () => {
     await expect(
       card.getByLabel("Instances of damage for Cultist 2"),
     ).toHaveCount(0);
+    await expect(card.getByTitle("Remove target")).toHaveCount(0);
     await card.getByRole("button", { name: "Apply damage" }).click();
     await expect.poll(() => getTokenHealth(page, second)).toBe(6);
   });
@@ -160,6 +165,104 @@ test.describe("attacks", () => {
       await Combat.create({ active: true, type: "classic" });
     });
     await expect(pool).toContainText("3 of 3");
+  });
+
+  test("the GM turns down edits the card doesn't offer", async ({
+    page,
+    joinAs,
+  }) => {
+    const {
+      pcId,
+      weaponId,
+      npcTokenIds: [first, second, third],
+    } = await setUpFight(page, { weapon: tommyGun, cultists: 3 });
+    const playerId = await createPlayer(page, "Triggerman");
+    await giveOwnership(page, pcId, playerId);
+    const player = await joinAs("Triggerman");
+    await targetTokens(player, [first]);
+    await forceDice(player, 4);
+    const sheet = await openSheet(player, `Actor.${pcId}.Item.${weaponId}`);
+    await chooseSpend(sheet, 2);
+    await sheet.getByRole("button", { name: /^Fire Weapon/ }).click();
+    // 4 + 2 = 6: a margin of 3, so one to share
+    const card = lastChatMessage(player);
+    await targetTokens(player, [second]);
+    await card.getByRole("button", { name: "1 Firearms", exact: true }).click();
+    await expect(card).toContainText("Cultist 2");
+    const gmCard = lastChatMessage(page);
+    await gmCard.getByRole("button", { name: "Apply damage" }).last().click();
+    await expect.poll(() => getTokenHealth(page, second)).toBe(6);
+
+    // for nothing, or after it's too late
+    await player.evaluate((third) => {
+      const message = game.messages.contents.at(-1)!;
+      const [{ id: firstId }, { id: secondId }] = (
+        message.system as unknown as { targets: { id: string }[] }
+      ).targets;
+      const tokenUuid = canvas!.scene!.tokens.get(third)!.uuid;
+      for (const edit of [
+        { kind: "addTargets", tokenUuids: [tokenUuid] },
+        { kind: "setTarget", tokenUuid },
+        { kind: "removeTarget", targetId: secondId },
+        // a real one, so we know when they've all been dealt with
+        {
+          kind: "updateTarget",
+          targetId: firstId,
+          update: { armorOverride: 1 },
+        },
+      ]) {
+        game.socket.emit("system.investigator", {
+          type: "editAttack",
+          messageId: message.id,
+          edit,
+        });
+      }
+    }, third);
+    const getTargets = () =>
+      page.evaluate(() =>
+        (
+          game.messages.contents.at(-1)!.system as unknown as {
+            targets: {
+              name: string;
+              armorOverride: number | null;
+              applied: unknown;
+            }[];
+          }
+        ).targets.map(({ name, armorOverride, applied }) => ({
+          name,
+          armorOverride,
+          isApplied: applied !== null,
+        })),
+      );
+    await expect.poll(getTargets).toEqual([
+      { name: "Cultist 1", armorOverride: 1, isApplied: false },
+      { name: "Cultist 2", armorOverride: null, isApplied: true },
+    ]);
+  });
+
+  test("an attack that can't be posted costs nothing", async ({ page }) => {
+    const {
+      pcId,
+      weaponId,
+      npcTokenIds: [cultist],
+    } = await setUpFight(page, { weapon: tommyGun });
+    await targetTokens(page, [cultist]);
+    // it would jam
+    await forceDice(page, 1);
+    await page.evaluate(() => {
+      Hooks.once("preCreateChatMessage", () => {
+        document.body.dataset["blocked"] = "true";
+        return false;
+      });
+    });
+    const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
+    await chooseSpend(sheet, 5);
+    await sheet.getByRole("button", { name: /^Fire Weapon/ }).click();
+    await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
+    await expect
+      .poll(() => getState(page, pcId, weaponId))
+      .toMatchObject({ firearms: 6, ammo: 30, jammed: false });
+    await expect(sheet.getByTestId("full-auto-pool")).toContainText("3 of 3");
   });
 
   test("a 1 jams the gun, even if it hits", async ({ page }) => {

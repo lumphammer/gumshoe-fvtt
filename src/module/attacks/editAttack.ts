@@ -15,16 +15,19 @@ import type { AttackData } from "./types";
 import type { AttackMessage } from "./attackTargets";
 import {
   addTargetsForTokens,
+  changesSettledSharesLive,
   createAttackTarget,
   fillMissingDamageRolls,
   getAttackData,
   getTargetActor,
   isAttackMessage,
+  moveDamageRollsLive,
   reshareDamageRolls,
   resolveTargetLive,
   setAttackData,
   showRolls,
 } from "./attackTargets";
+import { isMultiTargetAttack } from "./rules";
 import { walkFireNow } from "./walkingFire";
 
 function getToken(uuid: string): TokenDocument | null {
@@ -41,6 +44,18 @@ async function saveReshared(
   const reshared = await reshareDamageRolls(attack);
   await showRolls(reshared.rolls, user);
   await setAttackData(message, reshared.attack);
+}
+
+function withTargetUpdate(
+  attack: AttackData,
+  { targetId, update }: Extract<AttackEdit, { kind: "updateTarget" }>,
+): AttackData {
+  return {
+    ...attack,
+    targets: attack.targets.map((t) =>
+      t.id === targetId ? { ...t, ...update } : t,
+    ),
+  };
 }
 
 async function performAttackEditNow(
@@ -67,32 +82,43 @@ async function performAttackEditNow(
         if (updated) await saveReshared(message, updated, user);
         return;
       }
-      await setAttackData(message, {
-        ...latest,
-        targets: latest.targets.map((t) =>
-          t.id === edit.targetId ? { ...t, ...edit.update } : t,
-        ),
-      });
+      const updated = withTargetUpdate(latest, edit);
+      if (changesSettledSharesLive(latest, updated)) return;
+      await setAttackData(
+        message,
+        // if they can take less now, others can take more
+        updated.marginAutofire ? moveDamageRollsLive(updated) : updated,
+      );
       return;
     }
-    case "removeTarget":
+    case "removeTarget": {
+      const target = latest.targets.find((t) => t.id === edit.targetId);
+      // (it may have been applied since they asked)
+      if (!target || target.applied !== null) return;
       if (latest.marginAutofire) {
         // the first target gets back what they took, so it can't be settled
         // already, and can only go itself when it's the last
         const [first, ...others] = latest.targets;
         if (
-          first === undefined ||
           first.applied !== null ||
-          (edit.targetId === first.id && others.length > 0)
+          (target.id === first.id && others.length > 0)
         ) {
           return;
         }
-        await saveReshared(message, removeTarget(latest, edit.targetId), user);
+        await saveReshared(message, removeTarget(latest, target.id), user);
         return;
       }
-      await setAttackData(message, removeTarget(latest, edit.targetId));
+      await setAttackData(message, removeTarget(latest, target.id));
       return;
+    }
     case "addTargets": {
+      // (others have to be paid for: see `walkFire`)
+      if (
+        !isMultiTargetAttack(latest) ||
+        latest.targets.some((t) => t.applied !== null)
+      ) {
+        return;
+      }
       const tokens = edit.tokenUuids
         .map(getToken)
         .filter((token) => token !== null);
@@ -108,18 +134,24 @@ async function performAttackEditNow(
     }
     case "setTarget": {
       const token = getToken(edit.tokenUuid);
-      if (!token || latest.targets.some((t) => t.tokenUuid === token.uuid)) {
+      if (
+        !token ||
+        isMultiTargetAttack(latest) ||
+        latest.targets.length > 1 ||
+        latest.targets.some(
+          (t) => t.tokenUuid === token.uuid || t.applied !== null || t.walked,
+        )
+      ) {
         return;
       }
+      // with the old one gone, which could have been a miss
+      const replaced = setSingleTarget(latest, createAttackTarget(token));
       const filled = await fillMissingDamageRolls(
-        latest,
-        setSingleTarget(latest, createAttackTarget(token)).targets[0],
+        replaced,
+        replaced.targets[0],
       );
       await showRolls(filled.rolls, user);
-      await setAttackData(message, {
-        ...filled.attack,
-        targets: [filled.target],
-      });
+      await setAttackData(message, replaceTarget(filled.attack, filled.target));
       return;
     }
     case "rollDamage": {
@@ -181,6 +213,17 @@ export async function editAttack(
   assertGame(game);
   if (!isAttackMessage(message) || !canUserActOnAttack(game.user, message)) {
     return "failed";
+  }
+  // (checked again when it's made, but whoever's asking needs to know why)
+  if (edit.kind === "updateTarget") {
+    const attack = getAttackData(message);
+    if (
+      attack &&
+      changesSettledSharesLive(attack, withTargetUpdate(attack, edit))
+    ) {
+      ui.notifications?.warn(getTranslated("UndoSharedDamageFirst"));
+      return "failed";
+    }
   }
   if (game.user.isActiveGM) {
     await performAttackEdit(message, edit);

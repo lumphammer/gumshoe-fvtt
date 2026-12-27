@@ -40,31 +40,6 @@ export function removeTarget(attack: AttackData, targetId: string): AttackData {
 }
 
 /**
- * Take back any damage rolls that targets have more of than they need, for
- * others to use: when they share the damage out differently, its rolls stay
- * the same. Targets whose damage has been applied are settled.
- */
-export function releaseSurplusDamageRolls(
-  attack: AttackData,
-  getRequiredRollCount: (target: AttackTargetData) => number,
-): AttackData {
-  const released: AttackData["unusedDamageRolls"] = [];
-  const targets = attack.targets.map((target) => {
-    const required = getRequiredRollCount(target);
-    if (target.applied !== null || target.damageRolls.length <= required) {
-      return target;
-    }
-    released.push(...target.damageRolls.slice(required));
-    return { ...target, damageRolls: target.damageRolls.slice(0, required) };
-  });
-  return {
-    ...attack,
-    targets,
-    unusedDamageRolls: [...released, ...attack.unusedDamageRolls],
-  };
-}
-
-/**
  * Put an updated target back into an attack
  */
 export function replaceTarget(
@@ -75,6 +50,42 @@ export function replaceTarget(
     ...attack,
     targets: attack.targets.map((t) => (t.id === target.id ? target : t)),
   };
+}
+
+/**
+ * Move damage rolls from targets with more than they need to those with fewer,
+ * for when they share the damage out differently: the rolls stay the same, and
+ * any left over are the attack's. Targets whose damage has been applied are
+ * settled. Some can still be missing rolls after this.
+ */
+export function moveDamageRolls(
+  attack: AttackData,
+  getRequiredRollCount: (target: AttackTargetData) => number,
+): AttackData {
+  const released: AttackData["unusedDamageRolls"] = [];
+  const kept = attack.targets.map((target) => {
+    const required = getRequiredRollCount(target);
+    if (target.applied !== null || target.damageRolls.length <= required) {
+      return target;
+    }
+    released.push(...target.damageRolls.slice(required));
+    return { ...target, damageRolls: target.damageRolls.slice(0, required) };
+  });
+  let result: AttackData = {
+    ...attack,
+    targets: kept,
+    unusedDamageRolls: [...released, ...attack.unusedDamageRolls],
+  };
+  for (const target of kept) {
+    if (target.applied !== null) continue;
+    const taken = takeUnusedDamageRolls(
+      result,
+      target,
+      getRequiredRollCount(target) - target.damageRolls.length,
+    );
+    result = replaceTarget(taken.attack, taken.target);
+  }
+  return result;
 }
 
 /**

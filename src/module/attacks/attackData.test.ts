@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   addTarget,
   keepLoneShotDryTarget,
-  releaseSurplusDamageRolls,
+  moveDamageRolls,
   removeTarget,
   setSingleTarget,
   takeUnusedDamageRolls,
@@ -203,16 +203,36 @@ describe("sharing damage out", () => {
     targets: [first, second],
   };
 
-  it("takes back rolls nobody needs", () => {
-    const released = releaseSurplusDamageRolls(shared, () => 1);
-    expect(released.unusedDamageRolls).toEqual([roll(2), roll(3)]);
-    expect(released.targets[0].damageRolls).toEqual([roll(1)]);
+  const applied = { previousHealth: 6, newHealth: 0 };
+
+  it("moves rolls to whoever needs them, and keeps the rest", () => {
+    const moved = moveDamageRolls(shared, () => 1);
+    expect(moved.targets.map((t) => t.damageRolls)).toEqual([
+      [roll(1)],
+      [roll(2)],
+    ]);
+    expect(moved.unusedDamageRolls).toEqual([roll(3)]);
+  });
+
+  it("gives a target's rolls to the others if they're missed", () => {
+    // 2 for the first and 5 for the second, which is then missed
+    const attack = {
+      ...shared,
+      targets: [
+        { ...first, damageRolls: [roll(2)] },
+        { ...second, damageRolls: [roll(5)] },
+      ],
+    };
+    const moved = moveDamageRolls(attack, ({ id }) => (id === "a" ? 2 : 0));
+    expect(moved.targets.map((t) => t.damageRolls)).toEqual([
+      [roll(2), roll(5)],
+      [],
+    ]);
   });
 
   it("leaves targets alone once their damage is applied", () => {
-    const applied = { previousHealth: 6, newHealth: 0 };
     const settled = { ...shared, targets: [{ ...first, applied }, second] };
-    expect(releaseSurplusDamageRolls(settled, () => 1)).toEqual(settled);
+    expect(moveDamageRolls(settled, () => 1)).toEqual(settled);
     expect(updateTargetInstances(settled, "b", 2, 3)).toBeNull();
   });
 

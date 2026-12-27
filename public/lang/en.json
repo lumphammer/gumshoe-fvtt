@@ -552,6 +552,7 @@
   "investigator.ExtraTargetHint": "Share the damage: target another token near the first, then choose how to pay.",
   "investigator.ExtraTargetWouldMiss": "The original result wouldn’t hit {TokenName}, so they can’t take any of the damage.",
   "investigator.NoExtraDamageToShare": "There’s no extra damage to give another target.",
+  "investigator.UndoSharedDamageFirst": "That would change how much damage someone’s already taken, so undo theirs first.",
   "investigator.Instances": "Instances",
   "investigator.InstanceN": "Damage {N}",
   "investigator.InstancesForTokenName": "Instances of damage for {TokenName}",

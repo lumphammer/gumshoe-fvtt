@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TargetActorInfo } from "./resolveAttackTarget";
 import {
+  changesSettledShares,
   getBurstBulletsFired,
   resolveAttackTarget,
   resolveAttackTargetInAttack,
@@ -779,5 +780,42 @@ describe("Trail of Cthulhu's automatic fire", () => {
     const [, second] = fire(7, [gaunt("a"), gaunt("b")]);
     expect(second.bulletCount).toBe(0);
     expect(second.damage).toBeNull();
+  });
+
+  describe("once someone's damage is applied", () => {
+    const applied = { previousHealth: 20, newHealth: 14 };
+    // a 6 is two instances against a Hit Threshold of 3, and just hits 6
+    const info = (target: AttackTargetData) => ({
+      ...gauntInfo,
+      hitThreshold: target.id === "a" ? 3 : 6,
+    });
+    const make = (a: Partial<AttackTargetData>, b: Partial<AttackTargetData>) =>
+      makeAttack({
+        fireMode: "fullAuto",
+        marginAutofire: true,
+        hitTotal: 6,
+        targets: [
+          { ...gaunt("a"), ...a },
+          { ...gaunt("b"), ...b },
+        ],
+      });
+    const changes = (before: AttackData, after: AttackData) =>
+      changesSettledShares(before, after, info, options);
+
+    it("can't be shared with someone who comes out of cover", () => {
+      const before = make({ applied }, { cover: "full" });
+      expect(changes(before, make({ applied }, {}))).toBe(true);
+      expect(
+        changes(before, make({ applied }, { cover: "full", armorOverride: 2 })),
+      ).toBe(false);
+    });
+
+    it("can't be taken from under them", () => {
+      expect(
+        changes(make({}, { applied }), make({ cover: "full" }, { applied })),
+      ).toBe(true);
+      // nobody's settled yet
+      expect(changes(make({}, {}), make({ cover: "full" }, {}))).toBe(false);
+    });
   });
 });

@@ -9,12 +9,13 @@ import type {
   TargetActorInfo,
 } from "./resolveAttackTarget";
 import {
+  changesSettledShares,
   getBurstBulletsFired,
   resolveAttackTargetInAttack,
 } from "./resolveAttackTarget";
 import {
   addTarget,
-  releaseSurplusDamageRolls,
+  moveDamageRolls,
   replaceTarget,
   takeUnusedDamageRolls,
 } from "./attackData";
@@ -175,6 +176,27 @@ export async function fillMissingDamageRolls(
   };
 }
 
+/** See `changesSettledShares` */
+export function changesSettledSharesLive(
+  before: AttackData,
+  after: AttackData,
+): boolean {
+  return changesSettledShares(
+    before,
+    after,
+    getTargetActorInfoLive,
+    getResolveOptions(),
+  );
+}
+
+/** Give everyone the damage rolls they need, as far as they go round */
+export function moveDamageRollsLive(attack: AttackData): AttackData {
+  return moveDamageRolls(
+    attack,
+    (target) => resolveTargetLive(attack, target).requiredRollCount,
+  );
+}
+
 /**
  * After sharing the damage of Trail of Cthulhu's automatic fire out
  * differently: whoever takes less gives their spare damage rolls to whoever
@@ -183,10 +205,7 @@ export async function fillMissingDamageRolls(
 export async function reshareDamageRolls(
   attack: AttackData,
 ): Promise<{ attack: AttackData; rolls: AnyRoll[] }> {
-  let result = releaseSurplusDamageRolls(
-    attack,
-    (target) => resolveTargetLive(attack, target).requiredRollCount,
-  );
+  let result = moveDamageRollsLive(attack);
   const rolls: AnyRoll[] = [];
   for (const { id } of attack.targets) {
     const target = result.targets.find((t) => t.id === id);

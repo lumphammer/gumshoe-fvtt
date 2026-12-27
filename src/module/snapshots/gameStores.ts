@@ -195,7 +195,14 @@ export const getCombatsCounter = once(() =>
     onHook("updateCombat"),
     onHook("deleteCombat"),
     onHook("createCombatant"),
+    onHook("updateCombatant"),
     onHook("deleteCombatant"),
+    // (their token can be given another actor)
+    onHook("deleteToken"),
+    onHook(
+      "updateToken",
+      (_token, changes) => "actorId" in changes || "actorLink" in changes,
+    ),
     onHook("canvasReady"),
   ]),
 );

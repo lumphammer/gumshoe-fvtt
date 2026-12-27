@@ -300,6 +300,11 @@ export const performAttack =
       // points back. They add back what was taken rather than restoring the
       // old value, so they don't undo anything else spent in the meantime.
       const refunds: (() => Promise<void>)[] = [];
+      const giveBack = async () => {
+        for (const refund of refunds.reverse()) {
+          await refund().catch(console.error);
+        }
+      };
       let shotDry = false;
       try {
         const newPool = payment.pool;
@@ -328,8 +333,16 @@ export const performAttack =
             },
           });
           refunds.push(async () => {
+            // (unless it's been reset, or there's a new fight, since)
+            const now = weapon.system.fullAutoPoolUsed;
+            if (now === null || now.combatId !== combatId) return;
             await weapon.update({
-              system: { fullAutoPoolUsed: poolUsedBefore },
+              system: {
+                fullAutoPoolUsed: {
+                  combatId,
+                  points: Math.max(0, now.points - payment.fullAutoPoolUsed),
+                },
+              },
             });
           });
         }
@@ -448,6 +461,10 @@ export const performAttack =
             })
           : { jams: false, pendingJam: null };
         const jams = jamUpdate.jams;
+        const jammedBefore = weapon.system.jammed;
+        const pendingJamBefore = weapon.system.pendingJam && {
+          ...weapon.system.pendingJam,
+        };
         // save the jam before announcing it, so the card can't claim a jam
         // the weapon doesn't have
         if (
@@ -460,6 +477,11 @@ export const performAttack =
               pendingJam: jamUpdate.pendingJam,
             },
           });
+          refunds.push(async () => {
+            await weapon.update({
+              system: { jammed: jammedBefore, pendingJam: pendingJamBefore },
+            });
+          });
         }
 
         const rolls = [hitRoll, damageRoll, ...extraRolls];
@@ -467,7 +489,7 @@ export const performAttack =
         const pool = PoolTerm.fromRolls(rolls);
         const actualRoll = Roll.fromTerms([pool]);
 
-        await actualRoll.toMessage({
+        const message = await actualRoll.toMessage({
           type: "attack",
           speaker: ChatMessage.getSpeaker({
             actor: weapon.actor as Actor.Stored,
@@ -485,10 +507,13 @@ export const performAttack =
             extraDieSpend,
           },
         });
-      } catch (error) {
-        for (const refund of refunds.reverse()) {
-          await refund().catch(console.error);
+        // a module can stop a message being posted: then there's no attack
+        if (!message) {
+          await giveBack();
+          return;
         }
+      } catch (error) {
+        await giveBack();
         throw error;
       }
 

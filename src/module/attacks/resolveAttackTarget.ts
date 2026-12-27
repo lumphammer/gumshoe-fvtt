@@ -227,6 +227,27 @@ export function getInstanceShares(
 }
 
 /**
+ * Whether changing Trail of Cthulhu's automatic fire like this would give a
+ * target whose damage has been applied more or less of it: then the same
+ * damage could be dealt twice, so it has to be undone first.
+ */
+export function changesSettledShares(
+  before: AttackData,
+  after: AttackData,
+  infoFor: (target: AttackTargetData) => TargetActorInfo,
+  options: ResolveOptions,
+): boolean {
+  if (!before.marginAutofire) return false;
+  const old = getInstanceShares(before, infoFor, options);
+  const updated = getInstanceShares(after, infoFor, options);
+  return before.targets.some(
+    ({ id, applied }, i) =>
+      applied !== null &&
+      old[i] !== updated[after.targets.findIndex((t) => t.id === id)],
+  );
+}
+
+/**
  * Resolve a target in the context of the whole attack. For a burst walked
  * across several targets, earlier targets use up bullets first, so a later
  * one may get fewer (or none). A target not yet in the attack is resolved as
