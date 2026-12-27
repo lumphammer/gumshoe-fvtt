@@ -51,10 +51,10 @@ export async function getPool(page: Page, actorId: string) {
 export const expectToStandOut = (card: Locator, stands: boolean) =>
   expect
     .poll(() =>
-      card.evaluate(
-        (el) =>
-          getComputedStyle(el.closest(".chat-message")!).backgroundBlendMode ===
-          "multiply",
+      card.evaluate((el) =>
+        getComputedStyle(el.closest(".chat-message")!).backgroundImage.includes(
+          "repeating-linear-gradient",
+        ),
       ),
     )
     .toBe(stands);
