@@ -28,6 +28,8 @@ import {
   payForAttack,
 } from "../../module/attacks/rules";
 import type { AttackData } from "../../module/attacks/types";
+import type { CalledShot } from "../../module/calledShots/rules";
+import { canCallShot } from "../../module/calledShots/rules";
 import { extraDieCost, getTestDice } from "../../module/mastery/rules";
 import type { ZeroRatedRules } from "../../module/zeroRated/rules";
 import { assertAbilityItem, isAbilityItem } from "../../module/items/exports";
@@ -59,6 +61,11 @@ type PerformAttackArgs1 = {
   /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
   extraDie?: boolean;
   setExtraDie?: (value: boolean) => void;
+  /** where it's aimed, if anywhere in particular */
+  calledShot?: CalledShot | null;
+  /** the next attack is an ordinary one, unless this one goes wrong */
+  clearCalledShot?: () => void;
+  restoreCalledShot?: () => void;
 };
 
 type PerformAttackArgs2 = {
@@ -87,6 +94,7 @@ async function buildAttackData({
   damageParams,
   weapon,
   zeroRated,
+  calledShot,
 }: {
   fireMode: FireMode;
   rangeName: string;
@@ -97,6 +105,7 @@ async function buildAttackData({
   weapon: WeaponItem;
   /** the rules for attacking with a zero-rated ability, or null if rated */
   zeroRated: ZeroRatedRules | null;
+  calledShot: CalledShot | null;
 }): Promise<{ attack: AttackData; extraRolls: AnyRoll[] }> {
   assertGame(game);
   let attack: AttackData = {
@@ -110,6 +119,7 @@ async function buildAttackData({
     zeroRatedHitThresholdModifier: zeroRated?.difficultyModifier ?? 0,
     oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
     isGunfire: weapon.system.isGunfire,
+    calledShot,
     burstSize: weapon.system.ammoPerBurst,
     isShotDry:
       settings.useLethalityAndAutofire.get() &&
@@ -169,6 +179,9 @@ export const performAttack =
     resetExtraSpends,
     extraDie = false,
     setExtraDie,
+    calledShot: wantedCalledShot = null,
+    clearCalledShot,
+    restoreCalledShot,
   }: PerformAttackArgs1) =>
   async ({
     rangeName,
@@ -194,6 +207,10 @@ export const performAttack =
       );
       return;
     }
+    const calledShot =
+      settings.useCalledShots.get() && canCallShot(fireMode)
+        ? wantedCalledShot
+        : null;
     const extraDieSpend = extraDie ? extraDieCost : 0;
     // the attack panel shouldn't let these through, but just in case
     const availableFireModes = getAvailableFireModes({
@@ -272,10 +289,12 @@ export const performAttack =
           setBonusPool(bonusPool);
           setSpend(spend);
           setExtraDie?.(extraDie);
+          restoreCalledShot?.();
         });
         setBonusPool(payment.bonusPool);
         setSpend(0);
         setExtraDie?.(false);
+        clearCalledShot?.();
         for (const extra of usableExtraSpends) {
           const extraAbility = extra.ability;
           if (extra.spend > 0 && isAbilityItem(extraAbility)) {
@@ -351,6 +370,10 @@ export const performAttack =
           damageTerm += " + @zeroRatedDamage";
           damageParams["zeroRatedDamage"] = zeroRated.damageModifier;
         }
+        if (calledShot !== null && calledShot.damageModifier !== 0) {
+          damageTerm += " + @calledShotDamage";
+          damageParams["calledShotDamage"] = calledShot.damageModifier;
+        }
 
         const damageRoll = new Roll(damageTerm, damageParams);
         await damageRoll.evaluate();
@@ -365,6 +388,7 @@ export const performAttack =
           damageParams,
           weapon,
           zeroRated,
+          calledShot,
         });
         extraRolls.forEach((roll, i) => {
           roll.dice[0].options.rollOrder = 3 + i;

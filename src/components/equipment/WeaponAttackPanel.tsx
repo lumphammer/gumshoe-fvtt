@@ -1,6 +1,7 @@
 import { memo, type ReactNode, useCallback, useState } from "react";
 
 import * as c from "../../constants";
+import { calledShotEffects } from "../calledShotEffects";
 import { getTranslated, getTranslatedOr } from "../../functions/getTranslated";
 import {
   useActorAndSettings,
@@ -22,6 +23,7 @@ import { RollPerPointHint } from "../abilities/RollPerPointHint";
 import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { InputGrid, inputGridClassName } from "../inputs/InputGrid";
+import { Select } from "../inputs/Select";
 import { EmbeddedItemSheetLink } from "../ItemSheetLink";
 import { Translate } from "../Translate";
 import type { ExtraSpend } from "./performAttack";
@@ -40,6 +42,11 @@ import {
   getZeroRatedRules,
   hasZeroRatedPenalties,
 } from "../../module/zeroRated/rules";
+import {
+  canCallShot,
+  getCalledShot,
+  isUnarmedAbility,
+} from "../../module/calledShots/rules";
 import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
 import { ConditionsWarning } from "../abilities/ConditionsWarning";
 import { MasteryField } from "../abilities/MasteryField";
@@ -130,6 +137,8 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const [bonusPool, setBonusPool] = useState(0);
   // an extra die, if it's allowed (Mastery: Trail of Cthulhu 2e, PG p. 85)
   const [extraDieWanted, setExtraDieWanted] = useState(false);
+  // where it's aimed, by name: the settings can change under it
+  const [calledShotName, setCalledShotName] = useState("");
   const [fireMode, setFireMode] = useState<FireMode>("single");
   // by name: which ranges are offered can change under it
   const [rangeName, setRangeName] = useState<string | null>(null);
@@ -155,6 +164,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     zeroRatedAttacks: s.zeroRatedAttacks,
     useMastery: s.useMastery,
     stabilityAbility: s.stabilityAbility,
+    useCalledShots: s.useCalledShots,
+    calledShotLocations: s.calledShotLocations,
+    unarmedAbility: s.unarmedAbility,
   }));
   const abilityName = system.ability;
 
@@ -299,6 +311,24 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     setSpend(available);
   }
 
+  // somewhere in particular to aim, and what that does with this weapon
+  const calledShots =
+    settings.useCalledShots &&
+    canCallShot(effectiveFireMode) &&
+    effectiveRange !== undefined
+      ? settings.calledShotLocations
+          .filter((location) => location.name.trim() !== "")
+          .map((location) =>
+            getCalledShot(location, {
+              isUnarmed: isUnarmedAbility(abilityName, settings.unarmedAbility),
+              isGunfire: system.isGunfire,
+              rangeName: effectiveRange.name,
+            }),
+          )
+      : [];
+  const calledShot =
+    calledShots.find((shot) => shot.name === calledShotName) ?? null;
+
   const extraAbilities = fromActor.fullAutoAbilities
     .filter((extra) => extra._id !== ability?._id)
     // in case a name is listed twice
@@ -348,6 +378,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       resetExtraSpends: () => setExtraSpendsByName({}),
       extraDie,
       setExtraDie: setExtraDieWanted,
+      calledShot,
+      clearCalledShot: () => setCalledShotName(""),
+      restoreCalledShot: () => setCalledShotName(calledShotName),
     })({
       rangeName: effectiveRange.name,
       rangeDamage: effectiveRange.damage,
@@ -584,6 +617,22 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
                 enabled: true,
               }))}
             />
+          </GridField>
+        )}
+        {calledShots.length > 0 && (
+          <GridField label="Called shot">
+            <Select
+              value={calledShot?.name ?? ""}
+              onChange={(e) => setCalledShotName(e.currentTarget.value)}
+              className={css({ width: "100%" })}
+            >
+              <option value="">{getTranslated("None")}</option>
+              {calledShots.map((shot, i) => (
+                <option key={i} value={shot.name}>
+                  {`${shot.name} (${calledShotEffects(shot)})`}
+                </option>
+              ))}
+            </Select>
           </GridField>
         )}
         <GridFieldStacked>

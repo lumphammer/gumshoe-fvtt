@@ -18,6 +18,7 @@ const attack: AttackData = {
   attackerIsExhausted: false,
   attackerIsSurprised: false,
   zeroRatedHitThresholdModifier: 0,
+  calledShot: null,
   oneIsDamagingFailure: false,
   isGunfire: true,
   burstSize: 3,

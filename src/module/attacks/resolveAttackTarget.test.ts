@@ -17,6 +17,7 @@ const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   attackerIsExhausted: false,
   attackerIsSurprised: false,
   zeroRatedHitThresholdModifier: 0,
+  calledShot: null,
   oneIsDamagingFailure: false,
   isGunfire: true,
   burstSize: 3,
@@ -64,7 +65,7 @@ const options = {
   npcsDieBelowZero: false,
 };
 
-describe("surprise and darkness", () => {
+describe("surprise, darkness and called shots", () => {
   const hitThreshold = (
     attack: Partial<AttackData>,
     target: Partial<AttackTargetData>,
@@ -83,6 +84,15 @@ describe("surprise and darkness", () => {
     expect(hitThreshold({ rangeName: "point blank" }, dark)).toBe(3);
     expect(hitThreshold({ rangeName: "close range" }, dark)).toBe(4);
     expect(hitThreshold({ rangeName: "long range" }, dark)).toBe(5);
+  });
+  it("a called shot is harder to hit", () => {
+    const calledShot = {
+      name: "Heart",
+      hitThresholdModifier: 3,
+      damageModifier: 3,
+    };
+    expect(hitThreshold({ calledShot }, {})).toBe(6);
+    expect(hitThreshold({ calledShot }, { surprised: true })).toBe(4);
   });
   it("a light gives its bearer away", () => {
     const lit = { darkness: "dark" as const, litUp: true };

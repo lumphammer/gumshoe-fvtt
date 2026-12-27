@@ -25,6 +25,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import { calledShotLocationsValidator } from "./validators/calledShotsValidator";
 import { initiativeOrderValidator } from "./validators/initiativeOrderValidator";
 import { abilityLayoutValidator } from "./validators/abilityLayoutValidator";
 import { cardCategoriesValidator } from "./validators/cardCategoriesValidator";
@@ -331,6 +332,26 @@ export const settings = {
     key: "useWoundStatusEffects",
     name: "Apply wound status effects?",
     default: defaultSettings.useWoundStatusEffects,
+  }),
+  useCalledShots: createSettingBoolean({
+    key: "useCalledShots",
+    name: "Use called shots?",
+    default: defaultSettings.useCalledShots,
+  }),
+  unarmedAbility: createSettingString({
+    key: "unarmedAbility",
+    name: "Ability for unarmed attacks",
+    default: defaultSettings.unarmedAbility,
+  }),
+  calledShotLocations: createSetting<
+    Mandatory<PresetV1["calledShotLocations"]>
+  >()(
+    Array,
+    calledShotLocationsValidator,
+  )({
+    key: "calledShotLocations",
+    name: "Called shot locations",
+    default: defaultSettings.calledShotLocations,
   }),
   walkingFireSpendAbilities: createSettingArrayOfString({
     key: "walkingFireSpendAbilities",

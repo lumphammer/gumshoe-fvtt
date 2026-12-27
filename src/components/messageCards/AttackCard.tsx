@@ -8,6 +8,7 @@ import { formatLethality } from "../../module/attacks/lethality";
 import type { FireMode } from "../../module/attacks/rules";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import { useSettings } from "../../hooks/useSettings";
+import { calledShotEffects } from "../calledShotEffects";
 import { Translate } from "../Translate";
 import { AttackTargets } from "./AttackTargets";
 import { DiceTerms } from "./DiceTerms";
@@ -58,6 +59,7 @@ export const AttackCard = React.memo(
     const rangeSpend = isAttackMessage(msg) ? msg.system.rangeSpend : 0;
     const extraDieSpend = isAttackMessage(msg) ? msg.system.extraDieSpend : 0;
     const weaponJammed = isAttackMessage(msg) && msg.system.weaponJammed;
+    const calledShot = isAttackMessage(msg) ? msg.system.calledShot : null;
     // attacking with an ability the attacker has no rating in
     const zeroRatedHitThresholdModifier = isAttackMessage(msg)
       ? msg.system.zeroRatedHitThresholdModifier
@@ -189,6 +191,16 @@ export const AttackCard = React.memo(
             {damageRoll.total}
           </a>
         </div>
+        {calledShot && (
+          <div
+            data-testid="called-shot"
+            className={css({ marginTop: "0.3em" })}
+          >
+            <Translate>Called shot</Translate>
+            {": "}
+            <b>{calledShot.name}</b> ({calledShotEffects(calledShot)})
+          </div>
+        )}
         {zeroRatedHitThresholdModifier !== 0 && (
           <div
             data-testid="zero-rated-hit-threshold"

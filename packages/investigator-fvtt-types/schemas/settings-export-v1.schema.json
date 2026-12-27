@@ -203,6 +203,21 @@
       "type": "boolean",
       "description": "A successful unmodified 6 with a margin of 5 or more rolls two instances of damage and adds them together. Only applies with damage application."
     },
+    "useCalledShots": {
+      "type": "boolean",
+      "description": "Called shots: can an attack be aimed at a particular spot, which adds to the Hit Threshold and can do more damage (Night's Black Agents, p. 72)?"
+    },
+    "calledShotLocations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/CalledShotLocation"
+      },
+      "description": "The spots which can be aimed for."
+    },
+    "unarmedAbility": {
+      "type": "string",
+      "description": "The name of the ability for fighting with no weapon, e.g. Hand-to-Hand: its called shots do more damage in different places. Empty (the default) if there isn't one."
+    },
     "useLethalityAndAutofire": {
       "type": "boolean",
       "description": "Fall of DELTA GREEN: weapons can have a Lethality rating (e.g. L1*), which can kill or wound outright, and automatic weapons can fire three-round bursts and full-auto (whose damage is Lethality). Only applies with damage application."
@@ -471,6 +486,29 @@
       "type": "string",
       "enum": ["ratingThenPool", "poolThenRating"],
       "description": "Whether classic initiative goes by the rating of a combatant's initiative ability, with its current pool breaking ties, or the other way round (as in Trail of Cthulhu 2e, PG p. 92)."
+    },
+    "CalledShotLocation": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "hitThreshold": {
+          "type": "number",
+          "description": "added to the target's Hit Threshold"
+        },
+        "weaponDamage": {
+          "type": "number",
+          "description": "extra damage with a weapon (but not from a gun at point blank)"
+        },
+        "unarmedDamage": {
+          "type": "number",
+          "description": "extra damage from an unarmed blow"
+        }
+      },
+      "required": ["name", "hitThreshold", "weaponDamage", "unarmedDamage"],
+      "additionalProperties": false,
+      "description": "Somewhere an attack can be aimed, and what that does to it"
     },
     "EquipmentCategory": {
       "type": "object",
