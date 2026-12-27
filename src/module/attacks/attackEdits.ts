@@ -11,6 +11,8 @@ export type TargetUpdate = {
   surprised?: boolean;
   armorOverride?: number | null;
   shotDryBonus?: boolean;
+  /** see `AttackTargetData` */
+  instances?: number;
 };
 
 /**
@@ -61,6 +63,10 @@ function isTargetUpdate(x: unknown): x is TargetUpdate {
         return (
           value === null ||
           (typeof value === "number" && Number.isFinite(value))
+        );
+      case "instances":
+        return (
+          typeof value === "number" && Number.isInteger(value) && value >= 1
         );
       case "shotDryBonus":
       case "litUp":

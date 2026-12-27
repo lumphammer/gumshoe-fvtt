@@ -21,6 +21,7 @@ it.each([
     targetId: "t",
     update: { darkness: "pitchBlack", litUp: true, surprised: false },
   },
+  { kind: "updateTarget", targetId: "t", update: { instances: 2 } },
   { kind: "removeTarget", targetId: "t" },
   { kind: "rollDamage", targetId: "t" },
   { kind: "addTargets", tokenUuids: ["Scene.s.Token.a", "Scene.s.Token.b"] },
@@ -67,6 +68,8 @@ it.each([
     payment: { ...payment, other: { name: "", spend: 1 } },
   },
   { kind: "walkFire", tokenUuid: "a", payment: { ...payment, extra: 1 } },
+  { kind: "updateTarget", targetId: "t", update: { instances: 0 } },
+  { kind: "updateTarget", targetId: "t", update: { instances: 1.5 } },
   { kind: "applyDamage", targetId: "t", undo: "yes" },
 ])("rejects the invalid attack edit %j", (edit) => {
   expect(isAttackEdit(edit)).toBe(false);

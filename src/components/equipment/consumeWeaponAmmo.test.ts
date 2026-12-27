@@ -97,3 +97,18 @@ describe("getAmmoCost / hasAmmoFor", () => {
     ).toBe(true);
   });
 });
+
+it("empties the weapon with Trail of Cthulhu's full-auto, however little is left", () => {
+  const weapon = {
+    usesAmmo: true,
+    ammo: { min: 0, max: 20, value: 4 },
+    ammoPerShot: 1,
+    ammoPerBurst: 3,
+    ammoPerFullAuto: 10,
+  };
+  expect(hasAmmoFor(weapon, "fullAuto")).toBe(false);
+  expect(hasAmmoFor(weapon, "fullAuto", true)).toBe(true);
+  expect(getAmmoCost(weapon, "fullAuto", true)).toBe(4);
+  const empty = { ...weapon, ammo: { ...weapon.ammo, value: 0 } };
+  expect(hasAmmoFor(empty, "fullAuto", true)).toBe(false);
+});

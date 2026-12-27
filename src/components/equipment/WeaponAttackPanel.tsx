@@ -8,6 +8,7 @@ import {
   useActorSnapshot,
 } from "../../hooks/useActorSnapshot";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
+import { useCombatIdFor } from "../../hooks/useCombatIdFor";
 import { useSettings } from "../../hooks/useSettings";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import { useUserTargets } from "../../hooks/useUserTargets";
@@ -28,10 +29,16 @@ import { EmbeddedItemSheetLink } from "../ItemSheetLink";
 import { Translate } from "../Translate";
 import type { ExtraSpend } from "./performAttack";
 import { performAttack } from "./performAttack";
+import {
+  clearJamDifficulty,
+  getAutofireRules,
+  getFullAutoPoolLeft,
+  isMarginAutofire,
+} from "../../module/attacks/marginAutofire";
 import type { FireMode } from "../../module/attacks/rules";
 import {
   getAvailableFireModes,
-  isMultiTargetFireMode,
+  isMultiTargetAttack,
   getMinimumSpend,
   getWastedExtraSpend,
   getSpendAfterRange,
@@ -76,9 +83,9 @@ const fireModeText: Record<FireMode, string> = {
  */
 function getTargetsLabel(
   targets: readonly { readonly name: string }[],
-  fireMode: FireMode,
+  isMultiTarget: boolean,
 ): string | null {
-  const used = isMultiTargetFireMode(fireMode) ? targets : targets.slice(0, 1);
+  const used = isMultiTarget ? targets : targets.slice(0, 1);
   if (used.length === 0) {
     return null;
   }
@@ -157,12 +164,14 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     return { name: snapshot.name, system };
   });
   const system = weapon.system;
-  const { clearJam } = useSystemMethods(item);
+  const { clearJam, refreshFullAutoPool } = useSystemMethods(item);
   const settings = useSettings((s) => ({
     useExtendedRange: s.useExtendedRange,
     useDamageApplication: s.useDamageApplication,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useShotDryAndJams: s.useShotDryAndJams,
+    useMarginAutofire: s.useMarginAutofire,
+    clearJamAbility: s.clearJamAbility,
     fullAutoSpendAbilities: s.fullAutoSpendAbilities,
     zeroRatedTests: s.zeroRatedTests,
     zeroRatedAttacks: s.zeroRatedAttacks,
@@ -174,10 +183,10 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   }));
   const abilityName = system.ability;
 
+  const autofireRules = getAutofireRules(settings);
   const fireModes = getAvailableFireModes({
     weaponFireModes: system.fireModes,
-    useAutofire:
-      settings.useDamageApplication && settings.useLethalityAndAutofire,
+    autofireRules,
   });
   const effectiveFireMode: FireMode = fireModes.includes(fireMode)
     ? fireMode
@@ -186,7 +195,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const minimumSpend = getMinimumSpend({
     fireMode: effectiveFireMode,
     weaponFireModes: system.fireModes,
+    autofireRules,
   });
+  const marginAutofire = isMarginAutofire(effectiveFireMode, autofireRules);
 
   // full-auto can also spend other abilities (Athletics and Stability in
   // FoDG), which count towards the minimum but don't add to the roll (p. 100).
@@ -213,6 +224,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       },
       rollPerPoint: attackAbility?.system.rollPerPoint ?? 1,
       ownerType: actor?.type,
+      clearJamAbility: find(settings.clearJamAbility),
       fullAutoAbilities: needsExtraAbilities
         ? settings.fullAutoSpendAbilities.flatMap((name) => find(name) ?? [])
         : [],
@@ -223,6 +235,16 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     };
   });
   const ability = fromActor.ability;
+  // points the weapon gives for firing it full-auto, which go first
+  const combatId = useCombatIdFor(weaponActor);
+  const fullAutoPool = marginAutofire
+    ? getFullAutoPoolLeft({
+        size: system.fullAutoPool,
+        used: system.fullAutoPoolUsed,
+        combatId,
+        rating: fromActor.abilityRating?.rating ?? 0,
+      })
+    : 0;
   const conditions = useActorAndSettings(weaponActor, (actor, settings) =>
     actor === null || actor.type === c.party
       ? []
@@ -294,7 +316,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const rangeSpend = effectiveRange?.spend ?? 0;
   const { rangeAffordable, available: afterRange } = getSpendAfterRange({
     pool: ability?.pool ?? 0,
-    bonusPool,
+    bonusPool: bonusPool + fullAutoPool,
     rangeSpend,
   });
   // nor does buying an extra die
@@ -360,10 +382,10 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     minimumSpend,
   });
 
-  const ammoFail = !hasAmmoFor(system, effectiveFireMode);
+  const ammoFail = !hasAmmoFor(system, effectiveFireMode, marginAutofire);
   const isJammed =
-    settings.useLethalityAndAutofire &&
-    settings.useShotDryAndJams &&
+    (autofireRules === "margin" ||
+      (settings.useLethalityAndAutofire && settings.useShotDryAndJams)) &&
     system.jammed;
   const spendTooLow = totalSpend < minimumSpend;
 
@@ -452,11 +474,26 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   if (isJammed) {
     blockers.push({
       key: "jammed",
-      message: getTranslated("WeaponJammedHint"),
+      message:
+        autofireRules === "margin"
+          ? getTranslated("WeaponJammedTestHint", {
+              AbilityName: settings.clearJamAbility,
+              Difficulty: String(clearJamDifficulty),
+            })
+          : getTranslated("WeaponJammedHint"),
       action: (
-        <Button onClick={clearJam}>
-          <Translate>Clear jam</Translate>
-        </Button>
+        <>
+          {autofireRules === "margin" && fromActor.clearJamAbility && (
+            <EmbeddedItemSheetLink
+              actor={weaponActor}
+              id={fromActor.clearJamAbility._id}
+              name={fromActor.clearJamAbility.name}
+            />
+          )}
+          <Button onClick={clearJam}>
+            <Translate>Clear jam</Translate>
+          </Button>
+        </>
       ),
     });
   }
@@ -506,7 +543,10 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const targets = useUserTargets();
   // attacks only use targets when damage is applied to them
   const targetsLabel = settings.useDamageApplication
-    ? getTargetsLabel(targets, effectiveFireMode)
+    ? getTargetsLabel(
+        targets,
+        isMultiTargetAttack({ fireMode: effectiveFireMode, marginAutofire }),
+      )
     : null;
   const attackLabel =
     targetsLabel === null
@@ -535,7 +575,11 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
               options={fireModes.map((mode, index) => ({
                 label: getTranslated(fireModeText[mode]),
                 value: index,
-                enabled: hasAmmoFor(system, mode),
+                enabled: hasAmmoFor(
+                  system,
+                  mode,
+                  isMarginAutofire(mode, autofireRules),
+                ),
               }))}
             />
           </GridField>
@@ -546,6 +590,35 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
               className={css({ display: "inline-block", paddingTop: "0.3em" })}
             >
               <Translate>{fireModeText[effectiveFireMode]}</Translate>
+            </span>
+          </GridField>
+        )}
+        {marginAutofire && (
+          <GridField label="Full-auto points" noLabel>
+            <span
+              data-testid="full-auto-pool"
+              className={css({
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5em",
+              })}
+            >
+              <span className={css({ flex: "[1]" })}>
+                <Translate
+                  values={{
+                    N: String(fullAutoPool),
+                    Size: String(system.fullAutoPool),
+                  }}
+                >
+                  FullAutoPoolNOfSize
+                </Translate>
+              </span>
+              {fullAutoPool < system.fullAutoPool &&
+                (fromActor.abilityRating?.rating ?? 0) > 0 && (
+                  <ToolbarButton onClick={refreshFullAutoPool}>
+                    <Translate>Reset</Translate>
+                  </ToolbarButton>
+                )}
             </span>
           </GridField>
         )}

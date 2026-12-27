@@ -186,6 +186,28 @@ export const getFightersStore = once(() =>
 );
 
 /**
+ * Goes up when anyone could have joined or left a fight, or another one is on
+ * show: which fight an actor's in depends on all of them.
+ */
+export const getCombatsCounter = once(() =>
+  createHookCounter([
+    onHook("createCombat"),
+    onHook("updateCombat"),
+    onHook("deleteCombat"),
+    onHook("createCombatant"),
+    onHook("updateCombatant"),
+    onHook("deleteCombatant"),
+    // (their token can be given another actor)
+    onHook("deleteToken"),
+    onHook(
+      "updateToken",
+      (_token, changes) => "actorId" in changes || "actorLink" in changes,
+    ),
+    onHook("canvasReady"),
+  ]),
+);
+
+/**
  * Whether this user is a GM: changes when their role does (which Foundry
  * applies without a reload).
  */

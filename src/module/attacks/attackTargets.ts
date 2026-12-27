@@ -9,10 +9,17 @@ import type {
   TargetActorInfo,
 } from "./resolveAttackTarget";
 import {
+  changesSettledShares,
   getBurstBulletsFired,
   resolveAttackTargetInAttack,
 } from "./resolveAttackTarget";
-import { addTarget, replaceTarget, takeUnusedDamageRolls } from "./attackData";
+import {
+  addTarget,
+  moveDamageRolls,
+  replaceTarget,
+  takeUnusedDamageRolls,
+} from "./attackData";
+import { getAutofireRules } from "./marginAutofire";
 import type { AttackData, AttackTargetData, DamageRollRecord } from "./types";
 
 /** our damage rolls carry data, which plain `Roll` doesn't allow for */
@@ -56,6 +63,15 @@ export function getTargetActorInfo(actor: Actor | null): TargetActorInfo {
       ? null
       : { type: actor.type, system: actor.system, items: actor.items.contents },
   );
+}
+
+/** Which automatic fire rules the world uses, now */
+export function getAutofireRulesLive() {
+  return getAutofireRules({
+    useDamageApplication: settings.useDamageApplication.get(),
+    useLethalityAndAutofire: settings.useLethalityAndAutofire.get(),
+    useMarginAutofire: settings.useMarginAutofire.get(),
+  });
 }
 
 export function getResolveOptions() {
@@ -117,6 +133,7 @@ export function createAttackTarget(token: TokenDocument): AttackTargetData {
     armorOverride: null,
     shotDryBonus: false,
     walked: false,
+    instances: 1,
     damageRolls: [],
     applied: null,
   };
@@ -157,6 +174,47 @@ export async function fillMissingDamageRolls(
     },
     rolls,
   };
+}
+
+/** See `changesSettledShares` */
+export function changesSettledSharesLive(
+  before: AttackData,
+  after: AttackData,
+): boolean {
+  return changesSettledShares(
+    before,
+    after,
+    getTargetActorInfoLive,
+    getResolveOptions(),
+  );
+}
+
+/** Give everyone the damage rolls they need, as far as they go round */
+export function moveDamageRollsLive(attack: AttackData): AttackData {
+  return moveDamageRolls(
+    attack,
+    (target) => resolveTargetLive(attack, target).requiredRollCount,
+  );
+}
+
+/**
+ * After sharing the damage of Trail of Cthulhu's automatic fire out
+ * differently: whoever takes less gives their spare damage rolls to whoever
+ * takes more, and anything still missing is rolled.
+ */
+export async function reshareDamageRolls(
+  attack: AttackData,
+): Promise<{ attack: AttackData; rolls: AnyRoll[] }> {
+  let result = moveDamageRollsLive(attack);
+  const rolls: AnyRoll[] = [];
+  for (const { id } of attack.targets) {
+    const target = result.targets.find((t) => t.id === id);
+    if (!target || target.applied !== null) continue;
+    const filled = await fillMissingDamageRolls(result, target);
+    rolls.push(...filled.rolls);
+    result = replaceTarget(filled.attack, filled.target);
+  }
+  return { attack: result, rolls };
 }
 
 /**

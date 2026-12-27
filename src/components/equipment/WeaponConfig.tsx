@@ -20,6 +20,7 @@ import { Translate } from "../Translate";
 import { WeaponLethalityField } from "./WeaponLethalityField";
 import { WeaponRange, WeaponRangeHeadings } from "./WeaponRangeConfig";
 import { getTranslated } from "../../functions/getTranslated";
+import { getAutofireRules } from "../../module/attacks/marginAutofire";
 import type { WeaponFireModes } from "../../module/attacks/rules";
 import { weaponFireModesValues } from "../../module/attacks/rules";
 import { css } from "../../styled-system/css";
@@ -50,6 +51,7 @@ export const WeaponConfig = memo(function WeaponConfig({
     useDamageApplication: s.useDamageApplication,
     useGunfireOnHumans: s.useGunfireOnHumans,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
+    useMarginAutofire: s.useMarginAutofire,
     useExtendedRange: s.useExtendedRange,
     useCalledShots: s.useCalledShots,
   }));
@@ -82,10 +84,9 @@ export const WeaponConfig = memo(function WeaponConfig({
   const showGunfire =
     (useDamageApplication && settings.useGunfireOnHumans) ||
     settings.useCalledShots;
-  const showLethality =
-    useDamageApplication && settings.useLethalityAndAutofire;
-  const showFireModes =
-    useDamageApplication && settings.useLethalityAndAutofire;
+  const autofireRules = getAutofireRules(settings);
+  const showLethality = autofireRules === "lethality";
+  const showFireModes = autofireRules !== "none";
   const fireModes = system.fireModes;
   // a weapon can have Extended range or spends with the settings off (from a
   // pack, or another world): show them, so they can be taken off
@@ -150,6 +151,16 @@ export const WeaponConfig = memo(function WeaponConfig({
               </option>
             ))}
           </Select>
+        </GridField>
+      )}
+      {autofireRules === "margin" && fireModes !== "single" && (
+        <GridField label="Full-auto points">
+          <AsyncNumberInput
+            min={0}
+            integer
+            value={system.fullAutoPool}
+            onChange={methods.setFullAutoPool}
+          />
         </GridField>
       )}
       {showLethality && (
@@ -247,7 +258,7 @@ export const WeaponConfig = memo(function WeaponConfig({
               onChange={methods.setAmmoPerShot}
             />
           </GridField>
-          {showFireModes && fireModes === "selective" && (
+          {showLethality && fireModes === "selective" && (
             <GridField label="Ammo per burst">
               <AsyncNumberInput
                 min={1}
@@ -257,7 +268,7 @@ export const WeaponConfig = memo(function WeaponConfig({
               />
             </GridField>
           )}
-          {showFireModes && fireModes !== "single" && (
+          {showLethality && fireModes !== "single" && (
             <GridField label="Ammo per full-auto">
               <AsyncNumberInput
                 min={0}

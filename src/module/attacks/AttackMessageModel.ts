@@ -68,11 +68,22 @@ const attackTargetSchema = {
     required: true,
     initial: false,
   }),
-  /** added by walking fire, rather than aimed at */
+  /** added by walking fire, or paid for, rather than aimed at */
   walked: new BooleanField({
     nullable: false,
     required: true,
     initial: false,
+  }),
+  /**
+   * how many instances of damage an extra target takes, for Trail of Cthulhu's
+   * automatic fire
+   */
+  instances: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 1,
+    initial: 1,
   }),
   damageRolls: createDamageRollsField(),
   /** a record of damage having been applied, so it can be undone */
@@ -179,6 +190,12 @@ export const attackDataSchema = {
     integer: true,
     min: 1,
     initial: defaultBurstSize,
+  }),
+  /** fired full-auto by Trail of Cthulhu's rules */
+  marginAutofire: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
   }),
   /** an unmodified 6 on full-auto, with the Shot Dry rule on */
   isShotDry: new BooleanField({

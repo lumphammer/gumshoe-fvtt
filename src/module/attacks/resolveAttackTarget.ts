@@ -3,6 +3,7 @@ import { getDiesBelowZero } from "./belowZero";
 import { getDarknessHitThresholdModifier } from "../darkness/rules";
 import type { Lethality } from "./lethality";
 import { applyCoverToLethality } from "./lethality";
+import { getMarginInstances, shareInstances } from "./marginAutofire";
 import type { DamageInstance, DamageResult } from "./resolveDamage";
 import { getDamageInstances, resolveDamage } from "./resolveDamage";
 import {
@@ -39,10 +40,15 @@ export type ResolvedAttackTarget = {
   hitThreshold: number;
   isHit: boolean;
   isCritical: boolean;
-  /** how many bullets hit: 1, or up to 3 for a burst */
+  /**
+   * how many bullets hit: 1, or up to 3 for a burst. For Trail of Cthulhu's
+   * automatic fire, how many instances of damage they take
+   */
   bulletCount: number;
   /** extra Lethality dice from Shot Dry */
   shotDryExtraDice: number;
+  /** damage rolls this hit needs in all */
+  requiredRollCount: number;
   /** damage rolls still needed before this hit can be resolved */
   missingRollCount: number;
   armor: number;
@@ -84,6 +90,11 @@ export function resolveAttackTarget(
   }: ResolveOptions,
   /** for a burst walked across targets: bullets which hit earlier ones */
   bulletsAlreadyFired = 0,
+  /**
+   * for Trail of Cthulhu's automatic fire: their share of the instances of
+   * damage, or null for all of them
+   */
+  instanceShare: number | null = null,
 ): ResolvedAttackTarget {
   const hitThreshold = getEffectiveHitThreshold({
     baseHitThreshold: info.hitThreshold ?? defaultHitThreshold,
@@ -117,7 +128,9 @@ export function resolveAttackTarget(
             attack.burstSize - bulletsAlreadyFired,
           ),
         )
-      : 1;
+      : isHit && attack.marginAutofire
+        ? (instanceShare ?? getMarginInstances(attack.hitTotal - hitThreshold))
+        : 1;
   // on a burst, a critical hit applies to the first bullet
   const isCritical =
     useCriticalHits &&
@@ -183,6 +196,7 @@ export function resolveAttackTarget(
     isCritical,
     bulletCount,
     shotDryExtraDice,
+    requiredRollCount,
     missingRollCount,
     armor,
     lethality,
@@ -190,6 +204,47 @@ export function resolveAttackTarget(
     damage,
     diesBelowZero,
   };
+}
+
+/**
+ * How many instances of damage each target of Trail of Cthulhu's automatic
+ * fire takes, in order: the margin over the first one's Hit Threshold says how
+ * many there are, and it takes whatever the others don't.
+ */
+export function getInstanceShares(
+  attack: AttackData,
+  infoFor: (target: AttackTargetData) => TargetActorInfo,
+  options: ResolveOptions,
+): number[] {
+  const [first, ...others] = attack.targets.map((target) =>
+    resolveAttackTarget(attack, target, infoFor(target), options),
+  );
+  if (first === undefined) return [];
+  return shareInstances(
+    first.isHit ? first.bulletCount : 0,
+    others.map(({ isHit }, i) => (isHit ? attack.targets[i + 1].instances : 0)),
+  );
+}
+
+/**
+ * Whether changing Trail of Cthulhu's automatic fire like this would give a
+ * target whose damage has been applied more or less of it: then the same
+ * damage could be dealt twice, so it has to be undone first.
+ */
+export function changesSettledShares(
+  before: AttackData,
+  after: AttackData,
+  infoFor: (target: AttackTargetData) => TargetActorInfo,
+  options: ResolveOptions,
+): boolean {
+  if (!before.marginAutofire) return false;
+  const old = getInstanceShares(before, infoFor, options);
+  const updated = getInstanceShares(after, infoFor, options);
+  return before.targets.some(
+    ({ id, applied }, i) =>
+      applied !== null &&
+      old[i] !== updated[after.targets.findIndex((t) => t.id === id)],
+  );
 }
 
 /**
@@ -204,6 +259,22 @@ export function resolveAttackTargetInAttack(
   infoFor: (target: AttackTargetData) => TargetActorInfo,
   options: ResolveOptions,
 ): ResolvedAttackTarget {
+  if (attack.marginAutofire) {
+    const index = attack.targets.findIndex((t) => t.id === target.id);
+    const targets =
+      index === -1
+        ? [...attack.targets, target]
+        : attack.targets.with(index, target);
+    const shares = getInstanceShares({ ...attack, targets }, infoFor, options);
+    return resolveAttackTarget(
+      attack,
+      target,
+      infoFor(target),
+      options,
+      0,
+      shares.at(index),
+    );
+  }
   let bulletsFired = 0;
   for (const other of attack.targets) {
     if (other.id === target.id) break;

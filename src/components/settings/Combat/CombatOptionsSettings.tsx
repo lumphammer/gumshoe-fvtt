@@ -1,6 +1,9 @@
 import type { InitiativeOrder } from "@lumphammer/investigator-fvtt-types";
 import { useContext } from "react";
 
+import type { AutofireRules } from "../../../module/attacks/marginAutofire";
+import { getAutofireRules } from "../../../module/attacks/marginAutofire";
+
 import { getTranslated } from "../../../functions/getTranslated";
 import { AsyncTextInput } from "../../inputs/AsyncTextInput";
 import { InputGrid } from "../../inputs/InputGrid";
@@ -12,6 +15,7 @@ import type { Setters } from "../types";
 
 export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
   const { settings } = useContext(StateContext);
+  const autofireRules = getAutofireRules(settings);
   return (
     <InputGrid>
       <SettingsGridField label="Use NPC Combat bonuses?">
@@ -92,12 +96,41 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
               onChange={setters.useCriticalHits}
             />
           </SettingsGridField>
-          <SettingsGridField label="Use Lethality and autofire?">
-            <Toggle
-              checked={settings.useLethalityAndAutofire}
-              onChange={setters.useLethalityAndAutofire}
-            />
+          <SettingsGridField label="Automatic fire rules">
+            {/* two settings, so what worlds and presets have still works */}
+            <Select
+              value={autofireRules}
+              onChange={(e) => {
+                const rules = e.currentTarget.value as AutofireRules;
+                setters.useLethalityAndAutofire(rules === "lethality");
+                setters.useMarginAutofire(rules === "margin");
+              }}
+            >
+              <option value="none">{getTranslated("AutofireRulesNone")}</option>
+              <option value="lethality">
+                {getTranslated("AutofireRulesLethality")}
+              </option>
+              <option value="margin">
+                {getTranslated("AutofireRulesMargin")}
+              </option>
+            </Select>
           </SettingsGridField>
+          {autofireRules === "margin" && (
+            <>
+              <SettingsGridField label="Use A Killing Fever (extra targets can cost Stability)?">
+                <Toggle
+                  checked={settings.useKillingFever}
+                  onChange={setters.useKillingFever}
+                />
+              </SettingsGridField>
+              <SettingsGridField label="Ability which clears jams">
+                <AsyncTextInput
+                  value={settings.clearJamAbility}
+                  onChange={setters.clearJamAbility}
+                />
+              </SettingsGridField>
+            </>
+          )}
           {settings.useLethalityAndAutofire && (
             <>
               <SettingsGridField label="Use Shot Dry and jams?">

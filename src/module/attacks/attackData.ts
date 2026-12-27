@@ -53,6 +53,42 @@ export function replaceTarget(
 }
 
 /**
+ * Move damage rolls from targets with more than they need to those with fewer,
+ * for when they share the damage out differently: the rolls stay the same, and
+ * any left over are the attack's. Targets whose damage has been applied are
+ * settled. Some can still be missing rolls after this.
+ */
+export function moveDamageRolls(
+  attack: AttackData,
+  getRequiredRollCount: (target: AttackTargetData) => number,
+): AttackData {
+  const released: AttackData["unusedDamageRolls"] = [];
+  const kept = attack.targets.map((target) => {
+    const required = getRequiredRollCount(target);
+    if (target.applied !== null || target.damageRolls.length <= required) {
+      return target;
+    }
+    released.push(...target.damageRolls.slice(required));
+    return { ...target, damageRolls: target.damageRolls.slice(0, required) };
+  });
+  let result: AttackData = {
+    ...attack,
+    targets: kept,
+    unusedDamageRolls: [...released, ...attack.unusedDamageRolls],
+  };
+  for (const target of kept) {
+    if (target.applied !== null) continue;
+    const taken = takeUnusedDamageRolls(
+      result,
+      target,
+      getRequiredRollCount(target) - target.damageRolls.length,
+    );
+    result = replaceTarget(taken.attack, taken.target);
+  }
+  return result;
+}
+
+/**
  * Add a target alongside any existing ones, for attacks which can have
  * several (full-auto). A token already among the targets isn't added again.
  */
@@ -100,4 +136,30 @@ export function setSingleTarget(
       },
     ],
   };
+}
+
+/**
+ * For Trail of Cthulhu's automatic fire: change how many instances of damage
+ * an extra target takes. They come from the first target's, which always keeps
+ * one, so it can't be settled already. Returns null if it can't be done.
+ *
+ * @param firstShare how many the first target takes now
+ */
+export function updateTargetInstances(
+  attack: AttackData,
+  targetId: string,
+  instances: number,
+  firstShare: number,
+): AttackData | null {
+  const index = attack.targets.findIndex((t) => t.id === targetId);
+  if (
+    !attack.marginAutofire ||
+    // not the first target, which takes whatever's left
+    index < 1 ||
+    attack.targets[0].applied !== null ||
+    instances - attack.targets[index].instances > firstShare - 1
+  ) {
+    return null;
+  }
+  return replaceTarget(attack, { ...attack.targets[index], instances });
 }

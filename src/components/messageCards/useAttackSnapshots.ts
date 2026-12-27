@@ -21,6 +21,7 @@ import { getTokenActorsCounter } from "../../module/snapshots/gameStores";
 import type { WalkingFireOptions } from "../../module/attacks/walkingFire";
 import {
   getAttackWeapon,
+  getExtraTargetPaymentsIn,
   getWalkingFirePaymentsIn,
 } from "../../module/attacks/walkingFire";
 
@@ -75,7 +76,8 @@ export function useResolveOptions(): ResolveOptions {
 }
 
 /**
- * How the attacker can pay to walk their fire, from their pools (see
+ * How the attacker can pay to walk their fire, or to hit another target with
+ * Trail of Cthulhu's automatic fire, from their pools (see
  * `getWalkingFirePaymentsIn`), or null if they can't
  */
 export function useWalkingFireOptions(
@@ -84,6 +86,10 @@ export function useWalkingFireOptions(
   "use no memo";
   const weapon = getAttackWeapon(msg);
   const spendNames = useSettings((s) => s.walkingFireSpendAbilities);
+  const fever = useSettings((s) => ({
+    useKillingFever: s.useKillingFever,
+    stabilityAbility: s.stabilityAbility,
+  }));
   return useActorSnapshot(weapon?.actor ?? null, (actor) => {
     if (actor === null || weapon === null) return null;
     const own = actor.items
@@ -91,6 +97,8 @@ export function useWalkingFireOptions(
       .find((item) => item._id === weapon.id);
     if (own === undefined) return null;
     const abilityName = own.system.ability;
-    return getWalkingFirePaymentsIn(actor.items, abilityName, spendNames);
+    return msg.system.marginAutofire
+      ? getExtraTargetPaymentsIn(actor.items, abilityName, fever)
+      : getWalkingFirePaymentsIn(actor.items, abilityName, spendNames);
   });
 }

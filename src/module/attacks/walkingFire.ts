@@ -15,10 +15,12 @@ import {
   createAttackTarget,
   fillMissingDamageRolls,
   getAttackData,
+  reshareDamageRolls,
   resolveTargetLive,
   setAttackData,
   showRolls,
 } from "./attackTargets";
+import { getExtraTargetPayments } from "./marginAutofire";
 import type { WalkingFirePayment } from "./rules";
 import type { AttackData, AttackTargetData } from "./types";
 import { getWalkingFirePayments } from "./rules";
@@ -68,12 +70,48 @@ export function getWalkingFirePaymentsIn(
   };
 }
 
+/**
+ * How the attacker can pay to hit another target with Trail of Cthulhu's
+ * automatic fire (PG p. 96), or null if they lack the weapon's ability.
+ */
+export function getExtraTargetPaymentsIn(
+  items: readonly ItemView[],
+  weaponAbilityName: string,
+  {
+    useKillingFever,
+    stabilityAbility,
+  }: { useKillingFever: boolean; stabilityAbility: string },
+): WalkingFireOptions | null {
+  const weaponAbility = findGeneralAbilityIn(items, weaponAbilityName);
+  if (!weaponAbility) return null;
+  const stability = useKillingFever
+    ? findGeneralAbilityIn(items, stabilityAbility)
+    : undefined;
+  return {
+    weaponAbilityName: weaponAbility.name,
+    payments: getExtraTargetPayments({
+      weaponPool: weaponAbility.system.pool ?? 0,
+      stabilityName: stability?.name ?? null,
+    }),
+  };
+}
+
 export function getWalkingFirePaymentsLive(
   message: AttackMessage,
 ): WalkingFireOptions | null {
   const weapon = getAttackWeapon(message);
   const actor = weapon?.actor ?? null;
   if (!weapon || !actor) return null;
+  if (message.system.marginAutofire) {
+    return getExtraTargetPaymentsIn(
+      actor.items.contents,
+      weapon.system.ability,
+      {
+        useKillingFever: settings.useKillingFever.get(),
+        stabilityAbility: settings.stabilityAbility.get(),
+      },
+    );
+  }
   return getWalkingFirePaymentsIn(
     actor.items.contents,
     weapon.system.ability,
@@ -126,14 +164,24 @@ export function planWalkFire(
       warning: getTranslated("AlreadyATarget", { TokenName: token.name ?? "" }),
     };
   }
+  const [first] = latest.targets;
+  if (
+    latest.marginAutofire &&
+    (first === undefined ||
+      first.applied !== null ||
+      resolveTargetLive(latest, first).bulletCount < 2)
+  ) {
+    return { warning: getTranslated("NoExtraDamageToShare") };
+  }
   const target = { ...createAttackTarget(token), walked: true };
   const withTarget = addTarget(keepLoneShotDryTarget(latest), target);
   const resolved = resolveTargetLive(withTarget, target);
   if (!resolved.isHit) {
     return {
-      warning: getTranslated("WalkingFireWouldMiss", {
-        TokenName: token.name ?? "",
-      }),
+      warning: getTranslated(
+        latest.marginAutofire ? "ExtraTargetWouldMiss" : "WalkingFireWouldMiss",
+        { TokenName: token.name ?? "" },
+      ),
     };
   }
   if (latest.fireMode === "burst" && resolved.bulletCount === 0) {
@@ -144,8 +192,8 @@ export function planWalkFire(
     ...(livePayment.other && otherAbility && isAbilityItem(otherAbility)
       ? [{ ability: otherAbility, spend: livePayment.other.spend }]
       : []),
-  ];
-  if (spends.some(({ ability, spend }) => ability.system.pool < spend)) {
+  ].filter(({ spend }) => spend > 0);
+  if (!livePayment.affordable) {
     return { warning: getTranslated("NotEnoughPointsToSpend") };
   }
   return { attack: withTarget, target, spends };
@@ -177,6 +225,12 @@ export async function walkFireNow(
       refunds.push(async () => {
         await ability.system.setPool(ability.system.pool + spend);
       });
+    }
+    if (plan.attack.marginAutofire) {
+      const reshared = await reshareDamageRolls(plan.attack);
+      await showRolls(reshared.rolls, user);
+      await setAttackData(message, reshared.attack);
+      return;
     }
     const filled = await fillMissingDamageRolls(plan.attack, plan.target);
     await showRolls(filled.rolls, user);

@@ -12,6 +12,7 @@ import {
   surprisedTargetHitThresholdModifier,
 } from "../surprise/rules";
 import { litUpHitThresholdModifier } from "../darkness/rules";
+import type { AutofireRules } from "./marginAutofire";
 
 export const coverValues = ["exposed", "partial", "full"] as const;
 
@@ -51,17 +52,20 @@ export const fullAutoMinimumSpend = 5;
  */
 export function getAvailableFireModes({
   weaponFireModes,
-  useAutofire,
+  autofireRules,
 }: {
   weaponFireModes: WeaponFireModes;
-  useAutofire: boolean;
+  autofireRules: AutofireRules;
 }): FireMode[] {
-  if (!useAutofire) return ["single"];
+  if (autofireRules === "none") return ["single"];
   switch (weaponFireModes) {
     case "single":
       return ["single"];
     case "selective":
-      return ["single", "burst", "fullAuto"];
+      // three-round bursts are only in Fall of DELTA GREEN
+      return autofireRules === "margin"
+        ? ["single", "fullAuto"]
+        : ["single", "burst", "fullAuto"];
     case "alwaysAuto":
       return ["fullAuto"];
   }
@@ -74,10 +78,13 @@ export function getAvailableFireModes({
 export function getMinimumSpend({
   fireMode,
   weaponFireModes,
+  autofireRules,
 }: {
   fireMode: FireMode;
   weaponFireModes: WeaponFireModes;
+  autofireRules: AutofireRules;
 }): number {
+  if (autofireRules !== "lethality") return 0;
   switch (fireMode) {
     case "single":
       return 0;
@@ -108,9 +115,19 @@ export function getWastedExtraSpend({
   return Math.max(0, extraSpend - needed);
 }
 
-/** Full-auto fire hits everyone downrange; everything else hits one target */
-export function isMultiTargetFireMode(fireMode: FireMode): boolean {
-  return fireMode === "fullAuto";
+/**
+ * Fall of DELTA GREEN's full-auto fire hits everyone downrange; everything else
+ * hits one target. (Trail of Cthulhu's can be paid to spread to others.)
+ */
+export function isMultiTargetAttack({
+  fireMode,
+  marginAutofire,
+}: {
+  fireMode: FireMode;
+  /** see `isMarginAutofire` */
+  marginAutofire: boolean;
+}): boolean {
+  return fireMode === "fullAuto" && !marginAutofire;
 }
 
 /** Health at or below which you are Hurt (p. 094) */
@@ -319,23 +336,29 @@ export function isSamePendingJam(
 /**
  * Weapon Jams (p. 101): two unmodified 1s in a row on full-auto jam the
  * weapon. Only successive full-auto rolls count (a single shot or burst
- * resets the count), and only within one fight.
+ * resets the count), and only within one fight. In Trail of Cthulhu, just one
+ * does (PG p. 96).
  */
 export function getJamUpdate({
   fireMode,
   hitDie,
   pendingJam,
   combatId,
+  marginAutofire,
 }: {
   fireMode: FireMode;
   hitDie: number;
   pendingJam: PendingJam | null;
   combatId: string | null;
+  marginAutofire: boolean;
 }): { jams: boolean; pendingJam: PendingJam | null } {
   if (fireMode !== "fullAuto" || hitDie !== 1) {
     return { jams: false, pendingJam: null };
   }
-  if (pendingJam !== null && pendingJam.combatId === combatId) {
+  if (
+    marginAutofire ||
+    (pendingJam !== null && pendingJam.combatId === combatId)
+  ) {
     return { jams: true, pendingJam: null };
   }
   return { jams: false, pendingJam: { combatId } };
@@ -409,24 +432,37 @@ export function getSpendAfterRange({
 
 /**
  * Pays for an attack: the spend (which adds to the roll) plus any costs which
- * don't (shooting at some ranges, an extra die). The bonus pool goes first, then the ability's pool.
+ * don't (shooting at some ranges, an extra die). The points a weapon gives for
+ * full-auto (see `marginAutofire.ts`) go first, then the bonus pool, then the
+ * ability's pool.
  */
 export function payForAttack({
   pool,
   bonusPool,
+  fullAutoPool = 0,
   spend,
   costs,
 }: {
   pool: number;
   bonusPool: number;
+  fullAutoPool?: number;
   spend: number;
   costs: number;
-}): { affordable: boolean; pool: number; bonusPool: number } {
+}): {
+  affordable: boolean;
+  pool: number;
+  bonusPool: number;
+  /** points used from the weapon's */
+  fullAutoPoolUsed: number;
+} {
   const cost = spend + costs;
-  const poolHit = Math.max(0, cost - bonusPool);
+  const fullAutoPoolUsed = Math.min(cost, fullAutoPool);
+  const bonusPoolUsed = Math.min(cost - fullAutoPoolUsed, bonusPool);
+  const poolUsed = cost - fullAutoPoolUsed - bonusPoolUsed;
   return {
-    affordable: cost <= pool + bonusPool,
-    pool: Math.max(0, pool - poolHit),
-    bonusPool: Math.max(0, bonusPool - cost),
+    affordable: poolUsed <= pool,
+    pool: Math.max(0, pool - poolUsed),
+    bonusPool: bonusPool - bonusPoolUsed,
+    fullAutoPoolUsed,
   };
 }

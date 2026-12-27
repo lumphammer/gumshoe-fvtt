@@ -2,6 +2,7 @@ import type { TraumaType } from "@lumphammer/investigator-fvtt-types";
 
 import type { CardsAreaSettings } from "../../components/cards/types";
 import * as c from "../../constants";
+import { getFullAutoPoolRefreshes } from "../items/fullAutoPools";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import { getTranslated } from "../../functions/getTranslated";
 import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToString";
@@ -375,7 +376,10 @@ export class PCModel extends ActiveCharacterModel<
         "RefreshedAllOfActorNames24hRefreshAbilities",
       );
     }
-    await this.parent.updateEmbeddedDocuments("Item", updates);
+    await this.parent.updateEmbeddedDocuments("Item", [
+      ...updates,
+      ...getFullAutoPoolRefreshes(this.parent),
+    ]);
     if (exhausted) {
       await this.parent.toggleStatusEffect(exhaustedStatusId, {
         active: false,

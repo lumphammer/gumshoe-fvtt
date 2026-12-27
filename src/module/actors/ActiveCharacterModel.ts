@@ -1,3 +1,4 @@
+import { getFullAutoPoolRefreshes } from "../items/fullAutoPools";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import {
   getTranslated,
@@ -131,7 +132,10 @@ export class ActiveCharacterModel<
     if (this.shouldBroadcastRefreshes()) {
       await this.broadcastUserMessage("RefreshedAllOfActorNamesAbilities");
     }
-    await this.parent.updateEmbeddedDocuments("Item", updates);
+    await this.parent.updateEmbeddedDocuments("Item", [
+      ...updates,
+      ...getFullAutoPoolRefreshes(this.parent),
+    ]);
     await this.afterFullRefresh();
   };
 

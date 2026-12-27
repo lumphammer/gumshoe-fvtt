@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TargetActorInfo } from "./resolveAttackTarget";
 import {
+  changesSettledShares,
   getBurstBulletsFired,
   resolveAttackTarget,
   resolveAttackTargetInAttack,
@@ -21,6 +22,7 @@ const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   oneIsDamagingFailure: false,
   isGunfire: true,
   burstSize: 3,
+  marginAutofire: false,
   isShotDry: false,
   lethality: null,
   damageFormula: "1d6",
@@ -44,6 +46,7 @@ const makeTarget = (
   armorOverride: null,
   shotDryBonus: false,
   walked: false,
+  instances: 1,
   damageRolls: [{ die: 5, total: 5 }],
   applied: null,
   ...overrides,
@@ -717,6 +720,102 @@ describe("walking fire", () => {
         resolveAttackTargetInAttack(burst, second, infoFor, options)
           .bulletCount,
       ).toBe(1);
+    });
+  });
+});
+
+describe("Trail of Cthulhu's automatic fire", () => {
+  // Letitia's: a 10 against night-gaunts, Hit Threshold 6 (PG p. 96)
+  const gaunt = (id: string, instances = 1) =>
+    makeTarget({
+      id,
+      instances,
+      damageRolls: Array.from({ length: 5 }, () => ({ die: 2, total: 3 })),
+    });
+  const gauntInfo = { ...human, hitThreshold: 6, health: 20 };
+  const fire = (
+    hitTotal: number,
+    targets: AttackTargetData[],
+    info: (target: AttackTargetData) => TargetActorInfo = () => gauntInfo,
+  ) => {
+    const attack = makeAttack({
+      fireMode: "fullAuto",
+      marginAutofire: true,
+      hitTotal,
+      targets,
+    });
+    return targets.map((target) =>
+      resolveAttackTargetInAttack(attack, target, info, {
+        ...options,
+        useGunfireOnHumans: false,
+      }),
+    );
+  };
+  const counts = (resolved: ReturnType<typeof fire>) =>
+    resolved.map(({ bulletCount }) => bulletCount);
+
+  it("does an extra instance of damage for every 3 points of margin", () => {
+    const [first] = fire(10, [gaunt("a")]);
+    expect(first.bulletCount).toBe(2);
+    expect(first.requiredRollCount).toBe(2);
+    expect(first.damage?.finalHealth).toBe(14);
+  });
+
+  it("shares them with other targets, who take them from the first", () => {
+    const shared = fire(10, [gaunt("a"), gaunt("b")]);
+    expect(counts(shared)).toEqual([1, 1]);
+    expect(shared[1].damage?.finalHealth).toBe(17);
+    expect(counts(fire(15, [gaunt("a"), gaunt("b", 2)]))).toEqual([2, 2]);
+  });
+
+  it("gives nothing to those the roll wouldn't hit, or if it missed", () => {
+    const info = (target: AttackTargetData) =>
+      target.id === "b" ? { ...gauntInfo, hitThreshold: 11 } : gauntInfo;
+    expect(counts(fire(10, [gaunt("a"), gaunt("b")], info))[0]).toBe(2);
+    const missed = fire(5, [gaunt("a"), gaunt("b")]);
+    expect(missed.map(({ isHit }) => isHit)).toEqual([false, false]);
+  });
+
+  it("doesn't hurt an extra target there's no damage left for", () => {
+    const [, second] = fire(7, [gaunt("a"), gaunt("b")]);
+    expect(second.bulletCount).toBe(0);
+    expect(second.damage).toBeNull();
+  });
+
+  describe("once someone's damage is applied", () => {
+    const applied = { previousHealth: 20, newHealth: 14 };
+    // a 6 is two instances against a Hit Threshold of 3, and just hits 6
+    const info = (target: AttackTargetData) => ({
+      ...gauntInfo,
+      hitThreshold: target.id === "a" ? 3 : 6,
+    });
+    const make = (a: Partial<AttackTargetData>, b: Partial<AttackTargetData>) =>
+      makeAttack({
+        fireMode: "fullAuto",
+        marginAutofire: true,
+        hitTotal: 6,
+        targets: [
+          { ...gaunt("a"), ...a },
+          { ...gaunt("b"), ...b },
+        ],
+      });
+    const changes = (before: AttackData, after: AttackData) =>
+      changesSettledShares(before, after, info, options);
+
+    it("can't be shared with someone who comes out of cover", () => {
+      const before = make({ applied }, { cover: "full" });
+      expect(changes(before, make({ applied }, {}))).toBe(true);
+      expect(
+        changes(before, make({ applied }, { cover: "full", armorOverride: 2 })),
+      ).toBe(false);
+    });
+
+    it("can't be taken from under them", () => {
+      expect(
+        changes(make({}, { applied }), make({ cover: "full" }, { applied })),
+      ).toBe(true);
+      // nobody's settled yet
+      expect(changes(make({}, {}), make({ cover: "full" }, {}))).toBe(false);
     });
   });
 });

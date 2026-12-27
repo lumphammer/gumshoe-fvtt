@@ -33,8 +33,14 @@ export type AttackTargetData = {
   armorOverride: number | null;
   /** chosen to get Shot Dry's extra damage */
   shotDryBonus: boolean;
-  /** added by walking fire, rather than aimed at */
+  /** added by walking fire, or paid for, rather than aimed at */
   walked: boolean;
+  /**
+   * for Trail of Cthulhu's automatic fire: how many of the attack's instances
+   * of damage they take, if there are that many. (The first target takes
+   * whatever the others don't.)
+   */
+  instances: number;
   damageRolls: DamageRollRecord[];
   applied: AppliedDamageRecord | null;
 };
@@ -82,6 +88,11 @@ export type AttackData = {
   calledShot: CalledShot | null;
   /** snapshot of the weapon's ammo per burst: the bullets a burst shares out */
   burstSize: number;
+  /**
+   * fired full-auto by Trail of Cthulhu's rules: extra instances of damage by
+   * margin (see `marginAutofire.ts`)
+   */
+  marginAutofire: boolean;
   /** an unmodified 6 on full-auto, with the Shot Dry rule on */
   isShotDry: boolean;
   /** snapshot of the weapon's Lethality, if it has one and the rule is on */

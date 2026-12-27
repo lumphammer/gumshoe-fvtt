@@ -241,6 +241,12 @@ descriptive text.
   Each test carries the turn it was made for (`contestTurn`), and only one
   counts for each turn. All of them are counted again on any change, as
   correcting one can let another in. Raises are worked out from the tests, never stored.
+- Automatic fire has two sets of rules, which a world picks between
+  (`getAutofireRules`): Fall of DELTA GREEN's, with Lethality, and Trail of
+  Cthulhu's (`marginAutofire.ts`), where the margin gives more instances of
+  damage. In Trail's, the margin is over the _first_ target's Hit Threshold, and
+  the first target takes whatever the others don't, so changing who gets what
+  (`reshareDamageRolls`) moves rolls between targets rather than making new ones.
 - A called shot (`module/calledShots`) is worked out when the attack is made,
   and its numbers are kept on the message, so changing the settings never
   changes an old attack. Its extra damage is part of the damage formula. It

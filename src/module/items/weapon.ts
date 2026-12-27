@@ -9,6 +9,7 @@ import {
   TypeDataModel,
 } from "../../fvtt-exports";
 import type { Lethality } from "../attacks/lethality";
+import { defaultFullAutoPool } from "../attacks/marginAutofire";
 import type { WeaponFireModes } from "../attacks/rules";
 import { weaponFireModesValues } from "../attacks/rules";
 import { createLethalityFields } from "../schemaFields";
@@ -102,13 +103,43 @@ export const weaponSchema = {
     choices: weaponFireModesValues,
     initial: "single",
   }),
+  /**
+   * points it gives for firing full-auto, in Trail of Cthulhu: 2, or 3 with a
+   * drum (PG p. 96)
+   */
+  fullAutoPool: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: defaultFullAutoPool,
+  }),
+  /** how many of them have been used, and in which fight */
+  fullAutoPoolUsed: new SchemaField(
+    {
+      /** null outside combat */
+      combatId: new StringField({
+        nullable: true,
+        required: true,
+        initial: null,
+      }),
+      points: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        min: 0,
+        initial: 0,
+      }),
+    },
+    { nullable: true, required: true, initial: null },
+  ),
   /** null for an ordinary weapon */
   lethality: new SchemaField(createLethalityFields(), {
     nullable: true,
     required: true,
     initial: null,
   }),
-  /** jammed by two 1s in a row on full-auto (p. 101) */
+  /** jammed by 1s on full-auto (see `getJamUpdate`) */
   jammed: new BooleanField({ nullable: false, required: true, initial: false }),
   /** set when the last full-auto roll was a 1, so another one jams it */
   pendingJam: new SchemaField(
@@ -320,6 +351,14 @@ export class WeaponModel extends TypeDataModel<
 
   setFireModes = async (fireModes: WeaponFireModes): Promise<void> => {
     await this.parent.update({ system: { fireModes } });
+  };
+
+  setFullAutoPool = async (fullAutoPool: number): Promise<void> => {
+    await this.parent.update({ system: { fullAutoPool } });
+  };
+
+  refreshFullAutoPool = async (): Promise<void> => {
+    await this.parent.update({ system: { fullAutoPoolUsed: null } });
   };
 
   setAmmoPerBurst = async (ammoPerBurst: number): Promise<void> => {
