@@ -128,6 +128,7 @@ it("should preserve the damage application settings through a round trip", () =>
     useCriticalHits: false,
     useLethalityAndAutofire: true,
     useMarginAutofire: true,
+    useStayDown: true,
     useKillingFever: true,
     clearJamAbility: "Mechanics",
     useShotDryAndJams: true,

@@ -4,7 +4,7 @@
  * DELTA GREEN's, with Lethality, is in `rules.ts` and `lethality.ts`.)
  */
 
-import type { FireMode, WalkingFirePayment } from "./rules";
+import type { FireMode } from "./rules";
 
 /**
  * Which rules automatic weapons follow: none (single shots only), Fall of
@@ -86,37 +86,4 @@ export function getFullAutoPoolLeft({
   if (rating <= 0) return 0;
   const points = used !== null && used.combatId === combatId ? used.points : 0;
   return Math.max(0, size - points);
-}
-
-/** Another target costs 1 point of the weapon's ability... */
-export const extraTargetCost = 1;
-/** ...or, in a killing fever, 2 Stability (PG p. 94) */
-export const killingFeverCost = 2;
-
-/** The ways to pay for another target */
-export function getExtraTargetPayments({
-  weaponPool,
-  stabilityName,
-}: {
-  weaponPool: number;
-  /** null without A Killing Fever */
-  stabilityName: string | null;
-}): WalkingFirePayment[] {
-  return [
-    {
-      weaponSpend: extraTargetCost,
-      other: null,
-      affordable: weaponPool >= extraTargetCost,
-    },
-    ...(stabilityName === null
-      ? []
-      : [
-          {
-            weaponSpend: 0,
-            other: { name: stabilityName, spend: killingFeverCost },
-            // it can take you below 0
-            affordable: true,
-          },
-        ]),
-  ];
 }

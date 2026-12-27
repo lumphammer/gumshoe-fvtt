@@ -15,6 +15,12 @@ const createDamageRollField = () =>
   new SchemaField({
     die: new NumberField({ nullable: false, required: true, initial: 0 }),
     total: new NumberField({ nullable: false, required: true, initial: 0 }),
+    /** what it really rolled, if they paid to replace it with their spend */
+    rolledDie: new NumberField({
+      nullable: true,
+      required: true,
+      initial: null,
+    }),
   });
 
 const createDamageRollsField = () =>
@@ -113,6 +119,14 @@ export const attackDataSchema = {
   hitTotal: new NumberField({ nullable: false, required: true, initial: 0 }),
   /** the unmodified die (the higher of two), for critical hits */
   hitDie: new NumberField({ nullable: false, required: true, initial: 0 }),
+  /** the points they spent to add to the hit roll */
+  attackSpend: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
   /** snapshot of whether the attacker was Hurt when they attacked */
   attackerIsHurt: new BooleanField({
     nullable: false,

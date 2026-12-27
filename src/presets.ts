@@ -206,6 +206,7 @@ export const defaultSettings: Required<PresetV1> = {
   unarmedAbility: "",
   useLethalityAndAutofire: false,
   useMarginAutofire: false,
+  useStayDown: false,
   useKillingFever: false,
   clearJamAbility: "Mechanics",
   useShotDryAndJams: false,

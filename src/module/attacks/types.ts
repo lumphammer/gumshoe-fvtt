@@ -7,6 +7,11 @@ import type { Cover, FireMode } from "./rules";
 export type DamageRollRecord = {
   die: number;
   total: number;
+  /**
+   * what the die really rolled, if they paid to replace it with their spend
+   * (see `stayDownRules.ts`), or null
+   */
+  rolledDie: number | null;
 };
 
 /** A record of damage having been applied, so it can be undone */
@@ -57,6 +62,8 @@ export type AttackData = {
   hitTotal: number;
   /** the unmodified die, for critical hits */
   hitDie: number;
+  /** the points they spent to add to the hit roll */
+  attackSpend: number;
   /** snapshot of whether the attacker was Hurt when they attacked */
   attackerIsHurt: boolean;
   /**

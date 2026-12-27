@@ -14,6 +14,7 @@ const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   rangeName: "point blank",
   hitTotal: 4,
   hitDie: 4,
+  attackSpend: 0,
   attackerIsHurt: false,
   attackerIsExhausted: false,
   attackerIsSurprised: false,
@@ -47,7 +48,7 @@ const makeTarget = (
   shotDryBonus: false,
   walked: false,
   instances: 1,
-  damageRolls: [{ die: 5, total: 5 }],
+  damageRolls: [{ die: 5, total: 5, rolledDie: null }],
   applied: null,
   ...overrides,
 });
@@ -220,8 +221,8 @@ describe("resolveAttackTarget", () => {
       makeAttack({ hitTotal: 9, hitDie: 6 }),
       makeTarget({
         damageRolls: [
-          { die: 5, total: 3 },
-          { die: 6, total: 4 },
+          { die: 5, total: 3, rolledDie: null },
+          { die: 6, total: 4, rolledDie: null },
         ],
       }),
       { ...human, health: 6 },
@@ -249,7 +250,7 @@ describe("resolveAttackTarget", () => {
     ) =>
       resolveAttackTarget(
         makeAttack(attack),
-        makeTarget({ damageRolls: [{ die: 6, total: 6 }] }),
+        makeTarget({ damageRolls: [{ die: 6, total: 6, rolledDie: null }] }),
         { ...human, ...info },
         { ...options, useGunfireOnHumans },
       ).damage?.finalHealth;
@@ -266,7 +267,7 @@ describe("resolveAttackTarget", () => {
     const result = resolveAttackTarget(
       makeAttack(),
       makeTarget({
-        damageRolls: [{ die: 6, total: 6 }],
+        damageRolls: [{ die: 6, total: 6, rolledDie: null }],
         applied: { previousHealth: 6, newHealth: -6 },
       }),
       { ...human, health: -6 },
@@ -315,8 +316,8 @@ describe("resolveAttackTarget", () => {
         burst,
         makeTarget({
           damageRolls: [
-            { die: 5, total: 5 },
-            { die: 3, total: 3 },
+            { die: 5, total: 5, rolledDie: null },
+            { die: 3, total: 3, rolledDie: null },
           ],
         }),
         guard,
@@ -371,10 +372,10 @@ describe("resolveAttackTarget", () => {
         crit,
         makeTarget({
           damageRolls: [
-            { die: 2, total: 2 },
-            { die: 3, total: 3 },
-            { die: 1, total: 1 },
-            { die: 1, total: 1 },
+            { die: 2, total: 2, rolledDie: null },
+            { die: 3, total: 3, rolledDie: null },
+            { die: 1, total: 1, rolledDie: null },
+            { die: 1, total: 1, rolledDie: null },
           ],
         }),
         { ...guard, health: 20 },
@@ -390,10 +391,10 @@ describe("resolveAttackTarget", () => {
         crit,
         makeTarget({
           damageRolls: [
-            { die: 2, total: 2 },
-            { die: 3, total: 3 },
-            { die: 1, total: 1 },
-            { die: 4, total: 4 },
+            { die: 2, total: 2, rolledDie: null },
+            { die: 3, total: 3, rolledDie: null },
+            { die: 1, total: 1, rolledDie: null },
+            { die: 4, total: 4, rolledDie: null },
           ],
         }),
         { ...guard, health: null },
@@ -435,7 +436,7 @@ describe("full-auto", () => {
   ])("die %i leaves a cultist at %i", (die, finalHealth) => {
     const result = resolveAttackTarget(
       fullAuto,
-      makeTarget({ damageRolls: [{ die, total: die }] }),
+      makeTarget({ damageRolls: [{ die, total: die, rolledDie: null }] }),
       cultist,
       options,
     );
@@ -681,7 +682,7 @@ describe("walking fire", () => {
       });
       const result = resolveAttackTargetInAttack(
         burst,
-        { ...second, damageRolls: [{ die: 4, total: 4 }] },
+        { ...second, damageRolls: [{ die: 4, total: 4, rolledDie: null }] },
         infoFor,
         options,
       );
@@ -730,7 +731,11 @@ describe("Trail of Cthulhu's automatic fire", () => {
     makeTarget({
       id,
       instances,
-      damageRolls: Array.from({ length: 5 }, () => ({ die: 2, total: 3 })),
+      damageRolls: Array.from({ length: 5 }, () => ({
+        die: 2,
+        total: 3,
+        rolledDie: null,
+      })),
     });
   const gauntInfo = { ...human, hitThreshold: 6, health: 20 };
   const fire = (

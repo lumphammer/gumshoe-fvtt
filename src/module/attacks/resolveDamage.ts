@@ -40,7 +40,7 @@ export function getDamageInstances({
   lethality,
   immuneToLethality,
 }: {
-  rolls: DamageRollRecord[];
+  rolls: Pick<DamageRollRecord, "die" | "total">[];
   isCritical: boolean;
   bulletCount?: number;
   extraDice?: number;

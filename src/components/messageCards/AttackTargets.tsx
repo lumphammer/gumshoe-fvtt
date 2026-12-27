@@ -34,6 +34,7 @@ import {
   shotDryMaxTargets,
 } from "../../module/attacks/rules";
 import type { AttackData, AttackTargetData } from "../../module/attacks/types";
+import { getReplaceableRoll } from "../../module/attacks/stayDownRules";
 import { useSettings } from "../../hooks/useSettings";
 import { getTargetActorInfoIn } from "../../module/attacks/targetActorInfo";
 import { darknessText } from "../../module/darkness/darknessText";
@@ -45,6 +46,7 @@ import {
 } from "../../module/darkness/rules";
 import { surprisedTargetHitThresholdModifier } from "../../module/surprise/rules";
 import { Translate } from "../Translate";
+import { StayDownAction } from "./StayDownAction";
 import type { TargetView } from "./useAttackSnapshots";
 import { useResolveOptions, useTargetViews } from "./useAttackSnapshots";
 import { WalkingFireActions } from "./WalkingFireActions";
@@ -268,6 +270,7 @@ const AttackTargetRow = ({
   const onRemove = () => runEdit({ kind: "removeTarget", targetId: target.id });
 
   const damage = resolved.damage;
+  const replaceableRoll = getReplaceableRoll(attack, target, resolved);
   const shownHealth = isApplied
     ? target.applied?.newHealth
     : exists
@@ -599,7 +602,7 @@ const AttackTargetRow = ({
             <span className="label">
               <Translate>Damage</Translate>
             </span>
-            <span>
+            <span data-testid="target-damage">
               {resolved.missingRollCount > 0 ? (
                 // waiting on more rolls (e.g. cover changed and now more
                 // bullets hit), so show the ones we have so far
@@ -677,6 +680,25 @@ const AttackTargetRow = ({
           </>
         )}
 
+        {resolved.isHit &&
+          target.damageRolls.slice(0, resolved.requiredRollCount).map(
+            ({ die, rolledDie }, i) =>
+              rolledDie !== null && (
+                <span key={i} className={css({ gridColumn: "2" })}>
+                  <i>
+                    <Translate>AndStayDown</Translate>
+                  </i>{" "}
+                  (
+                  <Translate
+                    values={{ Spend: String(die), Die: String(rolledDie) }}
+                  >
+                    StayDownReplaced
+                  </Translate>
+                  )
+                </span>
+              ),
+          )}
+
         {resolved.isHit && (damage || isApplied) && (
           <>
             <span className="label">
@@ -697,6 +719,17 @@ const AttackTargetRow = ({
           </>
         )}
       </div>
+
+      {canEdit && exists && replaceableRoll && isAttackMessage(msg) && (
+        <StayDownAction
+          msg={msg}
+          targetId={target.id}
+          attackSpend={attack.attackSpend}
+          roll={replaceableRoll}
+          busy={busy}
+          runEdit={runEdit}
+        />
+      )}
 
       {/* ACTION */}
       {resolved.isHit && action && (

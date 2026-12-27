@@ -20,7 +20,7 @@ import {
   setAttackData,
   showRolls,
 } from "./attackTargets";
-import { getExtraTargetPayments } from "./marginAutofire";
+import { getCombatPointPayments } from "./combatPoints";
 import type { WalkingFirePayment } from "./rules";
 import type { AttackData, AttackTargetData } from "./types";
 import { getWalkingFirePayments } from "./rules";
@@ -71,10 +71,11 @@ export function getWalkingFirePaymentsIn(
 }
 
 /**
- * How the attacker can pay to hit another target with Trail of Cthulhu's
- * automatic fire (PG p. 96), or null if they lack the weapon's ability.
+ * How the attacker can pay for one of Trail of Cthulhu's combat options (see
+ * `combatPoints.ts`): another target for automatic fire (PG p. 96), or
+ * "…And Stay Down!" (p. 95). Null if they lack the weapon's ability.
  */
-export function getExtraTargetPaymentsIn(
+export function getCombatPointPaymentsIn(
   items: readonly ItemView[],
   weaponAbilityName: string,
   {
@@ -89,11 +90,26 @@ export function getExtraTargetPaymentsIn(
     : undefined;
   return {
     weaponAbilityName: weaponAbility.name,
-    payments: getExtraTargetPayments({
+    payments: getCombatPointPayments({
       weaponPool: weaponAbility.system.pool ?? 0,
       stabilityName: stability?.name ?? null,
     }),
   };
+}
+
+export function getCombatPointPaymentsLive(
+  message: AttackMessage,
+): WalkingFireOptions | null {
+  const weapon = getAttackWeapon(message);
+  if (!weapon?.actor) return null;
+  return getCombatPointPaymentsIn(
+    weapon.actor.items.contents,
+    weapon.system.ability,
+    {
+      useKillingFever: settings.useKillingFever.get(),
+      stabilityAbility: settings.stabilityAbility.get(),
+    },
+  );
 }
 
 export function getWalkingFirePaymentsLive(
@@ -103,14 +119,7 @@ export function getWalkingFirePaymentsLive(
   const actor = weapon?.actor ?? null;
   if (!weapon || !actor) return null;
   if (message.system.marginAutofire) {
-    return getExtraTargetPaymentsIn(
-      actor.items.contents,
-      weapon.system.ability,
-      {
-        useKillingFever: settings.useKillingFever.get(),
-        stabilityAbility: settings.stabilityAbility.get(),
-      },
-    );
+    return getCombatPointPaymentsLive(message);
   }
   return getWalkingFirePaymentsIn(
     actor.items.contents,
@@ -119,19 +128,87 @@ export function getWalkingFirePaymentsLive(
   );
 }
 
+/** Points to take from an ability */
+export type AbilitySpend = { ability: AbilityItem; spend: number };
+
+/**
+ * Take points, then do what they're for, giving them back if it goes wrong.
+ * (They go first, so nothing else can spend them meanwhile.)
+ */
+export async function payFor(
+  spends: readonly AbilitySpend[],
+  callback: () => Promise<void>,
+): Promise<void> {
+  const refunds: (() => Promise<void>)[] = [];
+  try {
+    for (const { ability, spend } of spends) {
+      await ability.system.setPool(ability.system.pool - spend);
+      refunds.push(async () => {
+        await ability.system.setPool(ability.system.pool + spend);
+      });
+    }
+    await callback();
+  } catch (error) {
+    for (const refund of refunds.reverse()) {
+      await refund().catch(console.error);
+    }
+    throw error;
+  }
+}
+
+/**
+ * What a payment takes from the attacker's abilities, or a warning saying why
+ * they can't make it. Only payments they could choose from right now are
+ * allowed, whatever the payment says it costs.
+ */
+export function planPayment(
+  message: AttackMessage,
+  payment: WalkingFirePayment,
+  options: WalkingFireOptions | null,
+): { spends: AbilitySpend[] } | { warning: string } {
+  const actor = getAttackWeapon(message)?.actor ?? null;
+  const live = options?.payments.find(
+    (p) => (p.other?.name ?? null) === (payment.other?.name ?? null),
+  );
+  const weaponAbility = options
+    ? findGeneralAbility(actor, options.weaponAbilityName)
+    : undefined;
+  const otherAbility = live?.other
+    ? findGeneralAbility(actor, live.other.name)
+    : undefined;
+  if (
+    !live ||
+    !weaponAbility ||
+    !isAbilityItem(weaponAbility) ||
+    (live.other && !(otherAbility && isAbilityItem(otherAbility)))
+  ) {
+    return { warning: getTranslated("CantFindWalkingFireAbilities") };
+  }
+  if (!live.affordable) {
+    return { warning: getTranslated("NotEnoughPointsToSpend") };
+  }
+  return {
+    spends: [
+      { ability: weaponAbility, spend: live.weaponSpend },
+      ...(live.other && otherAbility && isAbilityItem(otherAbility)
+        ? [{ ability: otherAbility, spend: live.other.spend }]
+        : []),
+    ].filter(({ spend }) => spend > 0),
+  };
+}
+
 type WalkFirePlan = {
   /** the attack with the new target added */
   attack: AttackData;
   target: AttackTargetData;
   /** what to take from which abilities */
-  spends: { ability: AbilityItem; spend: number }[];
+  spends: AbilitySpend[];
 };
 
 /**
  * Work out walking the attack's fire onto a token (p. 100), with the
  * attacker's pools as they are now. Returns the plan, or a warning saying why
- * it can't be done. Only payments the attacker could choose from right now
- * are allowed, whatever the payment says it costs.
+ * it can't be done.
  */
 export function planWalkFire(
   message: AttackMessage,
@@ -139,24 +216,12 @@ export function planWalkFire(
   token: TokenDocument,
 ): WalkFirePlan | { warning: string } {
   const latest = getAttackData(message);
-  const weapon = getAttackWeapon(message);
-  const actor = weapon?.actor ?? null;
-  const weaponAbility = weapon
-    ? findGeneralAbility(actor, weapon.system.ability)
-    : undefined;
-  const livePayment = getWalkingFirePaymentsLive(message)?.payments.find(
-    (p) => (p.other?.name ?? null) === (payment.other?.name ?? null),
+  const paid = planPayment(
+    message,
+    payment,
+    getWalkingFirePaymentsLive(message),
   );
-  const otherAbility = livePayment?.other
-    ? findGeneralAbility(actor, livePayment.other.name)
-    : undefined;
-  if (
-    !latest ||
-    !livePayment ||
-    !weaponAbility ||
-    !isAbilityItem(weaponAbility) ||
-    (livePayment.other && !(otherAbility && isAbilityItem(otherAbility)))
-  ) {
+  if (!latest) {
     return { warning: getTranslated("CantFindWalkingFireAbilities") };
   }
   if (latest.targets.some((t) => t.tokenUuid === token.uuid)) {
@@ -187,16 +252,8 @@ export function planWalkFire(
   if (latest.fireMode === "burst" && resolved.bulletCount === 0) {
     return { warning: getTranslated("BurstHasNoBulletsLeft") };
   }
-  const spends = [
-    { ability: weaponAbility, spend: livePayment.weaponSpend },
-    ...(livePayment.other && otherAbility && isAbilityItem(otherAbility)
-      ? [{ ability: otherAbility, spend: livePayment.other.spend }]
-      : []),
-  ].filter(({ spend }) => spend > 0);
-  if (!livePayment.affordable) {
-    return { warning: getTranslated("NotEnoughPointsToSpend") };
-  }
-  return { attack: withTarget, target, spends };
+  if ("warning" in paid) return paid;
+  return { attack: withTarget, target, spends: paid.spends };
 }
 
 /**
@@ -216,16 +273,7 @@ export async function walkFireNow(
   const plan = planWalkFire(message, payment, token);
   if ("warning" in plan) return;
 
-  // take the points first, so nothing else can spend them meanwhile, and
-  // give them back if anything goes wrong
-  const refunds: (() => Promise<void>)[] = [];
-  try {
-    for (const { ability, spend } of plan.spends) {
-      await ability.system.setPool(ability.system.pool - spend);
-      refunds.push(async () => {
-        await ability.system.setPool(ability.system.pool + spend);
-      });
-    }
+  await payFor(plan.spends, async () => {
     if (plan.attack.marginAutofire) {
       const reshared = await reshareDamageRolls(plan.attack);
       await showRolls(reshared.rolls, user);
@@ -235,10 +283,5 @@ export async function walkFireNow(
     const filled = await fillMissingDamageRolls(plan.attack, plan.target);
     await showRolls(filled.rolls, user);
     await setAttackData(message, replaceTarget(filled.attack, filled.target));
-  } catch (error) {
-    for (const refund of refunds.reverse()) {
-      await refund().catch(console.error);
-    }
-    throw error;
-  }
+  });
 }

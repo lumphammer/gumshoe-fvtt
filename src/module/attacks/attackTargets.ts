@@ -108,7 +108,11 @@ export function getBurstBulletsFiredLive(attack: AttackData): number {
 }
 
 export function rollToRecord(roll: AnyRoll): DamageRollRecord {
-  return { die: roll.dice[0]?.total ?? 0, total: roll.total ?? 0 };
+  return {
+    die: roll.dice[0]?.total ?? 0,
+    total: roll.total ?? 0,
+    rolledDie: null,
+  };
 }
 
 export async function rollDamage(

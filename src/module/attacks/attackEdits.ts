@@ -28,6 +28,14 @@ export type AttackEdit =
   | { kind: "setTarget"; tokenUuid: string }
   | { kind: "rollDamage"; targetId: string }
   | { kind: "walkFire"; tokenUuid: string; payment: WalkingFirePayment }
+  | {
+      kind: "stayDown";
+      targetId: string;
+      /** which die they paid to replace, and what it showed (see `stayDown.ts`) */
+      rollIndex: number;
+      die: number;
+      payment: WalkingFirePayment;
+    }
   | { kind: "applyDamage"; targetId: string; undo: boolean };
 
 function isRecord(x: unknown): x is Record<string, unknown> {
@@ -134,6 +142,14 @@ export function isAttackEdit(x: unknown): x is AttackEdit {
       return (
         hasExactKeys(x, ["kind", "tokenUuid", "payment"]) &&
         isId(x["tokenUuid"]) &&
+        isWalkingFirePayment(x["payment"])
+      );
+    case "stayDown":
+      return (
+        hasExactKeys(x, ["kind", "targetId", "rollIndex", "die", "payment"]) &&
+        isId(x["targetId"]) &&
+        Number.isInteger(x["rollIndex"]) &&
+        Number.isInteger(x["die"]) &&
         isWalkingFirePayment(x["payment"])
       );
     case "applyDamage":

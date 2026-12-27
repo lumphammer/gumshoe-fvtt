@@ -695,9 +695,17 @@ export interface PresetV1 {
    */
   useMarginAutofire?: boolean;
   /**
+   * Trail of Cthulhu 2e, optional (Pulp, PG p. 95): "…And Stay Down!". Once
+   * damage has been rolled, investigators can pay a point of the weapon's
+   * ability to count the die as the number of points they spent on the attack.
+   * Only applies with damage application. Defaults to off.
+   */
+  useStayDown?: boolean;
+  /**
    * Trail of Cthulhu 2e, optional (PG p. 94): pay 2 Stability (see
    * `stabilityAbility`), even below 0, instead of a point of the weapon's
-   * ability to hit another target. Only applies with `useMarginAutofire`.
+   * ability to hit another target, or for "…And Stay Down!". Only applies with
+   * `useMarginAutofire` or `useStayDown`.
    */
   useKillingFever?: boolean;
   /**

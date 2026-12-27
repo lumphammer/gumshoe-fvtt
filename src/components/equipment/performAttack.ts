@@ -94,6 +94,7 @@ async function buildAttackData({
   fireMode,
   rangeName,
   hitRoll,
+  attackSpend,
   damageRoll,
   damageFormula,
   damageParams,
@@ -104,6 +105,7 @@ async function buildAttackData({
   fireMode: FireMode;
   rangeName: string;
   hitRoll: AnyRoll;
+  attackSpend: number;
   damageRoll: AnyRoll;
   damageFormula: string;
   damageParams: Record<string, number>;
@@ -119,6 +121,7 @@ async function buildAttackData({
     rangeName,
     hitTotal: hitRoll.total ?? 0,
     hitDie: hitRoll.dice[0]?.total ?? 0,
+    attackSpend,
     attackerIsHurt: isHurt(weapon.actor),
     attackerIsExhausted: isExhausted(weapon.actor),
     attackerIsSurprised: isSurprised(weapon.actor),
@@ -438,6 +441,7 @@ export const performAttack =
           fireMode,
           rangeName,
           hitRoll,
+          attackSpend: Number(spend),
           damageRoll,
           damageFormula: damageTerm,
           damageParams,
