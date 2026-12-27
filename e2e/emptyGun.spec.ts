@@ -133,6 +133,99 @@ test.describe("guns which run out on a 1", () => {
   });
 });
 
+test.describe("when something gets in the way of an attack", () => {
+  test.use({ canvas: true });
+
+  const setUp = async (page: Page) => {
+    await setSettings(page, { useEmptyGuns: true });
+    const { pcId, weaponId } = await setUpFight(page, {
+      weapon: { ...revolver, loadState: "used" },
+    });
+    const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
+    await sheet.locator("label", { hasText: /^2$/ }).first().click();
+    return {
+      pcId,
+      weaponId,
+      fire: () => sheet.getByRole("button", { name: "Fire Weapon" }).click(),
+      /** the points are given back, and there's no card */
+      expectNoAttack: async () => {
+        await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
+        await expect
+          .poll(() =>
+            page.evaluate(
+              (pcId) => [
+                game.actors.get(pcId)!.items.getName("Firearms")!.system
+                  .pool as number,
+                game.messages.size,
+              ],
+              pcId,
+            ),
+          )
+          .toEqual([6, 0]);
+      },
+    };
+  };
+
+  test("the gun can't be changed", async ({ page }) => {
+    const { pcId, weaponId, fire, expectNoAttack } = await setUp(page);
+    await forceDice(page, 1);
+    await page.evaluate((weaponId) => {
+      Hooks.on("preUpdateItem", (item) => {
+        if (item.id !== weaponId) return;
+        document.body.dataset["blocked"] = "true";
+        return false;
+      });
+    }, weaponId);
+    await fire();
+    await expectNoAttack();
+    expect(await getLoad(page, pcId, weaponId)).toEqual([2, "used"]);
+  });
+
+  test("somebody else empties the gun first", async ({ page }) => {
+    const { pcId, weaponId, fire, expectNoAttack } = await setUp(page);
+    await forceDice(page, 4);
+    await page.evaluate(
+      ({ pcId, weaponId }) => {
+        const weapon = game.actors.get(pcId)!.items.get(weaponId)!;
+        // eslint-disable-next-line typescript/unbound-method
+        const evaluate = Roll.prototype.evaluate;
+        Roll.prototype.evaluate = async function (this: Roll, ...args) {
+          Roll.prototype.evaluate = evaluate;
+          await weapon.update({ system: { loadState: "empty" } } as never);
+          document.body.dataset["blocked"] = "true";
+          return evaluate.apply(this, args);
+        } as typeof evaluate;
+      },
+      { pcId, weaponId },
+    );
+    await fire();
+    await expectNoAttack();
+    expect(await getLoad(page, pcId, weaponId)).toEqual([2, "empty"]);
+  });
+
+  test("the gun's reloaded before the attack fails", async ({ page }) => {
+    const { pcId, weaponId, fire, expectNoAttack } = await setUp(page);
+    await forceDice(page, 1);
+    await page.evaluate(
+      ({ pcId, weaponId }) => {
+        const weapon = game.actors.get(pcId)!.items.get(weaponId)!;
+        // eslint-disable-next-line typescript/unbound-method
+        const toMessage = Roll.prototype.toMessage;
+        Roll.prototype.toMessage = async function () {
+          Roll.prototype.toMessage = toMessage;
+          await weapon.update({ system: { loadState: "full" } } as never);
+          document.body.dataset["blocked"] = "true";
+          return undefined;
+        } as unknown as typeof toMessage;
+      },
+      { pcId, weaponId },
+    );
+    await fire();
+    await expectNoAttack();
+    expect(await getLoad(page, pcId, weaponId)).toEqual([2, "full"]);
+  });
+});
+
 test("a world picks whether guns run out on a 1", async ({ page }) => {
   await setSettings(page, { useEmptyGuns: false });
   const app = await openSystemSettings(page);

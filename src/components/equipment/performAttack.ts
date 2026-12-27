@@ -474,6 +474,13 @@ export const performAttack =
           roll.dice[0].options.rollOrder = 3 + i;
         });
         shotDry = attack.isShotDry;
+        // somebody else can have fired the last of it in the meantime (the
+        // lock is only for this client)
+        if (emptyOnOne && weapon.system.loadState === "empty") {
+          ui.notifications?.warn(getTranslated("Out of ammo"));
+          await giveBack();
+          return;
+        }
         // with the rule off, any count gets cleared, and nothing starts a new
         // one, so turning the rule on never counts rolls made while it was off
         const jamUpdate = useJams
@@ -505,19 +512,33 @@ export const performAttack =
           loadState !== loadStateBefore ||
           !isSamePendingJam(jamUpdate.pendingJam, weapon.system.pendingJam)
         ) {
-          await weapon.update({
+          const updated = await weapon.update({
             system: {
               jammed: weapon.system.jammed || jams,
               pendingJam: jamUpdate.pendingJam,
-              loadState,
+              ...(emptyOnOne && { loadState }),
             },
           });
+          // a module can stop this too (nothing's returned either if there was
+          // nothing left to change)
+          if (
+            !updated &&
+            ((jams && !weapon.system.jammed) ||
+              (emptyOnOne && weapon.system.loadState !== loadState))
+          ) {
+            await giveBack();
+            return;
+          }
           refunds.push(async () => {
             await weapon.update({
               system: {
                 jammed: jammedBefore,
                 pendingJam: pendingJamBefore,
-                loadState: loadStateBefore,
+                // (unless it's been reloaded since)
+                ...(emptyOnOne &&
+                  weapon.system.loadState === loadState && {
+                    loadState: loadStateBefore,
+                  }),
               },
             });
           });
