@@ -333,6 +333,21 @@ export const settings = {
     name: "Apply wound status effects?",
     default: defaultSettings.useWoundStatusEffects,
   }),
+  useMarginAutofire: createSettingBoolean({
+    key: "useMarginAutofire",
+    name: "Use automatic fire with extra damage by margin?",
+    default: defaultSettings.useMarginAutofire,
+  }),
+  useKillingFever: createSettingBoolean({
+    key: "useKillingFever",
+    name: "Use A Killing Fever?",
+    default: defaultSettings.useKillingFever,
+  }),
+  clearJamAbility: createSettingString({
+    key: "clearJamAbility",
+    name: "Ability which clears jams",
+    default: defaultSettings.clearJamAbility,
+  }),
   useCalledShots: createSettingBoolean({
     key: "useCalledShots",
     name: "Use called shots?",

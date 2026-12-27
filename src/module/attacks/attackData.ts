@@ -40,6 +40,31 @@ export function removeTarget(attack: AttackData, targetId: string): AttackData {
 }
 
 /**
+ * Take back any damage rolls that targets have more of than they need, for
+ * others to use: when they share the damage out differently, its rolls stay
+ * the same. Targets whose damage has been applied are settled.
+ */
+export function releaseSurplusDamageRolls(
+  attack: AttackData,
+  getRequiredRollCount: (target: AttackTargetData) => number,
+): AttackData {
+  const released: AttackData["unusedDamageRolls"] = [];
+  const targets = attack.targets.map((target) => {
+    const required = getRequiredRollCount(target);
+    if (target.applied !== null || target.damageRolls.length <= required) {
+      return target;
+    }
+    released.push(...target.damageRolls.slice(required));
+    return { ...target, damageRolls: target.damageRolls.slice(0, required) };
+  });
+  return {
+    ...attack,
+    targets,
+    unusedDamageRolls: [...released, ...attack.unusedDamageRolls],
+  };
+}
+
+/**
  * Put an updated target back into an attack
  */
 export function replaceTarget(
@@ -100,4 +125,30 @@ export function setSingleTarget(
       },
     ],
   };
+}
+
+/**
+ * For Trail of Cthulhu's automatic fire: change how many instances of damage
+ * an extra target takes. They come from the first target's, which always keeps
+ * one, so it can't be settled already. Returns null if it can't be done.
+ *
+ * @param firstShare how many the first target takes now
+ */
+export function updateTargetInstances(
+  attack: AttackData,
+  targetId: string,
+  instances: number,
+  firstShare: number,
+): AttackData | null {
+  const index = attack.targets.findIndex((t) => t.id === targetId);
+  if (
+    !attack.marginAutofire ||
+    // not the first target, which takes whatever's left
+    index < 1 ||
+    attack.targets[0].applied !== null ||
+    instances - attack.targets[index].instances > firstShare - 1
+  ) {
+    return null;
+  }
+  return replaceTarget(attack, { ...attack.targets[index], instances });
 }

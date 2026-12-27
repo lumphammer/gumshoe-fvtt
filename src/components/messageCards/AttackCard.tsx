@@ -59,6 +59,7 @@ export const AttackCard = React.memo(
     const rangeSpend = isAttackMessage(msg) ? msg.system.rangeSpend : 0;
     const extraDieSpend = isAttackMessage(msg) ? msg.system.extraDieSpend : 0;
     const weaponJammed = isAttackMessage(msg) && msg.system.weaponJammed;
+    const marginAutofire = isAttackMessage(msg) && msg.system.marginAutofire;
     const calledShot = isAttackMessage(msg) ? msg.system.calledShot : null;
     // attacking with an ability the attacker has no rating in
     const zeroRatedHitThresholdModifier = isAttackMessage(msg)
@@ -227,13 +228,20 @@ export const AttackCard = React.memo(
             <Translate>ShotDryNotice</Translate>
           </div>
         )}
+        {marginAutofire && !weaponJammed && (
+          <div className={css({ marginTop: "0.3em" })}>
+            <Translate>FullAutoReloadNotice</Translate>
+          </div>
+        )}
         {weaponJammed && (
           <div className={css({ marginTop: "0.3em" })}>
             <i className="fas fa-exclamation-circle" />{" "}
             <b>
               <Translate>Jammed</Translate>!
             </b>{" "}
-            <Translate>JammedNotice</Translate>
+            <Translate>
+              {marginAutofire ? "JammedOnOneNotice" : "JammedNotice"}
+            </Translate>
           </div>
         )}
         {showTargets && <AttackTargets msg={msg} />}

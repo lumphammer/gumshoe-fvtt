@@ -687,6 +687,25 @@ export interface PresetV1 {
    */
   useLethalityAndAutofire?: boolean;
   /**
+   * Trail of Cthulhu 2e (PG p. 96): firing an automatic weapon full-auto gives
+   * points towards the attack, and does an extra instance of damage for every 3
+   * points of margin, which can be shared with other targets for 1 point each.
+   * A 1 jams it. Only applies with damage application, and without
+   * `useLethalityAndAutofire` (Fall of DELTA GREEN's rules). Defaults to off.
+   */
+  useMarginAutofire?: boolean;
+  /**
+   * Trail of Cthulhu 2e, optional (PG p. 94): pay 2 Stability (see
+   * `stabilityAbility`), even below 0, instead of a point of the weapon's
+   * ability to hit another target. Only applies with `useMarginAutofire`.
+   */
+  useKillingFever?: boolean;
+  /**
+   * The name of the ability whose test clears a jam, with `useMarginAutofire`.
+   * Defaults to Mechanics.
+   */
+  clearJamAbility?: string;
+  /**
    * Fall of DELTA GREEN: an unmodified 6 on full-auto shoots the weapon dry
    * (with extra damage), and two 1s in a row jam it. Only applies with
    * Lethality and autofire.

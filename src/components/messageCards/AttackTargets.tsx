@@ -21,13 +21,16 @@ import type {
   ResolveOptions,
   TargetActorInfo,
 } from "../../module/attacks/resolveAttackTarget";
-import { resolveAttackTargetInAttack } from "../../module/attacks/resolveAttackTarget";
+import {
+  getInstanceShares,
+  resolveAttackTargetInAttack,
+} from "../../module/attacks/resolveAttackTarget";
 import type { DamageStep } from "../../module/attacks/resolveDamage";
 import type { Cover, WoundState } from "../../module/attacks/rules";
 import {
   canWalkFireFrom,
   getWoundState,
-  isMultiTargetFireMode,
+  isMultiTargetAttack,
   shotDryMaxTargets,
 } from "../../module/attacks/rules";
 import type { AttackData, AttackTargetData } from "../../module/attacks/types";
@@ -163,6 +166,19 @@ const AttackTargetRow = ({
   );
   const isApplied = target.applied !== null;
   const canEdit = canAct && !isApplied;
+  // the first target of Trail of Cthulhu's automatic fire takes whatever
+  // damage the others don't
+  const [firstTarget, ...extraTargets] = attack.targets;
+  const isExtraTarget = attack.marginAutofire && target.id !== firstTarget.id;
+  const canReshare = canEdit && firstTarget.applied === null;
+  const canRemove = attack.marginAutofire
+    ? canReshare && (isExtraTarget || extraTargets.length === 0)
+    : canEdit;
+  // (only worth working out for them)
+  const maxInstances = isExtraTarget
+    ? resolved.bulletCount + getInstanceShares(attack, infoFor, options)[0] - 1
+    : 1;
+  const instanceText = attack.marginAutofire ? "InstanceN" : "BulletN";
   const exists = view.exists;
   const shownName = view.name ?? target.name;
   const { canSeeHealth } = view;
@@ -330,12 +346,16 @@ const AttackTargetRow = ({
           {target.walked && (
             <>
               {" "}
-              (<Translate>Walked fire</Translate>)
+              (
+              <Translate>
+                {attack.marginAutofire ? "Extra target" : "Walked fire"}
+              </Translate>
+              )
             </>
           )}
         </div>
         <div>
-          {canEdit && (
+          {canRemove && (
             <a {...clickable(onRemove)} title={getTranslated("Remove target")}>
               <i className="fas fa-times" />
             </a>
@@ -504,6 +524,39 @@ const AttackTargetRow = ({
           </>
         )}
 
+        {resolved.isHit && attack.marginAutofire && (
+          <>
+            <span className="label">
+              <Translate>Instances</Translate>
+            </span>
+            <span data-testid="instances">
+              {isExtraTarget && canReshare && maxInstances > 1 ? (
+                <select
+                  value={resolved.bulletCount}
+                  aria-label={getTranslated("InstancesForTokenName", {
+                    TokenName: shownName,
+                  })}
+                  onChange={(e) =>
+                    void updateTarget({
+                      instances: Number(e.currentTarget.value),
+                    })
+                  }
+                >
+                  {/* (none, if the roll no longer has enough to go round) */}
+                  {resolved.bulletCount === 0 && <option value={0}>0</option>}
+                  {Array.from({ length: maxInstances }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                resolved.bulletCount
+              )}
+            </span>
+          </>
+        )}
+
         {/* a chosen target which has become a miss stays here, so it can be
             unchosen to free up its slot */}
         {attack.isShotDry && (resolved.isHit || target.shotDryBonus) && (
@@ -570,7 +623,7 @@ const AttackTargetRow = ({
                     {resolved.bulletCount > 1 && (
                       <>
                         <Translate values={{ N: String(instance.bullet) }}>
-                          BulletN
+                          {instanceText}
                         </Translate>
                         {": "}
                       </>
@@ -590,7 +643,7 @@ const AttackTargetRow = ({
                     {resolved.bulletCount > 1 && (
                       <>
                         <Translate values={{ N: String(step.instance.bullet) }}>
-                          BulletN
+                          {instanceText}
                         </Translate>
                         {": "}
                       </>
@@ -700,12 +753,15 @@ export const AttackTargets = ({ msg }: AttackTargetsProps) => {
     return null;
   }
 
-  const isMultiTarget = isMultiTargetFireMode(attack.fireMode);
+  const isMultiTarget = isMultiTargetAttack(attack);
   const canWalkFire =
     canAct &&
-    walkingFireOn &&
-    canWalkFireFrom(attack.fireMode) &&
-    attack.targets.length > 0;
+    attack.targets.length > 0 &&
+    (attack.marginAutofire
+      ? // the first target always keeps one instance of damage
+        attack.targets[0].applied === null &&
+        getInstanceShares(attack, infoFor, options)[0] > 1
+      : walkingFireOn && canWalkFireFrom(attack.fireMode));
 
   return (
     <div className={css({ marginTop: "0.5em" })}>

@@ -8,8 +8,10 @@ import {
   removeTarget,
   replaceTarget,
   setSingleTarget,
+  updateTargetInstances,
 } from "./attackData";
 import type { AttackEdit } from "./attackEdits";
+import type { AttackData } from "./types";
 import type { AttackMessage } from "./attackTargets";
 import {
   addTargetsForTokens,
@@ -18,6 +20,8 @@ import {
   getAttackData,
   getTargetActor,
   isAttackMessage,
+  reshareDamageRolls,
+  resolveTargetLive,
   setAttackData,
   showRolls,
 } from "./attackTargets";
@@ -26,6 +30,17 @@ import { walkFireNow } from "./walkingFire";
 function getToken(uuid: string): TokenDocument | null {
   const token = fromUuidSync(uuid);
   return token instanceof TokenDocument ? token : null;
+}
+
+/** Save an attack whose damage is shared out differently */
+async function saveReshared(
+  message: AttackMessage,
+  attack: AttackData,
+  user: User | null,
+): Promise<void> {
+  const reshared = await reshareDamageRolls(attack);
+  await showRolls(reshared.rolls, user);
+  await setAttackData(message, reshared.attack);
 }
 
 async function performAttackEditNow(
@@ -40,6 +55,18 @@ async function performAttackEditNow(
       // once damage has been applied, a target is settled
       const target = latest.targets.find((t) => t.id === edit.targetId);
       if (!target || target.applied !== null) return;
+      const { instances } = edit.update;
+      if (instances !== undefined) {
+        const [first] = latest.targets;
+        const updated = updateTargetInstances(
+          latest,
+          target.id,
+          instances,
+          resolveTargetLive(latest, first).bulletCount,
+        );
+        if (updated) await saveReshared(message, updated, user);
+        return;
+      }
       await setAttackData(message, {
         ...latest,
         targets: latest.targets.map((t) =>
@@ -49,6 +76,20 @@ async function performAttackEditNow(
       return;
     }
     case "removeTarget":
+      if (latest.marginAutofire) {
+        // the first target gets back what they took, so it can't be settled
+        // already, and can only go itself when it's the last
+        const [first, ...others] = latest.targets;
+        if (
+          first === undefined ||
+          first.applied !== null ||
+          (edit.targetId === first.id && others.length > 0)
+        ) {
+          return;
+        }
+        await saveReshared(message, removeTarget(latest, edit.targetId), user);
+        return;
+      }
       await setAttackData(message, removeTarget(latest, edit.targetId));
       return;
     case "addTargets": {

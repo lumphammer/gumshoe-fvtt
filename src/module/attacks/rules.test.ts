@@ -178,15 +178,18 @@ describe("getBurstBulletCount", () => {
 
 describe("getAvailableFireModes", () => {
   it.each([
-    ["single", true, ["single"]],
-    ["selective", true, ["single", "burst", "fullAuto"]],
-    ["alwaysAuto", true, ["fullAuto"]],
-    ["selective", false, ["single"]],
-    ["alwaysAuto", false, ["single"]],
+    ["single", "lethality", ["single"]],
+    ["selective", "lethality", ["single", "burst", "fullAuto"]],
+    ["alwaysAuto", "lethality", ["fullAuto"]],
+    ["single", "margin", ["single"]],
+    ["selective", "margin", ["single", "fullAuto"]],
+    ["alwaysAuto", "margin", ["fullAuto"]],
+    ["selective", "none", ["single"]],
+    ["alwaysAuto", "none", ["single"]],
   ] as const)(
-    "%s weapon, autofire %s: %j",
-    (weaponFireModes, useAutofire, expected) => {
-      expect(getAvailableFireModes({ weaponFireModes, useAutofire })).toEqual(
+    "%s weapon, autofire rules %s: %j",
+    (weaponFireModes, autofireRules, expected) => {
+      expect(getAvailableFireModes({ weaponFireModes, autofireRules })).toEqual(
         expected,
       );
     },
@@ -203,9 +206,24 @@ describe("getMinimumSpend", () => {
   ] as const)(
     "%s from a %s weapon: %i",
     (fireMode, weaponFireModes, expected) => {
-      expect(getMinimumSpend({ fireMode, weaponFireModes })).toBe(expected);
+      expect(
+        getMinimumSpend({
+          fireMode,
+          weaponFireModes,
+          autofireRules: "lethality",
+        }),
+      ).toBe(expected);
     },
   );
+  it("is nothing in Trail of Cthulhu", () => {
+    expect(
+      getMinimumSpend({
+        fireMode: "fullAuto",
+        weaponFireModes: "selective",
+        autofireRules: "margin",
+      }),
+    ).toBe(0);
+  });
 });
 
 describe("getWastedExtraSpend", () => {
@@ -251,7 +269,17 @@ describe("getShotDryExtraDice", () => {
 });
 
 describe("getJamUpdate", () => {
-  const fullAuto = { fireMode: "fullAuto" as const, combatId: "c1" };
+  const fullAuto = {
+    fireMode: "fullAuto" as const,
+    combatId: "c1",
+    marginAutofire: false,
+  };
+
+  it("jams on any 1 in Trail of Cthulhu", () => {
+    const attack = { ...fullAuto, marginAutofire: true, pendingJam: null };
+    expect(getJamUpdate({ ...attack, hitDie: 1 }).jams).toBe(true);
+    expect(getJamUpdate({ ...attack, hitDie: 2 }).jams).toBe(false);
+  });
 
   it("notes a first 1 on full-auto", () => {
     expect(getJamUpdate({ ...fullAuto, hitDie: 1, pendingJam: null })).toEqual({
@@ -272,6 +300,7 @@ describe("getJamUpdate", () => {
   it("jams on two 1s in a row outside combat", () => {
     expect(
       getJamUpdate({
+        marginAutofire: false,
         fireMode: "fullAuto",
         hitDie: 1,
         combatId: null,
@@ -308,6 +337,7 @@ describe("getJamUpdate", () => {
     for (const fireMode of ["single", "burst"] as const) {
       expect(
         getJamUpdate({
+          marginAutofire: false,
           fireMode,
           hitDie: 1,
           combatId: "c1",
@@ -398,26 +428,48 @@ describe("getSpendAfterRange", () => {
 describe("payForAttack", () => {
   it("takes the spend and the costs from the pool", () => {
     expect(payForAttack({ pool: 6, bonusPool: 0, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 3, bonusPool: 0 },
+      { affordable: true, pool: 3, bonusPool: 0, fullAutoPoolUsed: 0 },
     );
   });
 
   it("uses the bonus pool first", () => {
     expect(payForAttack({ pool: 6, bonusPool: 2, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 5, bonusPool: 0 },
+      { affordable: true, pool: 5, bonusPool: 0, fullAutoPoolUsed: 0 },
     );
   });
 
   it("can pay the costs entirely from the bonus pool", () => {
     expect(payForAttack({ pool: 6, bonusPool: 4, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 6, bonusPool: 1 },
+      { affordable: true, pool: 6, bonusPool: 1, fullAutoPoolUsed: 0 },
     );
   });
 
   it("can spend everything", () => {
     expect(payForAttack({ pool: 2, bonusPool: 1, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 0, bonusPool: 0 },
+      { affordable: true, pool: 0, bonusPool: 0, fullAutoPoolUsed: 0 },
     );
+  });
+
+  it("uses the weapon's full-auto points before anything else", () => {
+    // Letitia's: the tommy-gun's 3, and 2 of her own (PG p. 96)
+    expect(
+      payForAttack({
+        pool: 4,
+        bonusPool: 0,
+        fullAutoPool: 3,
+        spend: 5,
+        costs: 0,
+      }),
+    ).toEqual({ affordable: true, pool: 2, bonusPool: 0, fullAutoPoolUsed: 3 });
+    expect(
+      payForAttack({
+        pool: 4,
+        bonusPool: 2,
+        fullAutoPool: 3,
+        spend: 2,
+        costs: 0,
+      }),
+    ).toEqual({ affordable: true, pool: 4, bonusPool: 2, fullAutoPoolUsed: 2 });
   });
 
   it("can't afford more than the pools hold", () => {

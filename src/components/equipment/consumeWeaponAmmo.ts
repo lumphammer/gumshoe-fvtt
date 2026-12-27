@@ -6,11 +6,16 @@ type WeaponAmmoSystem = Pick<
   "usesAmmo" | "ammo" | "ammoPerShot" | "ammoPerBurst" | "ammoPerFullAuto"
 >;
 
-/** How many rounds an attack in this fire mode uses */
+/**
+ * How many rounds an attack in this fire mode uses. With `marginAutofire`
+ * (Trail of Cthulhu's), full-auto takes whatever's left (PG p. 96).
+ */
 export function getAmmoCost(
   weapon: WeaponAmmoSystem,
   fireMode: FireMode = "single",
+  marginAutofire = false,
 ): number {
+  if (marginAutofire) return weapon.ammo.value;
   switch (fireMode) {
     case "single":
       return weapon.ammoPerShot;
@@ -29,21 +34,27 @@ export function getAmmoCost(
 export function hasAmmoFor(
   weapon: WeaponAmmoSystem,
   fireMode: FireMode = "single",
+  marginAutofire = false,
 ): boolean {
   if (!weapon.usesAmmo) return true;
   return (
-    weapon.ammo.value > 0 && weapon.ammo.value >= getAmmoCost(weapon, fireMode)
+    weapon.ammo.value > 0 &&
+    weapon.ammo.value >= getAmmoCost(weapon, fireMode, marginAutofire)
   );
 }
 
 export const consumeWeaponAmmo = async (
   weapon: WeaponAmmoSystem & Pick<WeaponModel, "setAmmo">,
   fireMode: FireMode = "single",
+  marginAutofire = false,
 ) => {
   if (!weapon.usesAmmo) {
     return;
   }
   await weapon.setAmmo(
-    Math.max(0, weapon.ammo.value - getAmmoCost(weapon, fireMode)),
+    Math.max(
+      0,
+      weapon.ammo.value - getAmmoCost(weapon, fireMode, marginAutofire),
+    ),
   );
 };

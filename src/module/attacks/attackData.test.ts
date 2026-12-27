@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   addTarget,
   keepLoneShotDryTarget,
+  releaseSurplusDamageRolls,
   removeTarget,
   setSingleTarget,
   takeUnusedDamageRolls,
+  updateTargetInstances,
 } from "./attackData";
 import type { AttackData, AttackTargetData } from "./types";
 
@@ -22,6 +24,7 @@ const attack: AttackData = {
   oneIsDamagingFailure: false,
   isGunfire: true,
   burstSize: 3,
+  marginAutofire: false,
   isShotDry: false,
   lethality: null,
   damageFormula: "1d6 + @damage",
@@ -42,6 +45,7 @@ const target: AttackTargetData = {
   armorOverride: null,
   shotDryBonus: false,
   walked: false,
+  instances: 1,
   damageRolls: [],
   applied: null,
 };
@@ -181,5 +185,42 @@ describe("keepLoneShotDryTarget", () => {
     expect(keepLoneShotDryTarget(twoTargets)).toBe(twoTargets);
     const none = { ...attack, isShotDry: true };
     expect(keepLoneShotDryTarget(none)).toBe(none);
+  });
+});
+
+describe("sharing damage out", () => {
+  const roll = (n: number) => ({ die: n, total: n });
+  const first = {
+    ...target,
+    id: "a",
+    damageRolls: [roll(1), roll(2), roll(3)],
+  };
+  const second = { ...target, id: "b", tokenUuid: "b", damageRolls: [] };
+  const shared = {
+    ...attack,
+    marginAutofire: true,
+    unusedDamageRolls: [],
+    targets: [first, second],
+  };
+
+  it("takes back rolls nobody needs", () => {
+    const released = releaseSurplusDamageRolls(shared, () => 1);
+    expect(released.unusedDamageRolls).toEqual([roll(2), roll(3)]);
+    expect(released.targets[0].damageRolls).toEqual([roll(1)]);
+  });
+
+  it("leaves targets alone once their damage is applied", () => {
+    const applied = { previousHealth: 6, newHealth: 0 };
+    const settled = { ...shared, targets: [{ ...first, applied }, second] };
+    expect(releaseSurplusDamageRolls(settled, () => 1)).toEqual(settled);
+    expect(updateTargetInstances(settled, "b", 2, 3)).toBeNull();
+  });
+
+  it("only gives an extra target what the first can spare", () => {
+    expect(updateTargetInstances(shared, "b", 2, 2)?.targets[1].instances).toBe(
+      2,
+    );
+    expect(updateTargetInstances(shared, "b", 3, 2)).toBeNull();
+    expect(updateTargetInstances(shared, "a", 1, 2)).toBeNull();
   });
 });

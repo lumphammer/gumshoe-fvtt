@@ -24,8 +24,9 @@ type WalkingFireActionsProps = {
 };
 
 /**
- * Buttons to walk the attack's fire onto another target (p. 100), one for
- * each way of paying for it.
+ * Buttons to walk the attack's fire onto another target (p. 100), or to give
+ * them some of the damage of Trail of Cthulhu's automatic fire (PG p. 96): one
+ * for each way of paying for it.
  */
 export const WalkingFireActions = ({
   msg,
@@ -66,7 +67,11 @@ export const WalkingFireActions = ({
       <div className={css({ marginBottom: "0.3em" })}>
         <i className="fas fa-person-walking-arrow-right" />{" "}
         <Translate>
-          {noBulletsLeft ? "WalkFireNoBulletsLeft" : "WalkFireHint"}
+          {attack.marginAutofire
+            ? "ExtraTargetHint"
+            : noBulletsLeft
+              ? "WalkFireNoBulletsLeft"
+              : "WalkFireHint"}
         </Translate>
       </div>
       {/* once all the burst's bullets have hit, there's nothing to walk */}
@@ -85,9 +90,13 @@ export const WalkingFireActions = ({
               disabled={busy || !payment.affordable}
               onClick={onWalk(payment)}
             >
-              {`${payment.weaponSpend} ${options.weaponAbilityName}`}
-              {payment.other &&
-                ` + ${payment.other.spend} ${payment.other.name}`}
+              {[
+                payment.weaponSpend > 0 &&
+                  `${payment.weaponSpend} ${options.weaponAbilityName}`,
+                payment.other && `${payment.other.spend} ${payment.other.name}`,
+              ]
+                .filter(Boolean)
+                .join(" + ")}
             </button>
           ))}
         </div>
