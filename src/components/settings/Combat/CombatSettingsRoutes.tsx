@@ -6,8 +6,10 @@ import { StateContext } from "../contexts";
 import { SettingsNote } from "../SettingsNote";
 import { SettingsStringList } from "../SettingsStringList";
 import type { Setters } from "../types";
+import { CalledShotsSettings } from "./CalledShotsSettings";
 import { CombatOptionsSettings } from "./CombatOptionsSettings";
 import {
+  calledShots,
   combatAbilities,
   combatOptions,
   fullAutoSpendAbilities,
@@ -39,6 +41,9 @@ export const CombatSettingsRoutes = ({ setters }: { setters: Setters }) => {
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={combatOptions} margin="0em">
         <CombatOptionsSettings setters={setters} />
+      </SlideInNestedPanelRoute>
+      <SlideInNestedPanelRoute direction={calledShots} margin="0em">
+        <CalledShotsSettings setters={setters} />
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={fullAutoSpendAbilities} margin="0em">
         <SettingsNote>

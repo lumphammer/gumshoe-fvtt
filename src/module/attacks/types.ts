@@ -1,3 +1,4 @@
+import type { CalledShot } from "../calledShots/rules";
 import type { Lethality } from "./lethality";
 import type { Darkness } from "../darkness/rules";
 import type { Cover, FireMode } from "./rules";
@@ -74,6 +75,11 @@ export type AttackData = {
    */
   oneIsDamagingFailure: boolean;
   isGunfire: boolean;
+  /**
+   * where it was aimed, if it was a called shot. Its extra damage is in the
+   * damage formula already
+   */
+  calledShot: CalledShot | null;
   /** snapshot of the weapon's ammo per burst: the bullets a burst shares out */
   burstSize: number;
   /** an unmodified 6 on full-auto, with the Shot Dry rule on */

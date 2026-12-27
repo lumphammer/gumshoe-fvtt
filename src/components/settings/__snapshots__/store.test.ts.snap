@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,62 +1,68 @@
+"@@ -1,65 +1,180 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -125,8 +125,121 @@ exports[`reducer > should apply a preset 1`] = `
 +     "defaultTestDifficulty": null,
       "useExhaustion": false,
 -     "useHurtPenalties": false,
--     "useSurprise": false,
 +     "useHurtPenalties": true,
+      "useCalledShots": false,
+-     "calledShotLocations": Array [],
++     "calledShotLocations": Array [
++       Object {
++         "name": "Torso",
++         "hitThreshold": 1,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Gut",
++         "hitThreshold": 2,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Head",
++         "hitThreshold": 2,
++         "weaponDamage": 2,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Limb",
++         "hitThreshold": 2,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Chest, from the front",
++         "hitThreshold": 2,
++         "weaponDamage": 2,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Chest, from behind",
++         "hitThreshold": 4,
++         "weaponDamage": 2,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Heart",
++         "hitThreshold": 3,
++         "weaponDamage": 3,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Throat",
++         "hitThreshold": 3,
++         "weaponDamage": 2,
++         "unarmedDamage": 2,
++       },
++       Object {
++         "name": "Mouth or face",
++         "hitThreshold": 3,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Eye",
++         "hitThreshold": 4,
++         "weaponDamage": 0,
++         "unarmedDamage": 3,
++       },
++       Object {
++         "name": "Joint",
++         "hitThreshold": 3,
++         "weaponDamage": 0,
++         "unarmedDamage": 2,
++       },
++       Object {
++         "name": "Hand or foot",
++         "hitThreshold": 3,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Something in their hand",
++         "hitThreshold": 3,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Something large they’re carrying",
++         "hitThreshold": 1,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Windshield",
++         "hitThreshold": 1,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "A specific window",
++         "hitThreshold": 2,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Tire",
++         "hitThreshold": 3,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++       Object {
++         "name": "Headlight",
++         "hitThreshold": 4,
++         "weaponDamage": 0,
++         "unarmedDamage": 0,
++       },
++     ],
+      "unarmedAbility": "",
+-     "useSurprise": false,
 +     "useSurprise": true,
       "surpriseLowersHitThreshold": false,
       "useDarkness": false,
@@ -148,7 +261,7 @@ exports[`reducer > should apply a preset 1`] = `
         "difficultyModifier": 0,
         "oneIsDamagingFailure": false,
         "damageModifier": 0,
-@@ -64,16 +70,17 @@
+@@ -67,16 +182,17 @@
       "zeroRatedAttacks": Object {
         "needsRating": false,
         "difficultyModifier": 0,
@@ -169,7 +282,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -92,31 +99,59 @@
+@@ -95,31 +211,59 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -205,11 +318,11 @@ exports[`reducer > should apply a preset 1`] = `
 +       Object {
 +         "name": "Interpersonal",
 +         "iconPath": "systems/investigator/assets/icons/ability/speech-bubble.svg",
-+       },
+        },
 +       Object {
 +         "name": "Technical",
 +         "iconPath": "systems/investigator/assets/icons/ability/hex_nut.svg",
-        },
++       },
       ],
 -     "longNotes": Array [],
 +     "longNotes": Array [
@@ -241,7 +354,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -126,42 +161,88 @@
+@@ -129,42 +273,88 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -741,7 +854,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -103,7 +103,7 @@
+"@@ -106,7 +106,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

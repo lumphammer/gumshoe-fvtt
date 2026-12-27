@@ -166,6 +166,7 @@ export function getEffectiveHitThreshold({
   attackerIsExhausted,
   attackerIsSurprised = false,
   zeroRatedModifier = 0,
+  calledShotModifier = 0,
   targetIsSurprised = false,
   targetIsLitUp = false,
   darknessModifier = 0,
@@ -176,6 +177,8 @@ export function getEffectiveHitThreshold({
   attackerIsExhausted: boolean;
   attackerIsSurprised?: boolean;
   zeroRatedModifier?: number;
+  /** from aiming at a particular spot (see `calledShots/rules.ts`) */
+  calledShotModifier?: number;
   targetIsSurprised?: boolean;
   targetIsLitUp?: boolean;
   /** see `getDarknessHitThresholdModifier` */
@@ -188,6 +191,7 @@ export function getEffectiveHitThreshold({
     (attackerIsExhausted ? exhaustedHitThresholdPenalty : 0) +
     (attackerIsSurprised ? surprisedDifficultyPenalty : 0) +
     zeroRatedModifier +
+    calledShotModifier +
     (targetIsSurprised ? surprisedTargetHitThresholdModifier : 0) +
     (targetIsLitUp ? litUpHitThresholdModifier : 0) +
     darknessModifier

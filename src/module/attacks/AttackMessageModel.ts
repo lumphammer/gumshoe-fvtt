@@ -150,6 +150,28 @@ export const attackDataSchema = {
     required: true,
     initial: false,
   }),
+  /**
+   * where it was aimed, if it was a called shot. Its extra damage is in the
+   * damage formula already
+   */
+  calledShot: new SchemaField(
+    {
+      name: new StringField({ nullable: false, required: true }),
+      hitThresholdModifier: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        initial: 0,
+      }),
+      damageModifier: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        initial: 0,
+      }),
+    },
+    { nullable: true, required: true, initial: null },
+  ),
   /** snapshot of the weapon's ammo per burst: the bullets a burst shares out */
   burstSize: new NumberField({
     nullable: false,

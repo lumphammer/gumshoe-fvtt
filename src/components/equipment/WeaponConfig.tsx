@@ -51,6 +51,7 @@ export const WeaponConfig = memo(function WeaponConfig({
     useGunfireOnHumans: s.useGunfireOnHumans,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useExtendedRange: s.useExtendedRange,
+    useCalledShots: s.useCalledShots,
   }));
 
   const onClickDelete = useCallback(async () => {
@@ -77,7 +78,10 @@ export const WeaponConfig = memo(function WeaponConfig({
 
   const validCombatAbilities = settings.combatAbilities;
   const useDamageApplication = settings.useDamageApplication;
-  const showGunfire = useDamageApplication && settings.useGunfireOnHumans;
+  // called shots do no more damage with a gun at point blank
+  const showGunfire =
+    (useDamageApplication && settings.useGunfireOnHumans) ||
+    settings.useCalledShots;
   const showLethality =
     useDamageApplication && settings.useLethalityAndAutofire;
   const showFireModes =

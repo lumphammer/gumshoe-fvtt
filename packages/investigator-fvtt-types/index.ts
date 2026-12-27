@@ -665,6 +665,21 @@ export interface PresetV1 {
    */
   useCriticalHits?: boolean;
   /**
+   * Called shots: can an attack be aimed at a particular spot, which adds to
+   * the Hit Threshold and can do more damage (Night's Black Agents, p. 72)?
+   */
+  useCalledShots?: boolean;
+  /**
+   * The spots which can be aimed for.
+   */
+  calledShotLocations?: CalledShotLocation[];
+  /**
+   * The name of the ability for fighting with no weapon, e.g. Hand-to-Hand:
+   * its called shots do more damage in different places. Empty (the default)
+   * if there isn't one.
+   */
+  unarmedAbility?: string;
+  /**
    * Fall of DELTA GREEN: weapons can have a Lethality rating (e.g. L1*), which
    * can kill or wound outright, and automatic weapons can fire three-round
    * bursts and full-auto (whose damage is Lethality). Only applies with damage
@@ -892,6 +907,29 @@ export interface StabilityStatesSettings {
   shaken: StabilityStateSettings;
   shattered: StabilityStateSettings;
   gone: StabilityStateSettings;
+}
+
+/** Somewhere an attack can be aimed, and what that does to it */
+export interface CalledShotLocation {
+  name: string;
+  /**
+   * added to the target's Hit Threshold
+   * @asType integer
+   * @minimum 0
+   */
+  hitThreshold: number;
+  /**
+   * extra damage with a weapon (but not from a gun at point blank)
+   * @asType integer
+   * @minimum 0
+   */
+  weaponDamage: number;
+  /**
+   * extra damage from an unarmed blow
+   * @asType integer
+   * @minimum 0
+   */
+  unarmedDamage: number;
 }
 
 /** What using an ability like Cthulhu Mythos can reveal, and what it costs */

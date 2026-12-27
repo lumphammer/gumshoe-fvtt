@@ -210,8 +210,8 @@ One target still takes at most three, so walking spreads a bigger burst.
 ### Out of scope for now
 
 Detailed armor (per damage type, shotgun spread, helmet head-only, body armor
-removing an asterisk), explosion ranges, impact/falling, called shots,
-suppressive fire, evasion, non-lethal attacks, rubber/special ammunition.
+removing an asterisk), explosion ranges, impact/falling, suppressive fire,
+evasion, non-lethal attacks, rubber/special ammunition.
 
 ## Current code (as of `62c939fd`)
 

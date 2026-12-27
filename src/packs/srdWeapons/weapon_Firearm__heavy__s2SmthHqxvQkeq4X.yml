@@ -18,6 +18,7 @@ system:
   isNearRange: true
   isLongRange: true
   usesAmmo: true
+  isGunfire: true
   ammoPerShot: 1
   cost: 0
   ammo:

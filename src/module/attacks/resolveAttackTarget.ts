@@ -92,6 +92,7 @@ export function resolveAttackTarget(
     attackerIsExhausted: attack.attackerIsExhausted,
     attackerIsSurprised: attack.attackerIsSurprised,
     zeroRatedModifier: attack.zeroRatedHitThresholdModifier,
+    calledShotModifier: attack.calledShot?.hitThresholdModifier ?? 0,
     targetIsSurprised: target.surprised,
     targetIsLitUp: target.litUp,
     darknessModifier: getDarknessHitThresholdModifier(

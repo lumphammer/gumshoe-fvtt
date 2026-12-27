@@ -241,6 +241,11 @@ descriptive text.
   Each test carries the turn it was made for (`contestTurn`), and only one
   counts for each turn. All of them are counted again on any change, as
   correcting one can let another in. Raises are worked out from the tests, never stored.
+- A called shot (`module/calledShots`) is worked out when the attack is made,
+  and its numbers are kept on the message, so changing the settings never
+  changes an old attack. Its extra damage is part of the damage formula. It
+  isn't withheld from targets it wouldn't hurt more (unnatural ones), as that
+  would tell the players what they are.
 - Running away from a fight (`module/fleeing`) is an ordinary test that knows
   how many foes there are (`fleeingFrom`). Foundry makes every new token
   hostile, PCs' too, so never take a PC's disposition at its word.
