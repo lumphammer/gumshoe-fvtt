@@ -117,12 +117,6 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           </SettingsGridField>
           {autofireRules === "margin" && (
             <>
-              <SettingsGridField label="Use A Killing Fever (extra targets can cost Stability)?">
-                <Toggle
-                  checked={settings.useKillingFever}
-                  onChange={setters.useKillingFever}
-                />
-              </SettingsGridField>
               <SettingsGridField label="Ability which clears jams">
                 <AsyncTextInput
                   value={settings.clearJamAbility}
@@ -130,6 +124,20 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
                 />
               </SettingsGridField>
             </>
+          )}
+          <SettingsGridField label="UseStayDown">
+            <Toggle
+              checked={settings.useStayDown}
+              onChange={setters.useStayDown}
+            />
+          </SettingsGridField>
+          {(autofireRules === "margin" || settings.useStayDown) && (
+            <SettingsGridField label="Use A Killing Fever (pay for combat options with Stability)?">
+              <Toggle
+                checked={settings.useKillingFever}
+                onChange={setters.useKillingFever}
+              />
+            </SettingsGridField>
           )}
           {settings.useLethalityAndAutofire && (
             <>

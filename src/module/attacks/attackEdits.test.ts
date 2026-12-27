@@ -32,6 +32,7 @@ it.each([
     tokenUuid: "Scene.s.Token.a",
     payment: { weaponSpend: 2, other: null, affordable: true },
   },
+  { kind: "stayDown", targetId: "t", rollIndex: 0, die: 1, payment },
   { kind: "applyDamage", targetId: "t", undo: false },
 ])("accepts the attack edit %j", (edit) => {
   expect(isAttackEdit(edit)).toBe(true);
@@ -70,6 +71,9 @@ it.each([
   { kind: "walkFire", tokenUuid: "a", payment: { ...payment, extra: 1 } },
   { kind: "updateTarget", targetId: "t", update: { instances: 0 } },
   { kind: "updateTarget", targetId: "t", update: { instances: 1.5 } },
+  { kind: "stayDown", targetId: "t", rollIndex: 0, payment },
+  { kind: "stayDown", targetId: "t", rollIndex: "0", die: 1, payment },
+  { kind: "stayDown", targetId: "t", rollIndex: 0, die: 1, payment: 1 },
   { kind: "applyDamage", targetId: "t", undo: "yes" },
 ])("rejects the invalid attack edit %j", (edit) => {
   expect(isAttackEdit(edit)).toBe(false);

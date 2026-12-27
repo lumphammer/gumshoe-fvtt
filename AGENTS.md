@@ -252,6 +252,11 @@ descriptive text.
   changes an old attack. Its extra damage is part of the damage formula. It
   isn't withheld from targets it wouldn't hurt more (unnatural ones), as that
   would tell the players what they are.
+- "…And Stay Down!" (`attacks/stayDown.ts`) replaces a damage die with the
+  points spent on the attack. The change is made to the damage roll's record
+  (`rolledDie` keeps the real one), so it follows the roll if it moves to
+  another target. Its price, and an extra target's in Trail's automatic fire,
+  come from `combatPoints.ts`, which is where A Killing Fever applies.
 - Running away from a fight (`module/fleeing`) is an ordinary test that knows
   how many foes there are (`fleeingFrom`). Foundry makes every new token
   hostile, PCs' too, so never take a PC's disposition at its word.

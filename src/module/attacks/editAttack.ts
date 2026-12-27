@@ -28,6 +28,7 @@ import {
   showRolls,
 } from "./attackTargets";
 import { isMultiTargetAttack } from "./rules";
+import { stayDownNow } from "./stayDown";
 import { walkFireNow } from "./walkingFire";
 
 function getToken(uuid: string): TokenDocument | null {
@@ -168,6 +169,9 @@ async function performAttackEditNow(
       await walkFireNow(message, edit.payment, token, user);
       return;
     }
+    case "stayDown":
+      await stayDownNow(message, edit, user);
+      return;
     case "applyDamage":
       await applyAttackDamageNow(message, edit.targetId, edit.undo);
       return;

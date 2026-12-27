@@ -293,7 +293,7 @@ exports[`reducer > should apply a preset 1`] = `
       "useGunfireOnHumans": false,
       "useCriticalHits": false,
       "useLethalityAndAutofire": false,
-@@ -106,23 +222,51 @@
+@@ -107,23 +223,51 @@
       "useShotDryAndJams": false,
       "useExtendedRange": false,
       "useWalkingFire": false,
@@ -355,7 +355,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -132,42 +276,88 @@
+@@ -133,42 +277,88 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -855,7 +855,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -109,7 +109,7 @@
+"@@ -110,7 +110,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

@@ -249,9 +249,13 @@
       "type": "boolean",
       "description": "Trail of Cthulhu 2e (PG p. 96): firing an automatic weapon full-auto gives points towards the attack, and does an extra instance of damage for every 3 points of margin, which can be shared with other targets for 1 point each. A 1 jams it. Only applies with damage application, and without `useLethalityAndAutofire` (Fall of DELTA GREEN's rules). Defaults to off."
     },
+    "useStayDown": {
+      "type": "boolean",
+      "description": "Trail of Cthulhu 2e, optional (Pulp, PG p. 95): \"…And Stay Down!\". Once damage has been rolled, investigators can pay a point of the weapon's ability to count the die as the number of points they spent on the attack. Only applies with damage application. Defaults to off."
+    },
     "useKillingFever": {
       "type": "boolean",
-      "description": "Trail of Cthulhu 2e, optional (PG p. 94): pay 2 Stability (see `stabilityAbility`), even below 0, instead of a point of the weapon's ability to hit another target. Only applies with `useMarginAutofire`."
+      "description": "Trail of Cthulhu 2e, optional (PG p. 94): pay 2 Stability (see `stabilityAbility`), even below 0, instead of a point of the weapon's ability to hit another target, or for \"…And Stay Down!\". Only applies with `useMarginAutofire` or `useStayDown`."
     },
     "clearJamAbility": {
       "type": "string",

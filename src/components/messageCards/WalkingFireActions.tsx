@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { assertGame } from "../../functions/isGame";
 import type { AttackMessage } from "../../module/attacks/attackTargets";
 import { pickSingleTargetToken } from "../../module/attacks/attackTargets";
 import type {
@@ -12,6 +13,7 @@ import type { AttackData, AttackTargetData } from "../../module/attacks/types";
 import { editAttack } from "../../module/attacks/editAttack";
 import { planWalkFire } from "../../module/attacks/walkingFire";
 import { Translate } from "../Translate";
+import { PaymentButtons } from "./PaymentButtons";
 import { useWalkingFireOptions } from "./useAttackSnapshots";
 import { css } from "../../styled-system/css";
 
@@ -45,10 +47,11 @@ export const WalkingFireActions = ({
 
   // the target is whoever this user has targeted, and if it can't be done,
   // they're the one who needs to know why, so check here before asking
-  const onWalk = (payment: WalkingFirePayment) => async () => {
+  const onWalk = async (payment: WalkingFirePayment) => {
+    assertGame(game);
     const token = pickSingleTargetToken();
     if (!token?.uuid) return;
-    const plan = planWalkFire(msg, payment, token);
+    const plan = planWalkFire(msg, payment, token, game.user);
     if ("warning" in plan) {
       ui.notifications?.warn(plan.warning);
       return;
@@ -76,30 +79,11 @@ export const WalkingFireActions = ({
       </div>
       {/* once all the burst's bullets have hit, there's nothing to walk */}
       {!noBulletsLeft && (
-        <div
-          className={css({
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "0.3em",
-          })}
-        >
-          {options.payments.map((payment) => (
-            <button
-              key={payment.other?.name ?? ""}
-              type="button"
-              disabled={busy || !payment.affordable}
-              onClick={onWalk(payment)}
-            >
-              {[
-                payment.weaponSpend > 0 &&
-                  `${payment.weaponSpend} ${options.weaponAbilityName}`,
-                payment.other && `${payment.other.spend} ${payment.other.name}`,
-              ]
-                .filter(Boolean)
-                .join(" + ")}
-            </button>
-          ))}
-        </div>
+        <PaymentButtons
+          options={options}
+          busy={busy}
+          onPay={(payment) => void onWalk(payment)}
+        />
       )}
     </div>
   );

@@ -338,6 +338,11 @@ export const settings = {
     name: "Use automatic fire with extra damage by margin?",
     default: defaultSettings.useMarginAutofire,
   }),
+  useStayDown: createSettingBoolean({
+    key: "useStayDown",
+    name: "Use “…And Stay Down!”?",
+    default: defaultSettings.useStayDown,
+  }),
   useKillingFever: createSettingBoolean({
     key: "useKillingFever",
     name: "Use A Killing Fever?",

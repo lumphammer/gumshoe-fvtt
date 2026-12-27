@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   getAutofireRules,
-  getExtraTargetPayments,
   getFullAutoPoolLeft,
   getMarginInstances,
   shareInstances,
@@ -84,25 +83,5 @@ describe("getFullAutoPoolLeft", () => {
   it("is never less than none, if the weapon's changed", () => {
     const used = { combatId: "c1", points: 3 };
     expect(getFullAutoPoolLeft({ ...gun, size: 2, used })).toBe(0);
-  });
-});
-
-describe("getExtraTargetPayments", () => {
-  it("costs a point of the weapon's ability", () => {
-    expect(
-      getExtraTargetPayments({ weaponPool: 0, stabilityName: null }),
-    ).toEqual([{ weaponSpend: 1, other: null, affordable: false }]);
-  });
-  it("can always be paid for in a killing fever", () => {
-    expect(
-      getExtraTargetPayments({ weaponPool: 1, stabilityName: "Stability" }),
-    ).toEqual([
-      { weaponSpend: 1, other: null, affordable: true },
-      {
-        weaponSpend: 0,
-        other: { name: "Stability", spend: 2 },
-        affordable: true,
-      },
-    ]);
   });
 });

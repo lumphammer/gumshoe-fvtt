@@ -16,6 +16,7 @@ const attack: AttackData = {
   rangeName: "point blank",
   hitTotal: 6,
   hitDie: 6,
+  attackSpend: 0,
   attackerIsHurt: false,
   attackerIsExhausted: false,
   attackerIsSurprised: false,
@@ -29,7 +30,7 @@ const attack: AttackData = {
   lethality: null,
   damageFormula: "1d6 + @damage",
   damageParams: { damage: 2 },
-  unusedDamageRolls: [{ die: 6, total: 8 }],
+  unusedDamageRolls: [{ die: 6, total: 8, rolledDie: null }],
   targets: [],
 };
 
@@ -53,14 +54,18 @@ const target: AttackTargetData = {
 describe("takeUnusedDamageRolls", () => {
   it("gives the attack's damage roll to a target which needs one", () => {
     const result = takeUnusedDamageRolls(attack, target, 1);
-    expect(result.target.damageRolls).toEqual([{ die: 6, total: 8 }]);
+    expect(result.target.damageRolls).toEqual([
+      { die: 6, total: 8, rolledDie: null },
+    ]);
     expect(result.attack.unusedDamageRolls).toEqual([]);
   });
 
   it("leaves it alone for a target which doesn't need damage", () => {
     const result = takeUnusedDamageRolls(attack, target, 0);
     expect(result.target.damageRolls).toEqual([]);
-    expect(result.attack.unusedDamageRolls).toEqual([{ die: 6, total: 8 }]);
+    expect(result.attack.unusedDamageRolls).toEqual([
+      { die: 6, total: 8, rolledDie: null },
+    ]);
   });
 
   it("only gives it out once", () => {
@@ -78,15 +83,19 @@ describe("takeUnusedDamageRolls", () => {
       {
         ...attack,
         unusedDamageRolls: [
-          { die: 6, total: 8 },
-          { die: 2, total: 4 },
+          { die: 6, total: 8, rolledDie: null },
+          { die: 2, total: 4, rolledDie: null },
         ],
       },
       target,
       1,
     );
-    expect(result.target.damageRolls).toEqual([{ die: 6, total: 8 }]);
-    expect(result.attack.unusedDamageRolls).toEqual([{ die: 2, total: 4 }]);
+    expect(result.target.damageRolls).toEqual([
+      { die: 6, total: 8, rolledDie: null },
+    ]);
+    expect(result.attack.unusedDamageRolls).toEqual([
+      { die: 2, total: 4, rolledDie: null },
+    ]);
   });
 });
 
@@ -99,8 +108,8 @@ describe("removeTarget", () => {
         {
           ...target,
           damageRolls: [
-            { die: 6, total: 8 },
-            { die: 2, total: 4 },
+            { die: 6, total: 8, rolledDie: null },
+            { die: 2, total: 4, rolledDie: null },
           ],
         },
       ],
@@ -108,8 +117,8 @@ describe("removeTarget", () => {
     const result = removeTarget(withTarget, "t1");
     expect(result.targets).toEqual([]);
     expect(result.unusedDamageRolls).toEqual([
-      { die: 6, total: 8 },
-      { die: 2, total: 4 },
+      { die: 6, total: 8, rolledDie: null },
+      { die: 2, total: 4, rolledDie: null },
     ]);
   });
 
@@ -120,7 +129,9 @@ describe("removeTarget", () => {
       "t1",
     );
     const readded = takeUnusedDamageRolls(removed, { ...target, id: "t2" }, 1);
-    expect(readded.target.damageRolls).toEqual([{ die: 6, total: 8 }]);
+    expect(readded.target.damageRolls).toEqual([
+      { die: 6, total: 8, rolledDie: null },
+    ]);
   });
 
   it("does nothing for an unknown target", () => {
@@ -137,7 +148,7 @@ describe("setSingleTarget", () => {
   it("replaces the existing target, keeping its damage rolls", () => {
     const existing = {
       ...target,
-      damageRolls: [{ die: 6, total: 8 }],
+      damageRolls: [{ die: 6, total: 8, rolledDie: null }],
     };
     const replacement = { ...target, id: "t2", name: "Distracted Thuggo" };
     const result = setSingleTarget(
@@ -146,13 +157,18 @@ describe("setSingleTarget", () => {
     );
     expect(result.targets).toHaveLength(1);
     expect(result.targets[0].id).toBe("t2");
-    expect(result.targets[0].damageRolls).toEqual([{ die: 6, total: 8 }]);
+    expect(result.targets[0].damageRolls).toEqual([
+      { die: 6, total: 8, rolledDie: null },
+    ]);
   });
 });
 
 describe("addTarget", () => {
   it("adds a target alongside the existing ones", () => {
-    const first = { ...target, damageRolls: [{ die: 6, total: 8 }] };
+    const first = {
+      ...target,
+      damageRolls: [{ die: 6, total: 8, rolledDie: null }],
+    };
     const second = { ...target, id: "t2", tokenUuid: "Scene.x.Token.z" };
     const result = addTarget({ ...attack, targets: [first] }, second);
     expect(result.targets).toEqual([first, second]);
@@ -189,7 +205,7 @@ describe("keepLoneShotDryTarget", () => {
 });
 
 describe("sharing damage out", () => {
-  const roll = (n: number) => ({ die: n, total: n });
+  const roll = (n: number) => ({ die: n, total: n, rolledDie: null });
   const first = {
     ...target,
     id: "a",

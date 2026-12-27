@@ -5,6 +5,7 @@
 
 import * as c from "../../constants";
 import { useActorListSnapshot } from "../../hooks/useActorsSnapshot";
+import type { ActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useSnapshot } from "../../hooks/useSnapshot";
@@ -20,8 +21,9 @@ import type { AttackTargetData } from "../../module/attacks/types";
 import { getTokenActorsCounter } from "../../module/snapshots/gameStores";
 import type { WalkingFireOptions } from "../../module/attacks/walkingFire";
 import {
+  getAttackAbilityName,
   getAttackWeapon,
-  getExtraTargetPaymentsIn,
+  getCombatPointPaymentsIn,
   getWalkingFirePaymentsIn,
 } from "../../module/attacks/walkingFire";
 
@@ -76,6 +78,36 @@ export function useResolveOptions(): ResolveOptions {
 }
 
 /**
+ * How the attacker can pay for something, from their items' snapshots and the
+ * weapon's ability, or null if they can't
+ */
+function useAttackerPayments(
+  msg: AttackMessage,
+  getOptions: (
+    actor: ActorSnapshot,
+    abilityName: string,
+  ) => WalkingFireOptions | null,
+): WalkingFireOptions | null {
+  "use no memo";
+  const weapon = getAttackWeapon(msg);
+  return useActorSnapshot(weapon?.actor ?? null, (actor) => {
+    if (actor === null || weapon === null) return null;
+    const own = actor.items
+      .filter((item) => item.type === c.weapon)
+      .find((item) => item._id === weapon.id);
+    return own === undefined
+      ? null
+      : getOptions(actor, getAttackAbilityName(msg, own.system.ability));
+  });
+}
+
+const useKillingFeverSettings = () =>
+  useSettings((s) => ({
+    useKillingFever: s.useKillingFever,
+    stabilityAbility: s.stabilityAbility,
+  }));
+
+/**
  * How the attacker can pay to walk their fire, or to hit another target with
  * Trail of Cthulhu's automatic fire, from their pools (see
  * `getWalkingFirePaymentsIn`), or null if they can't
@@ -84,21 +116,28 @@ export function useWalkingFireOptions(
   msg: AttackMessage,
 ): WalkingFireOptions | null {
   "use no memo";
-  const weapon = getAttackWeapon(msg);
   const spendNames = useSettings((s) => s.walkingFireSpendAbilities);
-  const fever = useSettings((s) => ({
-    useKillingFever: s.useKillingFever,
-    stabilityAbility: s.stabilityAbility,
-  }));
-  return useActorSnapshot(weapon?.actor ?? null, (actor) => {
-    if (actor === null || weapon === null) return null;
-    const own = actor.items
-      .filter((item) => item.type === c.weapon)
-      .find((item) => item._id === weapon.id);
-    if (own === undefined) return null;
-    const abilityName = own.system.ability;
-    return msg.system.marginAutofire
-      ? getExtraTargetPaymentsIn(actor.items, abilityName, fever)
-      : getWalkingFirePaymentsIn(actor.items, abilityName, spendNames);
-  });
+  const fever = useKillingFeverSettings();
+  return useAttackerPayments(msg, (actor, abilityName) =>
+    msg.system.marginAutofire
+      ? getCombatPointPaymentsIn(actor.items, abilityName, fever)
+      : getWalkingFirePaymentsIn(actor.items, abilityName, spendNames),
+  );
+}
+
+/**
+ * How an investigator can pay for "…And Stay Down!" (see `stayDownRules.ts`),
+ * or null if they can't
+ */
+export function useStayDownOptions(
+  msg: AttackMessage,
+): WalkingFireOptions | null {
+  "use no memo";
+  const isOn = useSettings((s) => s.useStayDown);
+  const fever = useKillingFeverSettings();
+  return useAttackerPayments(msg, (actor, abilityName) =>
+    isOn && actor.type === c.pc
+      ? getCombatPointPaymentsIn(actor.items, abilityName, fever)
+      : null,
+  );
 }
