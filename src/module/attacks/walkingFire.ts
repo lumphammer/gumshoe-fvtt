@@ -1,3 +1,5 @@
+import { changeTogether, poolUpdate } from "../../functions/changeTogether";
+import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { getTranslated } from "../../functions/getTranslated";
 import { settings } from "../../settings/settings";
 import type { AbilityItem } from "../items/exports";
@@ -10,14 +12,13 @@ import {
 import type { WeaponItem } from "../items/weapon";
 import { isWeaponItem } from "../items/weapon";
 import { addTarget, keepLoneShotDryTarget, replaceTarget } from "./attackData";
-import type { AttackMessage } from "./attackTargets";
+import type { AnyRoll, AttackMessage } from "./attackTargets";
 import {
   createAttackTarget,
   fillMissingDamageRolls,
   getAttackData,
   reshareDamageRolls,
   resolveTargetLive,
-  setAttackData,
   showRolls,
 } from "./attackTargets";
 import { getCombatPointPayments } from "./combatPoints";
@@ -28,6 +29,14 @@ import { getWalkingFirePayments } from "./rules";
 export function getAttackWeapon(message: AttackMessage): WeaponItem | null {
   const weapon = fromUuidSync(message.system.weaponUuid);
   return isWeaponItem(weapon) ? weapon : null;
+}
+
+/** The ability they attacked with: the weapon's could have changed since */
+export function getAttackAbilityName(
+  message: AttackMessage,
+  weaponAbilityName: string,
+): string {
+  return message.system.abilityName || weaponAbilityName;
 }
 
 /**
@@ -104,7 +113,7 @@ export function getCombatPointPaymentsLive(
   if (!weapon?.actor) return null;
   return getCombatPointPaymentsIn(
     weapon.actor.items.contents,
-    weapon.system.ability,
+    getAttackAbilityName(message, weapon.system.ability),
     {
       useKillingFever: settings.useKillingFever.get(),
       stabilityAbility: settings.stabilityAbility.get(),
@@ -123,7 +132,7 @@ export function getWalkingFirePaymentsLive(
   }
   return getWalkingFirePaymentsIn(
     actor.items.contents,
-    weapon.system.ability,
+    getAttackAbilityName(message, weapon.system.ability),
     settings.walkingFireSpendAbilities.get(),
   );
 }
@@ -132,39 +141,51 @@ export function getWalkingFirePaymentsLive(
 export type AbilitySpend = { ability: AbilityItem; spend: number };
 
 /**
- * Take points, then do what they're for, giving them back if it goes wrong.
- * (They go first, so nothing else can spend them meanwhile.)
+ * Attackers' payments run one at a time each, whichever card they're for, so
+ * they can't pay for two things with the same point.
  */
-export async function payFor(
-  spends: readonly AbilitySpend[],
-  callback: () => Promise<void>,
+const runExclusiveForAttacker = createKeyedQueue();
+
+export function payingOneAtATime(
+  message: AttackMessage,
+  job: () => Promise<void>,
 ): Promise<void> {
-  const refunds: (() => Promise<void>)[] = [];
-  try {
-    for (const { ability, spend } of spends) {
-      await ability.system.setPool(ability.system.pool - spend);
-      refunds.push(async () => {
-        await ability.system.setPool(ability.system.pool + spend);
-      });
-    }
-    await callback();
-  } catch (error) {
-    for (const refund of refunds.reverse()) {
-      await refund().catch(console.error);
-    }
-    throw error;
-  }
+  return runExclusiveForAttacker(
+    getAttackWeapon(message)?.actor?.uuid ?? "",
+    job,
+  );
+}
+
+/** Take points and change the card: both happen, or neither does */
+export async function payForAttackChange(
+  message: AttackMessage,
+  spends: readonly AbilitySpend[],
+  attack: AttackData,
+): Promise<void> {
+  await changeTogether([
+    ...spends.map(({ ability, spend }) =>
+      poolUpdate(ability, ability.system.pool - spend),
+    ),
+    {
+      action: "update",
+      documentName: "ChatMessage",
+      updates: [{ _id: message.id, system: attack }],
+    },
+  ]);
 }
 
 /**
  * What a payment takes from the attacker's abilities, or a warning saying why
  * they can't make it. Only payments they could choose from right now are
  * allowed, whatever the payment says it costs.
+ *
+ * @param user who's paying. (They can have lost the attacker since.)
  */
 export function planPayment(
   message: AttackMessage,
   payment: WalkingFirePayment,
   options: WalkingFireOptions | null,
+  user: User | null,
 ): { spends: AbilitySpend[] } | { warning: string } {
   const actor = getAttackWeapon(message)?.actor ?? null;
   const live = options?.payments.find(
@@ -184,6 +205,9 @@ export function planPayment(
   ) {
     return { warning: getTranslated("CantFindWalkingFireAbilities") };
   }
+  if (!user || !actor?.testUserPermission(user, "OWNER")) {
+    return { warning: getTranslated("CantSpendTheirPoints") };
+  }
   if (!live.affordable) {
     return { warning: getTranslated("NotEnoughPointsToSpend") };
   }
@@ -201,8 +225,6 @@ type WalkFirePlan = {
   /** the attack with the new target added */
   attack: AttackData;
   target: AttackTargetData;
-  /** what to take from which abilities */
-  spends: AbilitySpend[];
 };
 
 /**
@@ -214,12 +236,14 @@ export function planWalkFire(
   message: AttackMessage,
   payment: WalkingFirePayment,
   token: TokenDocument,
+  user: User | null,
 ): WalkFirePlan | { warning: string } {
   const latest = getAttackData(message);
   const paid = planPayment(
     message,
     payment,
     getWalkingFirePaymentsLive(message),
+    user,
   );
   if (!latest) {
     return { warning: getTranslated("CantFindWalkingFireAbilities") };
@@ -253,7 +277,7 @@ export function planWalkFire(
     return { warning: getTranslated("BurstHasNoBulletsLeft") };
   }
   if ("warning" in paid) return paid;
-  return { attack: withTarget, target, spends: paid.spends };
+  return { attack: withTarget, target };
 }
 
 /**
@@ -270,18 +294,28 @@ export async function walkFireNow(
   token: TokenDocument,
   user: User | null,
 ): Promise<void> {
-  const plan = planWalkFire(message, payment, token);
-  if ("warning" in plan) return;
-
-  await payFor(plan.spends, async () => {
+  await payingOneAtATime(message, async () => {
+    const plan = planWalkFire(message, payment, token, user);
+    if ("warning" in plan) return;
+    let changed: { attack: AttackData; rolls: AnyRoll[] };
     if (plan.attack.marginAutofire) {
-      const reshared = await reshareDamageRolls(plan.attack);
-      await showRolls(reshared.rolls, user);
-      await setAttackData(message, reshared.attack);
-      return;
+      changed = await reshareDamageRolls(plan.attack);
+    } else {
+      const filled = await fillMissingDamageRolls(plan.attack, plan.target);
+      changed = {
+        attack: replaceTarget(filled.attack, filled.target),
+        rolls: filled.rolls,
+      };
     }
-    const filled = await fillMissingDamageRolls(plan.attack, plan.target);
-    await showRolls(filled.rolls, user);
-    await setAttackData(message, replaceTarget(filled.attack, filled.target));
+    await showRolls(changed.rolls, user);
+    // the dice take a while, and the points could have gone meanwhile
+    const paid = planPayment(
+      message,
+      payment,
+      getWalkingFirePaymentsLive(message),
+      user,
+    );
+    if ("warning" in paid) return;
+    await payForAttackChange(message, paid.spends, changed.attack);
   });
 }

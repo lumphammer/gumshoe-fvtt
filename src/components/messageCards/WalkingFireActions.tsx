@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { assertGame } from "../../functions/isGame";
 import type { AttackMessage } from "../../module/attacks/attackTargets";
 import { pickSingleTargetToken } from "../../module/attacks/attackTargets";
 import type {
@@ -47,9 +48,10 @@ export const WalkingFireActions = ({
   // the target is whoever this user has targeted, and if it can't be done,
   // they're the one who needs to know why, so check here before asking
   const onWalk = async (payment: WalkingFirePayment) => {
+    assertGame(game);
     const token = pickSingleTargetToken();
     if (!token?.uuid) return;
-    const plan = planWalkFire(msg, payment, token);
+    const plan = planWalkFire(msg, payment, token, game.user);
     if ("warning" in plan) {
       ui.notifications?.warn(plan.warning);
       return;

@@ -4,18 +4,15 @@ import { isPCActor } from "../actors/pc";
 import { replaceTarget } from "./attackData";
 import type { AttackEdit } from "./attackEdits";
 import type { AttackMessage } from "./attackTargets";
-import {
-  getAttackData,
-  resolveTargetLive,
-  setAttackData,
-} from "./attackTargets";
+import { getAttackData, resolveTargetLive } from "./attackTargets";
 import { getReplaceableRoll, replaceDamageDie } from "./stayDownRules";
 import type { AttackData } from "./types";
 import type { AbilitySpend } from "./walkingFire";
 import {
   getAttackWeapon,
   getCombatPointPaymentsLive,
-  payFor,
+  payForAttackChange,
+  payingOneAtATime,
   planPayment,
 } from "./walkingFire";
 
@@ -28,6 +25,7 @@ export type StayDownEdit = Extract<AttackEdit, { kind: "stayDown" }>;
 export function planStayDown(
   message: AttackMessage,
   { targetId, rollIndex, die, payment }: StayDownEdit,
+  user: User | null,
 ): { attack: AttackData; spends: AbilitySpend[] } | { warning: string } {
   const latest = getAttackData(message);
   const target = latest?.targets.find((t) => t.id === targetId);
@@ -50,6 +48,7 @@ export function planStayDown(
     message,
     payment,
     getCombatPointPaymentsLive(message),
+    user,
   );
   if ("warning" in paid) return paid;
   return {
@@ -69,8 +68,11 @@ export function planStayDown(
 export async function stayDownNow(
   message: AttackMessage,
   edit: StayDownEdit,
+  user: User | null,
 ): Promise<void> {
-  const plan = planStayDown(message, edit);
-  if ("warning" in plan) return;
-  await payFor(plan.spends, () => setAttackData(message, plan.attack));
+  await payingOneAtATime(message, async () => {
+    const plan = planStayDown(message, edit, user);
+    if ("warning" in plan) return;
+    await payForAttackChange(message, plan.spends, plan.attack);
+  });
 }

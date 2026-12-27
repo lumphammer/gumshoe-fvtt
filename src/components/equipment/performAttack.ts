@@ -505,6 +505,7 @@ export const performAttack =
             ...attack,
             weaponJammed: jams,
             weaponUuid: weapon.uuid,
+            abilityName: ability.name,
             weaponName: weapon.name,
             weaponImg: weapon.img ?? "",
             rangeSpend,

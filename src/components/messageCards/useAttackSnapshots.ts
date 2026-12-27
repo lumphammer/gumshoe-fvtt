@@ -21,6 +21,7 @@ import type { AttackTargetData } from "../../module/attacks/types";
 import { getTokenActorsCounter } from "../../module/snapshots/gameStores";
 import type { WalkingFireOptions } from "../../module/attacks/walkingFire";
 import {
+  getAttackAbilityName,
   getAttackWeapon,
   getCombatPointPaymentsIn,
   getWalkingFirePaymentsIn,
@@ -94,7 +95,9 @@ function useAttackerPayments(
     const own = actor.items
       .filter((item) => item.type === c.weapon)
       .find((item) => item._id === weapon.id);
-    return own === undefined ? null : getOptions(actor, own.system.ability);
+    return own === undefined
+      ? null
+      : getOptions(actor, getAttackAbilityName(msg, own.system.ability));
   });
 }
 

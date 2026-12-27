@@ -1,3 +1,4 @@
+import { assertGame } from "../../functions/isGame";
 import type { AttackEdit } from "../../module/attacks/attackEdits";
 import type { AttackMessage } from "../../module/attacks/attackTargets";
 import type { WalkingFirePayment } from "../../module/attacks/rules";
@@ -34,9 +35,10 @@ export const StayDownAction = ({
   if (!options) return null;
 
   const onPay = (payment: WalkingFirePayment) => {
+    assertGame(game);
     const edit = { kind: "stayDown", targetId, ...roll, payment } as const;
     // whoever's asking needs to know why, if it can't be done
-    const plan = planStayDown(msg, edit);
+    const plan = planStayDown(msg, edit, game.user);
     if ("warning" in plan) {
       ui.notifications?.warn(plan.warning);
       return;

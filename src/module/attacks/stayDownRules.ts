@@ -14,20 +14,20 @@ export type ReplaceableRoll = { rollIndex: number; die: number };
  * The damage roll a target would have replaced next: the lowest, if the points
  * spent on the attack beat it. Each payment replaces one die. Null if there
  * isn't one, or the damage is settled. (A Lethality die isn't a number of
- * points of damage, so it can't be replaced.)
+ * points of damage, so it can't be replaced, even while that rule's off.)
  */
 export function getReplaceableRoll(
-  attack: Pick<AttackData, "attackSpend">,
+  attack: Pick<AttackData, "attackSpend" | "lethality">,
   target: Pick<AttackTargetData, "applied" | "damageRolls">,
   resolved: Pick<
     ResolvedAttackTarget,
-    "isHit" | "lethality" | "requiredRollCount" | "missingRollCount"
+    "isHit" | "requiredRollCount" | "missingRollCount"
   >,
 ): ReplaceableRoll | null {
   if (
     target.applied !== null ||
     !resolved.isHit ||
-    resolved.lethality !== null ||
+    attack.lethality !== null ||
     resolved.missingRollCount > 0
   ) {
     return null;

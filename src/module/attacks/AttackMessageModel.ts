@@ -251,6 +251,15 @@ export const attackMessageSchema = {
   ...attackDataSchema,
   /** the weapon, which may be on an unlinked token's actor */
   weaponUuid: new StringField({ nullable: false, required: true }),
+  /**
+   * the ability they attacked with, in case the weapon's changes. (Older cards
+   * don't have it: see `getAttackAbilityName`.)
+   */
+  abilityName: new StringField({
+    nullable: false,
+    required: true,
+    initial: "",
+  }),
   /** snapshots, in case the weapon goes away */
   weaponName: new StringField({ nullable: false, required: true }),
   weaponImg: new StringField({ nullable: false, required: true }),

@@ -167,6 +167,70 @@ test.describe("…And Stay Down!", () => {
     expect(await getPools(page, pcId)).toEqual([0, -3]);
   });
 
+  test("paying is all or nothing, from the ability they attacked with", async ({
+    page,
+  }) => {
+    const {
+      pcId,
+      weaponId,
+      npcTokenIds: [cultist],
+    } = await setUpFight(page, { weapon: pistol });
+    await updateAbility(page, pcId, "Stability", { rating: 1, pool: 1 });
+    const fire = async () => {
+      const sheet = await shoot(page, {
+        pcId,
+        weaponId,
+        tokenId: cultist,
+        spend: 2,
+        die: 1,
+      });
+      await sheet
+        .getByRole("button", { name: "Fire Weapon at Cultist 1" })
+        .click();
+    };
+    await fire();
+    await expect(page.getByTestId("stay-down")).toHaveCount(1);
+    await fire();
+    await expect(page.getByTestId("stay-down")).toHaveCount(2);
+    await updateAbility(page, pcId, "Firearms", { pool: 1 });
+    // it's a club now, but these were shots
+    await page.evaluate(
+      async ({ pcId, weaponId }) => {
+        await game.actors
+          .get(pcId)!
+          .items.get(weaponId)!
+          .update({ system: { ability: "Weapons" } });
+      },
+      { pcId, weaponId },
+    );
+
+    // something won't let the points go
+    await page.evaluate(() => {
+      Hooks.once("preUpdateItem", () => false);
+      // (it's reported as an unhandled rejection)
+      window.addEventListener("unhandledrejection", (e) => e.preventDefault(), {
+        once: true,
+      });
+    });
+    const card = lastChatMessage(page);
+    const pay = card.getByRole("button", { name: "1 Firearms" });
+    await pay.click();
+    await expect(pay).toBeEnabled();
+    await expect(card).not.toContainText("2 instead of 1");
+    expect((await getPools(page, pcId))[0]).toBe(1);
+
+    // one point, two cards at once
+    const buttons = page
+      .getByTestId("stay-down")
+      .getByRole("button", { name: "1 Firearms" });
+    await buttons.evaluateAll((all) => {
+      for (const button of all) (button as HTMLButtonElement).click();
+    });
+    await expect(page.getByText("2 instead of 1")).toHaveCount(1);
+    await expect(page.getByTestId("stay-down")).toHaveCount(1);
+    expect((await getPools(page, pcId))[0]).toBe(0);
+  });
+
   test("it isn't offered when it wouldn't help", async ({ page }) => {
     const {
       pcId,

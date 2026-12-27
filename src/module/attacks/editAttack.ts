@@ -170,7 +170,7 @@ async function performAttackEditNow(
       return;
     }
     case "stayDown":
-      await stayDownNow(message, edit);
+      await stayDownNow(message, edit, user);
       return;
     case "applyDamage":
       await applyAttackDamageNow(message, edit.targetId, edit.undo);

@@ -186,6 +186,7 @@ test.describe("attacks", () => {
     await sheet.getByRole("button", { name: /^Fire Weapon/ }).click();
     // 4 + 2 = 6: a margin of 3, so one to share
     const card = lastChatMessage(player);
+    await expect(card).toContainText("Cultist 1");
     await targetTokens(player, [second]);
     await card.getByRole("button", { name: "1 Firearms", exact: true }).click();
     await expect(card).toContainText("Cultist 2");

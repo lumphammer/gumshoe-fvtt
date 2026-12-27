@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fullAutoLethality } from "./lethality";
 import { getReplaceableRoll, replaceDamageDie } from "./stayDownRules";
 import type { AttackTargetData } from "./types";
 
@@ -11,7 +12,6 @@ const roll = (die: number, rolledDie: number | null = null) => ({
 
 const hit = {
   isHit: true,
-  lethality: null,
   requiredRollCount: 1,
   missingRollCount: 0,
 };
@@ -35,7 +35,7 @@ const makeTarget = (
   applied: null,
 });
 
-const attack = { attackSpend: 5 };
+const attack = { attackSpend: 5, lethality: null };
 
 describe("getReplaceableRoll", () => {
   it("offers a die the spend beats", () => {
@@ -49,7 +49,11 @@ describe("getReplaceableRoll", () => {
   });
   it("beats a 6, with more than 6 spent", () => {
     expect(
-      getReplaceableRoll({ attackSpend: 8 }, makeTarget(roll(6)), hit),
+      getReplaceableRoll(
+        { ...attack, attackSpend: 8 },
+        makeTarget(roll(6)),
+        hit,
+      ),
     ).toEqual({ rollIndex: 0, die: 6 });
   });
   it("starts with the lowest that hasn't been replaced or gone unused", () => {
@@ -65,13 +69,16 @@ describe("getReplaceableRoll", () => {
     const target = makeTarget(roll(1));
     for (const change of [
       { isHit: false },
-      { lethality: { rating: 1, isAutomatic: false } as never },
       { missingRollCount: 1, requiredRollCount: 2 },
     ]) {
       expect(
         getReplaceableRoll(attack, target, { ...hit, ...change }),
       ).toBeNull();
     }
+    const lethality = fullAutoLethality;
+    expect(
+      getReplaceableRoll({ ...attack, lethality }, target, hit),
+    ).toBeNull();
   });
   it("is too late once the damage has been applied", () => {
     const applied = { previousHealth: 10, newHealth: 7 };

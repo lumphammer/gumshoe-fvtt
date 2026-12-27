@@ -546,6 +546,7 @@
   "investigator.AndStayDown": "…And Stay Down!",
   "investigator.StayDownHint": "Count the {Die} as {Spend}, the points you spent to attack, for:",
   "investigator.StayDownReplaced": "{Spend} instead of {Die}",
+  "investigator.CantSpendTheirPoints": "You can’t spend the attacker’s points any more.",
   "investigator.StayDownTooLate": "That damage has changed, so there’s nothing to replace.",
   "investigator.AbilityWhichClearsJams": "Ability which clears jams",
   "investigator.FullAutoPoints": "Full-auto points",
