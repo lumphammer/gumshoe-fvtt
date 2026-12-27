@@ -137,8 +137,12 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const [bonusPool, setBonusPool] = useState(0);
   // an extra die, if it's allowed (Mastery: Trail of Cthulhu 2e, PG p. 85)
   const [extraDieWanted, setExtraDieWanted] = useState(false);
-  // where it's aimed, by name: the settings can change under it
-  const [calledShotName, setCalledShotName] = useState("");
+  // where it's aimed: its place in the settings' list (names can be repeated),
+  // and its name, as the list can change under it
+  const [calledShotPick, setCalledShotPick] = useState<{
+    index: number;
+    name: string;
+  } | null>(null);
   const [fireMode, setFireMode] = useState<FireMode>("single");
   // by name: which ranges are offered can change under it
   const [rangeName, setRangeName] = useState<string | null>(null);
@@ -317,17 +321,22 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     canCallShot(effectiveFireMode) &&
     effectiveRange !== undefined
       ? settings.calledShotLocations
-          .filter((location) => location.name.trim() !== "")
-          .map((location) =>
-            getCalledShot(location, {
+          .map((location, index) => ({
+            index,
+            shot: getCalledShot(location, {
               isUnarmed: isUnarmedAbility(abilityName, settings.unarmedAbility),
               isGunfire: system.isGunfire,
+              usesLethality:
+                settings.useLethalityAndAutofire && system.lethality !== null,
               rangeName: effectiveRange.name,
             }),
-          )
+          }))
+          .filter(({ shot }) => shot.name.trim() !== "")
       : [];
-  const calledShot =
-    calledShots.find((shot) => shot.name === calledShotName) ?? null;
+  const calledShot = calledShots.find(
+    ({ index, shot }) =>
+      index === calledShotPick?.index && shot.name === calledShotPick.name,
+  );
 
   const extraAbilities = fromActor.fullAutoAbilities
     .filter((extra) => extra._id !== ability?._id)
@@ -378,9 +387,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       resetExtraSpends: () => setExtraSpendsByName({}),
       extraDie,
       setExtraDie: setExtraDieWanted,
-      calledShot,
-      clearCalledShot: () => setCalledShotName(""),
-      restoreCalledShot: () => setCalledShotName(calledShotName),
+      calledShot: calledShot?.shot ?? null,
+      clearCalledShot: () => setCalledShotPick(null),
+      restoreCalledShot: () => setCalledShotPick(calledShotPick),
     })({
       rangeName: effectiveRange.name,
       rangeDamage: effectiveRange.damage,
@@ -622,13 +631,22 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         {calledShots.length > 0 && (
           <GridField label="Called shot">
             <Select
-              value={calledShot?.name ?? ""}
-              onChange={(e) => setCalledShotName(e.currentTarget.value)}
+              value={calledShot?.index ?? ""}
+              onChange={(e) => {
+                const picked = calledShots.find(
+                  ({ index }) => String(index) === e.currentTarget.value,
+                );
+                setCalledShotPick(
+                  picked
+                    ? { index: picked.index, name: picked.shot.name }
+                    : null,
+                );
+              }}
               className={css({ width: "100%" })}
             >
               <option value="">{getTranslated("None")}</option>
-              {calledShots.map((shot, i) => (
-                <option key={i} value={shot.name}>
+              {calledShots.map(({ index, shot }) => (
+                <option key={index} value={index}>
                   {`${shot.name} (${calledShotEffects(shot)})`}
                 </option>
               ))}

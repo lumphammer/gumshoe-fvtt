@@ -23,17 +23,20 @@ export function canCallShot(fireMode: FireMode): boolean {
 /**
  * What aiming somewhere does. An unarmed blow does its extra damage in
  * different places from a weapon. A gunshot at point blank is already assumed
- * to hit something vital, so it gets none.
+ * to hit something vital, so it gets none, and Lethality doesn't add damage up
+ * at all: it only looks at the die.
  */
 export function getCalledShot(
   location: CalledShotLocation,
   {
     isUnarmed,
     isGunfire,
+    usesLethality,
     rangeName,
   }: {
     isUnarmed: boolean;
     isGunfire: boolean;
+    usesLethality: boolean;
     /** e.g. "point blank" (see `WeaponAttackPanel`) */
     rangeName: string;
   },
@@ -41,11 +44,12 @@ export function getCalledShot(
   return {
     name: location.name,
     hitThresholdModifier: location.hitThreshold,
-    damageModifier: isUnarmed
-      ? location.unarmedDamage
-      : isGunfire && rangeName === "point blank"
+    damageModifier:
+      usesLethality || (!isUnarmed && isGunfire && rangeName === "point blank")
         ? 0
-        : location.weaponDamage,
+        : isUnarmed
+          ? location.unarmedDamage
+          : location.weaponDamage,
   };
 }
 

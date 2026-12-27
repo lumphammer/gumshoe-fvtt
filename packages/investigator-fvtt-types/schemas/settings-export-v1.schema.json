@@ -494,16 +494,19 @@
           "type": "string"
         },
         "hitThreshold": {
-          "type": "number",
-          "description": "added to the target's Hit Threshold"
+          "type": "integer",
+          "description": "added to the target's Hit Threshold",
+          "minimum": 0
         },
         "weaponDamage": {
-          "type": "number",
-          "description": "extra damage with a weapon (but not from a gun at point blank)"
+          "type": "integer",
+          "description": "extra damage with a weapon (but not from a gun at point blank)",
+          "minimum": 0
         },
         "unarmedDamage": {
-          "type": "number",
-          "description": "extra damage from an unarmed blow"
+          "type": "integer",
+          "description": "extra damage from an unarmed blow",
+          "minimum": 0
         }
       },
       "required": ["name", "hitThreshold", "weaponDamage", "unarmedDamage"],

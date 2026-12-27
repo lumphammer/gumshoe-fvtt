@@ -912,11 +912,23 @@ export interface StabilityStatesSettings {
 /** Somewhere an attack can be aimed, and what that does to it */
 export interface CalledShotLocation {
   name: string;
-  /** added to the target's Hit Threshold */
+  /**
+   * added to the target's Hit Threshold
+   * @asType integer
+   * @minimum 0
+   */
   hitThreshold: number;
-  /** extra damage with a weapon (but not from a gun at point blank) */
+  /**
+   * extra damage with a weapon (but not from a gun at point blank)
+   * @asType integer
+   * @minimum 0
+   */
   weaponDamage: number;
-  /** extra damage from an unarmed blow */
+  /**
+   * extra damage from an unarmed blow
+   * @asType integer
+   * @minimum 0
+   */
   unarmedDamage: number;
 }
 

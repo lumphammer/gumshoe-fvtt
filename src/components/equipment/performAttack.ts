@@ -283,13 +283,14 @@ export const performAttack =
         const newPool = payment.pool;
         await ability?.system.setPool(newPool);
         refunds.push(async () => {
+          // (first, as it doesn't need the points back)
+          restoreCalledShot?.();
           await ability?.system.setPool(
             ability.system.pool + (currentPool - newPool),
           );
           setBonusPool(bonusPool);
           setSpend(spend);
           setExtraDie?.(extraDie);
-          restoreCalledShot?.();
         });
         setBonusPool(payment.bonusPool);
         setSpend(0);

@@ -16,9 +16,9 @@ const heart = {
 };
 const eye = { name: "Eye", hitThreshold: 4, weaponDamage: 0, unarmedDamage: 3 };
 
-const pistol = { isUnarmed: false, isGunfire: true };
-const knife = { isUnarmed: false, isGunfire: false };
-const fist = { isUnarmed: true, isGunfire: false };
+const pistol = { isUnarmed: false, isGunfire: true, usesLethality: false };
+const knife = { isUnarmed: false, isGunfire: false, usesLethality: false };
+const fist = { isUnarmed: true, isGunfire: false, usesLethality: false };
 
 describe("getCalledShot", () => {
   it("adds a weapon's damage", () => {
@@ -37,6 +37,16 @@ describe("getCalledShot", () => {
   it("does no more damage with a gun at point blank, but is still harder", () => {
     expect(
       getCalledShot(heart, { ...pistol, rangeName: "point blank" }),
+    ).toEqual({ name: "Heart", hitThresholdModifier: 3, damageModifier: 0 });
+  });
+
+  it("does no more damage with Lethality, which only uses the die", () => {
+    expect(
+      getCalledShot(heart, {
+        ...pistol,
+        usesLethality: true,
+        rangeName: "close range",
+      }),
     ).toEqual({ name: "Heart", hitThresholdModifier: 3, damageModifier: 0 });
   });
 

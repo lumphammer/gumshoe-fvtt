@@ -44,8 +44,7 @@ test.describe("attacks", () => {
     await expect(calledShot).toHaveValue("");
 
     await forceDice(page, 6);
-    await calledShot.selectOption({ index: 3 });
-    await expect(calledShot).toHaveValue("Head");
+    await calledShot.selectOption("Head (Hit Threshold +2, damage +2)");
     await attack.click();
     await expect(card).toContainText("10 → 2");
     await card.getByRole("button", { name: "Apply damage" }).click();
@@ -64,48 +63,77 @@ test.describe("attacks", () => {
     const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
     const throat = sheet
       .getByLabel("Called shot")
-      .locator('option[value="Throat"]');
+      .locator("option", { hasText: "Throat" });
     await expect(throat).toHaveText("Throat (Hit Threshold +3)");
     await sheet.locator("label", { hasText: "· 2" }).click();
     await expect(throat).toHaveText("Throat (Hit Threshold +3, damage +2)");
 
-    const eye = sheet.getByLabel("Called shot").locator('option[value="Eye"]');
+    const eye = sheet
+      .getByLabel("Called shot")
+      .locator("option", { hasText: "Eye" });
     await expect(eye).toHaveText("Eye (Hit Threshold +4)");
     await setSettings(page, { unarmedAbility: "Firearms" });
     await expect(eye).toHaveText("Eye (Hit Threshold +4, damage +3)");
   });
+
+  test("places with the same name are told apart", async ({ page }) => {
+    const { pcId, weaponId } = await setUpFight(page, { weapon: knife });
+    const head = { name: "Head", weaponDamage: 0, unarmedDamage: 0 };
+    await setSettings(page, {
+      useCalledShots: true,
+      calledShotLocations: [
+        { ...head, hitThreshold: 2 },
+        { ...head, hitThreshold: 5 },
+      ],
+    });
+    const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
+    await sheet
+      .getByLabel("Called shot")
+      .selectOption("Head (Hit Threshold +5)");
+    await sheet.getByRole("button", { name: "Attack with Weapon" }).click();
+    await expect(lastChatMessage(page).getByTestId("called-shot")).toHaveText(
+      "Called shot: Head (Hit Threshold +5)",
+    );
+  });
 });
 
-test("the settings page edits the locations", async ({ page }) => {
-  await applyPreset(page, "Fall of DELTA GREEN (built-in)");
-  const app = await openSystemSettings(page);
-  await goTo(app, "Combat", "Called shots");
-  const settingsPage = app.getByTestId("called-shots-settings");
-  await expect(
-    settingsPage.getByLabel("Ability for unarmed attacks"),
-  ).toHaveValue("Unarmed Combat");
-  await expect(settingsPage.getByLabel("Throat: Weapon damage")).toHaveValue(
-    "3",
-  );
+test.describe("settings", () => {
+  test.afterEach(async ({ page }) => {
+    // the default
+    await applyPreset(page, "Trail of Cthulhu (built-in)");
+  });
 
-  await settingsPage.getByRole("button", { name: "Delete: Torso" }).click();
-  await settingsPage.getByRole("button", { name: "Add another" }).click();
-  await settingsPage.getByLabel("Location").last().fill("Tentacle");
-  await settingsPage.getByLabel("Tentacle: Hit Threshold").fill("1");
-  await app.getByRole("button", { name: "Save changes" }).click();
-  await expect(app).toBeHidden();
-  const locations = await page.evaluate(
-    () =>
-      // @ts-expect-error the e2e types don't know the system's settings
-      game.settings.get("investigator", "calledShotLocations") as unknown as {
-        name: string;
-      }[],
-  );
-  expect(locations.map((location) => location.name)).not.toContain("Torso");
-  expect(locations.at(-1)).toEqual({
-    name: "Tentacle",
-    hitThreshold: 1,
-    weaponDamage: 0,
-    unarmedDamage: 0,
+  test("the settings page edits the locations", async ({ page }) => {
+    await applyPreset(page, "Fall of DELTA GREEN (built-in)");
+    const app = await openSystemSettings(page);
+    await goTo(app, "Combat", "Called shots");
+    const settingsPage = app.getByTestId("called-shots-settings");
+    await expect(
+      settingsPage.getByLabel("Ability for unarmed attacks"),
+    ).toHaveValue("Unarmed Combat");
+    await expect(settingsPage.getByLabel("Throat: Weapon damage")).toHaveValue(
+      "3",
+    );
+
+    await settingsPage.getByRole("button", { name: "Delete: Torso" }).click();
+    await settingsPage.getByRole("button", { name: "Add another" }).click();
+    await settingsPage.getByLabel("Location").last().fill("Tentacle");
+    await settingsPage.getByLabel("Tentacle: Hit Threshold").fill("1");
+    await app.getByRole("button", { name: "Save changes" }).click();
+    await expect(app).toBeHidden();
+    const locations = await page.evaluate(
+      () =>
+        // @ts-expect-error the e2e types don't know the system's settings
+        game.settings.get("investigator", "calledShotLocations") as unknown as {
+          name: string;
+        }[],
+    );
+    expect(locations.map((location) => location.name)).not.toContain("Torso");
+    expect(locations.at(-1)).toEqual({
+      name: "Tentacle",
+      hitThreshold: 1,
+      weaponDamage: 0,
+      unarmedDamage: 0,
+    });
   });
 });
