@@ -257,6 +257,10 @@ descriptive text.
   (`rolledDie` keeps the real one), so it follows the roll if it moves to
   another target. Its price, and an extra target's in Trail's automatic fire,
   come from `combatPoints.ts`, which is where A Killing Fever applies.
+- With `useEmptyGuns`, guns which use ammo have a `loadState` instead of a count
+  (`attacks/emptyGunRules.ts`), and `ammo` is left alone in case the rule is
+  turned off. Ask `runsOutOnOne` which kind a weapon is. A 1 which already
+  means something else (a jam, a damaging failure) doesn't find the gun empty.
 - Running away from a fight (`module/fleeing`) is an ordinary test that knows
   how many foes there are (`fleeingFrom`). Foundry makes every new token
   hostile, PCs' too, so never take a PC's disposition at its word.

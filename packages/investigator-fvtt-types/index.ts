@@ -702,6 +702,12 @@ export interface PresetV1 {
    */
   useStayDown?: boolean;
   /**
+   * Trail of Cthulhu 2e, optional (Purist, PG p. 94): guns don't count ammo.
+   * Instead, after the first shot, a 1 finds the gun empty: the attack misses,
+   * and the gun must be reloaded. Defaults to off.
+   */
+  useEmptyGuns?: boolean;
+  /**
    * Trail of Cthulhu 2e, optional (PG p. 94): pay 2 Stability (see
    * `stabilityAbility`), even below 0, instead of a point of the weapon's
    * ability to hit another target, or for "…And Stay Down!". Only applies with

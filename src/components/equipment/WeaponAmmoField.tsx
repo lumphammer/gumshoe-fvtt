@@ -3,11 +3,14 @@ import { memo } from "react";
 import { getTranslated } from "../../functions/getTranslated";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
+import { useSettings } from "../../hooks/useSettings";
+import { runsOutOnOne } from "../../module/attacks/emptyGunRules";
 import type { WeaponItem } from "../../module/items/weapon";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 import { Button } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { Translate } from "../Translate";
+import { LoadStateSelect } from "./LoadStateSelect";
 import { css } from "../../styled-system/css";
 
 type WeaponAmmoFieldProps = {
@@ -23,31 +26,51 @@ type WeaponAmmoFieldProps = {
 export const WeaponAmmoField = memo(function WeaponAmmoField({
   weapon,
 }: WeaponAmmoFieldProps) {
-  const { usesAmmo, ammo } = useItemSelector(weapon, (snapshot) => ({
+  const system = useItemSelector(weapon, (snapshot) => ({
     usesAmmo: snapshot.system.usesAmmo,
+    isGunfire: snapshot.system.isGunfire,
     ammo: snapshot.system.ammo,
+    loadState: snapshot.system.loadState,
   }));
-  const { setAmmo, reload } = useSystemMethods(weapon);
+  const { usesAmmo, ammo } = system;
+  const useEmptyGuns = useSettings((s) => s.useEmptyGuns);
+  const emptyOnOne = runsOutOnOne(system, { useEmptyGuns });
+  const { setAmmo, setLoadState, reload } = useSystemMethods(weapon);
 
   if (!usesAmmo) {
     return null;
   }
 
   return (
-    <GridField label={`${getTranslated("Ammo")}/${ammo.max}:`} noTranslate>
+    <GridField
+      label={
+        emptyOnOne
+          ? getTranslated("Ammo")
+          : `${getTranslated("Ammo")}/${ammo.max}:`
+      }
+      noTranslate
+    >
       <div
         className={css({
           display: "flex",
           flexDirection: "row",
         })}
       >
-        <AsyncNumberInput
-          className={css({ flex: "[1]" })}
-          min={0}
-          max={ammo.max}
-          value={ammo.value}
-          onChange={setAmmo}
-        />
+        {emptyOnOne ? (
+          <LoadStateSelect
+            className={css({ flex: "[1]" })}
+            value={system.loadState}
+            onChange={setLoadState}
+          />
+        ) : (
+          <AsyncNumberInput
+            className={css({ flex: "[1]" })}
+            min={0}
+            max={ammo.max}
+            value={ammo.value}
+            onChange={setAmmo}
+          />
+        )}
         <Button
           className={css({
             flexBasis: "min-content",

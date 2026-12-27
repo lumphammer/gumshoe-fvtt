@@ -216,21 +216,24 @@ export function getEffectiveHitThreshold({
 }
 
 /**
- * Does the attack hit? It does if it meets the Hit Threshold, unless the
- * attacker had no rating in the ability and its rules make a 1 a damaging
- * failure.
+ * Does the attack hit? It does if it meets the Hit Threshold, unless the gun
+ * turned out to be empty (see `emptyGunRules.ts`), or the attacker had no
+ * rating in the ability and its rules make a 1 a damaging failure.
  */
 export function isAttackHit({
   hitTotal,
   hitDie,
   hitThreshold,
   oneIsDamagingFailure,
+  gunFoundEmpty,
 }: {
   hitTotal: number;
   hitDie: number;
   hitThreshold: number;
   oneIsDamagingFailure: boolean;
+  gunFoundEmpty: boolean;
 }): boolean {
+  if (gunFoundEmpty) return false;
   if (oneIsDamagingFailure && hitDie === 1) return false;
   return hitTotal >= hitThreshold;
 }

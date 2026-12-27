@@ -116,6 +116,7 @@ export function resolveAttackTarget(
     hitDie: attack.hitDie,
     hitThreshold,
     oneIsDamagingFailure: attack.oneIsDamagingFailure,
+    gunFoundEmpty: attack.gunFoundEmpty,
   });
   const isBurst = attack.fireMode === "burst";
   // a burst only has so many bullets, even walked across several targets

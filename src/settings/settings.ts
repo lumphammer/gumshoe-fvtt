@@ -343,6 +343,11 @@ export const settings = {
     name: "Use “…And Stay Down!”?",
     default: defaultSettings.useStayDown,
   }),
+  useEmptyGuns: createSettingBoolean({
+    key: "useEmptyGuns",
+    name: "Do guns run out on a roll of 1, instead of counting ammo?",
+    default: defaultSettings.useEmptyGuns,
+  }),
   useKillingFever: createSettingBoolean({
     key: "useKillingFever",
     name: "Use A Killing Fever?",

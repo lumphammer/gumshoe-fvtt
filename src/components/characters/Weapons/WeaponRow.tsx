@@ -4,7 +4,10 @@ import { useDragStart } from "../../../hooks/useDragStart";
 import { openSheet } from "../../../functions/openSheet";
 import { getTranslated } from "../../../functions/getTranslated";
 import { useItemSelector } from "../../../hooks/useItemSnapshot";
+import { useSettings } from "../../../hooks/useSettings";
+import { runsOutOnOne } from "../../../module/attacks/emptyGunRules";
 import type { WeaponItem } from "../../../module/items/weapon";
+import { loadStateText } from "../../equipment/LoadStateSelect";
 import { DeleteItemButton } from "../../inputs/DeleteItemButton";
 import { Toggle } from "../../inputs/Toggle";
 import { ItemNameWithIcon } from "../ItemNameWithIcon";
@@ -32,9 +35,12 @@ export const WeaponRow = memo(function WeaponRow({
     name: snapshot.name,
     img: snapshot.img,
     usesAmmo: snapshot.system.usesAmmo,
+    isGunfire: snapshot.system.isGunfire,
     ammo: snapshot.system.ammo,
+    loadState: snapshot.system.loadState,
     ability: snapshot.system.ability,
   }));
+  const useEmptyGuns = useSettings((s) => s.useEmptyGuns);
   const onDragStart = useDragStart();
 
   const openWeaponSheet = () => {
@@ -79,7 +85,11 @@ export const WeaponRow = memo(function WeaponRow({
       >
         <ItemNameWithIcon item={row} />
         <span className={css({ textAlign: "center" })}>
-          {row.usesAmmo ? `${row.ammo.value}/${row.ammo.max}` : "—"}
+          {runsOutOnOne(row, { useEmptyGuns })
+            ? getTranslated(loadStateText[row.loadState])
+            : row.usesAmmo
+              ? `${row.ammo.value}/${row.ammo.max}`
+              : "—"}
         </span>
         <span className={css({ overflow: "hidden", textOverflow: "ellipsis" })}>
           {row.ability}

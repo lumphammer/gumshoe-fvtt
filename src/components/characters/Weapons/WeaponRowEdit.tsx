@@ -4,7 +4,9 @@ import { confirmAndDeleteItem } from "../../../functions/confirmAndDeleteItem";
 import { useItemSelector } from "../../../hooks/useItemSnapshot";
 import { useSettings } from "../../../hooks/useSettings";
 import { useSystemMethods } from "../../../hooks/useSystemMethods";
+import { runsOutOnOne } from "../../../module/attacks/emptyGunRules";
 import type { WeaponItem } from "../../../module/items/weapon";
+import { LoadStateSelect } from "../../equipment/LoadStateSelect";
 import { AsyncNumberInput } from "../../inputs/AsyncNumberInput";
 import { AsyncTextInput } from "../../inputs/AsyncTextInput";
 import { Button } from "../../inputs/Button";
@@ -50,14 +52,20 @@ export const WeaponRowEdit = memo(function WeaponRowEdit({
     extendedRangeDamage: s.extendedRangeDamage,
     ability: s.ability,
     usesAmmo: s.usesAmmo,
+    isGunfire: s.isGunfire,
     ammo: s.ammo,
+    loadState: s.loadState,
     notes: s.notes,
   }));
   const m = useSystemMethods(weapon);
-  const { useExtendedRange, combatAbilities } = useSettings((s) => ({
-    useExtendedRange: s.useExtendedRange,
-    combatAbilities: s.combatAbilities,
-  }));
+  const { useExtendedRange, combatAbilities, useEmptyGuns } = useSettings(
+    (s) => ({
+      useExtendedRange: s.useExtendedRange,
+      combatAbilities: s.combatAbilities,
+      useEmptyGuns: s.useEmptyGuns,
+    }),
+  );
+  const emptyOnOne = runsOutOnOne(row, { useEmptyGuns });
   const hasExtendedRange = useExtendedRange && row.isExtendedRange;
 
   // the bands, nearest first: < turns off the furthest one that's on, > turns
@@ -206,7 +214,10 @@ export const WeaponRowEdit = memo(function WeaponRowEdit({
             Use ammo? <Toggle checked={row.usesAmmo} onChange={m.setUsesAmmo} />
           </label>
         </div>
-        {row.usesAmmo && (
+        {emptyOnOne && (
+          <LoadStateSelect value={row.loadState} onChange={m.setLoadState} />
+        )}
+        {row.usesAmmo && !emptyOnOne && (
           <>
             Current
             <AsyncNumberInput

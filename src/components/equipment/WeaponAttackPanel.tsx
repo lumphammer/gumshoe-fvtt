@@ -35,6 +35,7 @@ import {
   getFullAutoPoolLeft,
   isMarginAutofire,
 } from "../../module/attacks/marginAutofire";
+import { runsOutOnOne } from "../../module/attacks/emptyGunRules";
 import type { FireMode } from "../../module/attacks/rules";
 import {
   getAvailableFireModes,
@@ -168,6 +169,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const settings = useSettings((s) => ({
     useExtendedRange: s.useExtendedRange,
     useDamageApplication: s.useDamageApplication,
+    useEmptyGuns: s.useEmptyGuns,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useShotDryAndJams: s.useShotDryAndJams,
     useMarginAutofire: s.useMarginAutofire,
@@ -382,7 +384,13 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     minimumSpend,
   });
 
-  const ammoFail = !hasAmmoFor(system, effectiveFireMode, marginAutofire);
+  const emptyOnOne = runsOutOnOne(system, settings);
+  const ammoFail = !hasAmmoFor(
+    system,
+    effectiveFireMode,
+    marginAutofire,
+    emptyOnOne,
+  );
   const isJammed =
     (autofireRules === "margin" ||
       (settings.useLethalityAndAutofire && settings.useShotDryAndJams)) &&
@@ -501,7 +509,9 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     blockers.push({
       key: "ammo",
       message: getTranslated(
-        system.ammo.value > 0 ? "Not enough ammo" : "Out of ammo",
+        !emptyOnOne && system.ammo.value > 0
+          ? "Not enough ammo"
+          : "Out of ammo",
       ),
     });
   }
@@ -579,6 +589,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
                   system,
                   mode,
                   isMarginAutofire(mode, autofireRules),
+                  emptyOnOne,
                 ),
               }))}
             />
