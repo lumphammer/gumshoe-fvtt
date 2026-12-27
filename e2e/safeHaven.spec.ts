@@ -146,7 +146,7 @@ test.describe("with the canvas", () => {
     joinAs,
   }) => {
     const victimId = await createTiredPC(page, "Mark");
-    const { player } = await setUpPlayerTest(page, joinAs, "Forger");
+    const { player } = await setUpPlayerTest(page, joinAs, "Haven forger");
     await setSettings(page, { havenRefreshCount: 3 });
     await player.evaluate(async (victimId) => {
       const actor = game.actors.get(victimId)!;
