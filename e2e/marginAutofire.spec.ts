@@ -329,3 +329,65 @@ test("a world picks its automatic fire rules", async ({ page }) => {
   await sheet.getByLabel("Fire modes").selectOption("single");
   await expect(sheet.getByLabel("Full-auto points")).toHaveCount(0);
 });
+
+test("the gun's points come back with a full, 24h or safe haven refresh", async ({
+  page,
+}) => {
+  await setSettings(page, { havenRefreshCount: 1 });
+  const pcId = await createActor(page, { name: "Rested", type: "pc" });
+  await updateAbility(page, pcId, "Athletics", { rating: 4, pool: 1 });
+  const used = { combatId: null, points: 2 };
+  const weaponId = await createOwnedItem(page, pcId, {
+    name: "Rested gun",
+    type: "weapon",
+    system: { ...tommyGun, fullAutoPoolUsed: used },
+  });
+  const getUsed = () =>
+    page.evaluate(
+      ({ pcId, weaponId }) =>
+        (
+          game.actors.get(pcId)!.items.get(weaponId)!.system.toObject() as {
+            fullAutoPoolUsed?: unknown;
+          }
+        ).fullAutoPoolUsed,
+      { pcId, weaponId },
+    );
+  const useThem = () =>
+    page.evaluate(
+      async ({ pcId, weaponId, used }) => {
+        await game.actors
+          .get(pcId)!
+          .items.get(weaponId)!
+          .update({ system: { fullAutoPoolUsed: used } });
+      },
+      { pcId, weaponId, used },
+    );
+
+  for (const refresh of ["refresh", "refresh24h"]) {
+    await useThem();
+    expect(await getUsed()).toEqual(used);
+    await page.evaluate(
+      async ({ pcId, refresh }) => {
+        const system = game.actors.get(pcId)!.system as unknown as Record<
+          string,
+          () => Promise<void>
+        >;
+        await system[refresh]();
+      },
+      { pcId, refresh },
+    );
+    expect(await getUsed()).toBeNull();
+  }
+
+  await useThem();
+  await updateAbility(page, pcId, "Athletics", { pool: 1 });
+  const sheet = await openSheet(page, `Actor.${pcId}`);
+  await sheet.getByRole("button", { name: "Safe Haven" }).click();
+  const panel = sheet.getByTestId("safe-haven-panel");
+  await panel.getByLabel("Athletics", { exact: true }).locator("..").click();
+  await panel.getByRole("button", { name: "Refresh 1 of 1" }).click();
+  await expect.poll(getUsed).toBeNull();
+  // it wasn't safe after all
+  await lastChatMessage(page).getByRole("button", { name: "Undo" }).click();
+  await expect.poll(getUsed).toEqual(used);
+});

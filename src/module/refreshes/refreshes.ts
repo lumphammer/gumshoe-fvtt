@@ -2,12 +2,16 @@
 // says what was refreshed, and can take it back again.
 
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
+import type { BatchOperation } from "../../functions/changeTogether";
 import { changeTogether, poolUpdate } from "../../functions/changeTogether";
 import { assertGame } from "../../functions/isGame";
 import { settings } from "../../settings/settings";
 import type { PCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
 import { isAbilityItem } from "../items/exports";
+import { getUsedFullAutoPools } from "../items/fullAutoPools";
+import type { FullAutoPoolUsed } from "../attacks/marginAutofire";
+import { isWeaponItem } from "../items/weapon";
 import { canUser } from "../permissions";
 import type { RefreshMessage } from "./RefreshMessageModel";
 import { getRefreshedActor, isRefreshGenuine } from "./RefreshMessageModel";
@@ -16,6 +20,18 @@ import { getPoolWithoutRefresh, getPoolWithPoints } from "./rules";
 import { getTranslated } from "../../functions/getTranslated";
 import type { DriveChoice, DriverKind } from "../drives/rules";
 import { getPoolAfterDrive } from "../drives/rules";
+
+/** An update to the points a weapon's used for firing full-auto, for a batch */
+const fullAutoPoolUpdate = (
+  actor: Actor,
+  id: string,
+  fullAutoPoolUsed: FullAutoPoolUsed | null,
+): BatchOperation => ({
+  action: "update",
+  documentName: "Item",
+  updates: [{ _id: id, system: { fullAutoPoolUsed } }],
+  parent: actor,
+});
 
 /** Put some pools up, and post a card about it */
 async function applyRefresh(
@@ -36,6 +52,8 @@ async function applyRefresh(
 ): Promise<void> {
   assertGame(game);
   if (options.length === 0) return;
+  // the fight's over, if they're in a haven
+  const fullAutoPools = kind === "haven" ? getUsedFullAutoPools(actor) : [];
   const message = new ChatMessage.implementation({
     type: "refresh",
     speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
@@ -53,6 +71,7 @@ async function applyRefresh(
       reason: reason.trim(),
       die: roll?.total ?? null,
       abilities: [...options],
+      fullAutoPools,
     },
   });
   message.applyMode(
@@ -66,6 +85,7 @@ async function applyRefresh(
         ? [poolUpdate(ability, after)]
         : [];
     }),
+    ...fullAutoPools.map(({ id }) => fullAutoPoolUpdate(actor, id, null)),
     {
       action: "create",
       documentName: "ChatMessage",
@@ -219,6 +239,13 @@ export async function undoRefresh(message: RefreshMessage): Promise<void> {
         ability.system.getRefreshTarget(),
       );
       return after === pool ? [] : [poolUpdate(ability, after)];
+    }),
+    ...message.system.fullAutoPools.flatMap(({ id, combatId, points }) => {
+      const weapon = actor.items.get(id);
+      // (if it's been fired since, what it's used now stands)
+      return isWeaponItem(weapon) && weapon.system.fullAutoPoolUsed === null
+        ? [fullAutoPoolUpdate(actor, id, { combatId, points })]
+        : [];
     }),
     {
       action: "update",

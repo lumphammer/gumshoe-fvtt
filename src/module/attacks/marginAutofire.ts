@@ -63,7 +63,8 @@ export const defaultFullAutoPool = 2;
 
 /**
  * The points a weapon's full-auto fire has used, and in which fight (null
- * outside combat): they come back with the next fight, not with reloading.
+ * outside combat): they come back with the next fight, or a refresh that means
+ * this one's over (see `fullAutoPools.ts`), not with reloading.
  */
 export type FullAutoPoolUsed = { combatId: string | null; points: number };
 

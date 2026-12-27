@@ -37,6 +37,28 @@ export const refreshMessageSchema = {
       after: new NumberField({ nullable: false, required: true, initial: 0 }),
     }),
   ),
+  /**
+   * weapons which got back the points they give for firing full-auto, and what
+   * had been used (see `fullAutoPools.ts`)
+   */
+  fullAutoPools: new ArrayField(
+    new SchemaField({
+      id: new StringField({ nullable: false, required: true }),
+      combatId: new StringField({
+        nullable: true,
+        required: true,
+        initial: null,
+      }),
+      points: new NumberField({
+        nullable: false,
+        required: true,
+        integer: true,
+        min: 0,
+        initial: 0,
+      }),
+    }),
+    { nullable: false, required: true, initial: () => [] },
+  ),
 };
 
 /** Chat message subtype for getting some points back (see `rules.ts`) */
