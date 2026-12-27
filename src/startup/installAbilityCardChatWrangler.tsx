@@ -16,6 +16,7 @@ import {
 import { CrisisCallCard } from "../components/messageCards/CrisisCallCard";
 import { EstablishBondCard } from "../components/messageCards/EstablishBondCard";
 import { ChallengeCard } from "../components/messageCards/ChallengeCard";
+import { ContestCard } from "../components/messageCards/ContestCard";
 import { GroupTestCard } from "../components/messageCards/GroupTestCard";
 import { HealingCard } from "../components/messageCards/HealingCard";
 import { PillarLossCard } from "../components/messageCards/PillarLossCard";
@@ -27,6 +28,7 @@ import { SourceTestCard } from "../components/messageCards/SourceTestCard";
 import { TeamCrisisCard } from "../components/messageCards/TeamCrisisCard";
 import { TraumaTestCard } from "../components/messageCards/TraumaTestCard";
 import { isAbilityCardMode } from "../components/messageCards/types";
+import { liveCardClass } from "../components/native/liveCardClass";
 import * as constants from "../constants";
 import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
@@ -55,6 +57,10 @@ import {
   getGeneralTestDifficultyModifiers,
 } from "../module/abilityTests/outcome";
 import { isChallengeMessage } from "../module/challenges/ChallengeMessageModel";
+import { isOvercome } from "../module/challenges/rules";
+import { isContestMessage } from "../module/contests/ContestMessageModel";
+import { toContestState } from "../module/contests/contests";
+import { getWinner } from "../module/contests/rules";
 import { isGroupTestMessage } from "../module/groupTests/GroupTestMessageModel";
 import { canUndoHealing } from "../module/healing/healing";
 import { isHealingMessage } from "../module/healing/HealingMessageModel";
@@ -96,6 +102,49 @@ function renderCardNow(el: HTMLElement, content: ReactNode) {
   cardRoots.track(el, root);
 }
 
+/** Whether a card's for something that's still going on, so should stand out */
+function isLive(message: ChatMessage): boolean {
+  if (isGroupTestMessage(message)) {
+    const { status } = message.system;
+    return status === "gathering" || status === "testing";
+  }
+  if (isChallengeMessage(message)) {
+    return message.system.status === "open" && !isOvercome(message.system);
+  }
+  return (
+    isContestMessage(message) &&
+    message.system.status === "open" &&
+    getWinner(toContestState(message.system)) === null
+  );
+}
+
+/**
+ * Which of the tests on a card (of a challenge, or a contest) this user can't
+ * see the result of: private and blind rolls, including deleted ones. For a
+ * contest, which always shows who succeeded, it's the margin that's secret,
+ * so tests with a hidden Difficulty count too.
+ */
+function getSecretTestIds(
+  tests: readonly { testId: string; isSecret: boolean }[],
+  { withHiddenDifficulty = false } = {},
+): string[] {
+  assertGame(game);
+  const { user, messages } = game;
+  if (user.isGM) return [];
+  return tests.flatMap(({ testId, isSecret }) => {
+    if (!isSecret) return [];
+    const test = messages.get(testId);
+    return test?.isContentVisible &&
+      !(
+        withHiddenDifficulty &&
+        isAbilityTestMessage(test) &&
+        test.system.difficulty.hidden
+      )
+      ? []
+      : [testId];
+  });
+}
+
 export const installAbilityCardChatWrangler = () => {
   // deleting a message doesn't render anything new, so check then too. (If
   // Foundry is still animating it out, it gets caught by the next check.)
@@ -122,6 +171,8 @@ export const installAbilityCardChatWrangler = () => {
         // once Foundry has swapped the new element in
         setTimeout(() => restoreFocus(el), 0);
       }
+
+      if (isLive(chatMessage)) html.classList.add(...liveCardClass.split(" "));
 
       // attack messages carry their data in `system`, so we don't need to
       // dig anything out of the markup
@@ -174,7 +225,7 @@ export const installAbilityCardChatWrangler = () => {
         return;
       }
       if (isChallengeMessage(chatMessage)) {
-        const { user, messages } = game;
+        const { user } = game;
         renderCardNow(
           el,
           <StrictMode>
@@ -182,17 +233,28 @@ export const installAbilityCardChatWrangler = () => {
               msg={chatMessage}
               challenge={chatMessage.system}
               isGM={user.isGM}
-              // (one that's been deleted can't be seen by anyone)
-              secretTestIds={
-                user.isGM
-                  ? []
-                  : chatMessage.system.contributions.flatMap(
-                      ({ testId, isSecret }) =>
-                        isSecret && !messages.get(testId)?.isContentVisible
-                          ? [testId]
-                          : [],
-                    )
-              }
+              secretTestIds={getSecretTestIds(chatMessage.system.contributions)}
+            />
+          </StrictMode>,
+        );
+        return;
+      }
+      if (isContestMessage(chatMessage)) {
+        const { sides, tests } = chatMessage.system;
+        renderCardNow(
+          el,
+          <StrictMode>
+            <ContestCard
+              msg={chatMessage}
+              contest={chatMessage.system}
+              isGM={game.user.isGM}
+              secretTestIds={getSecretTestIds(tests, {
+                withHiddenDifficulty: true,
+              })}
+              abilities={sides.map(({ abilityUuid }) => {
+                const ability = fromUuidSync(abilityUuid);
+                return isAbilityItem(ability) ? ability : undefined;
+              })}
             />
           </StrictMode>,
         );
@@ -252,6 +314,7 @@ export const installAbilityCardChatWrangler = () => {
           difficultyModifiers,
           difficulty,
           oneIsDamagingFailure,
+          fleeingFrom,
         } = chatMessage.system;
         const ability = fromUuidSync(abilityUuid);
         renderCardNow(
@@ -278,6 +341,7 @@ export const installAbilityCardChatWrangler = () => {
               isGM={game.user.isGM}
               isRequester={chatMessage.author?.id === game.user.id}
               oneIsDamagingFailure={oneIsDamagingFailure}
+              fleeingFrom={fleeingFrom}
             />
           </StrictMode>,
         );

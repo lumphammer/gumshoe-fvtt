@@ -123,6 +123,30 @@ export const abilityTestMessageSchema = {
     required: true,
     initial: "",
   }),
+  /** the `contest` message it's part of, or "", and which turn it was */
+  contestId: new StringField({
+    nullable: false,
+    required: true,
+    initial: "",
+  }),
+  contestTurn: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
+  /**
+   * how many foes they were running away from (see `fleeing/rules.ts`), or 0
+   * for any other test
+   */
+  fleeingFrom: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
   /**
    * What changed the Difficulty when the test was made (e.g. Shaken, or
    * Exhausted). Read through `fromStoredDifficultyModifier`.

@@ -730,7 +730,8 @@ classes, no `useTheme` (a chat card isn't inside a themed root).
 `components/messageCards/`, `components/combat/`, `components/native/`,
 `components/inputs/NativeMenu/` and `GamePauseBanner`. Shared definitions are in
 `src/components/native/`: `NativeButton` (never `Button`) and
-`nativeStatus({ tone })` (status ink from Foundry's `--color-level-*`).
+`nativeStatus({ tone })` (status ink from Foundry's `--color-level-*`), and
+`liveCardClass`, for the chat message of something that's still going on.
 
 ## Writing a component
 

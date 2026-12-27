@@ -55,6 +55,8 @@ interface AbilityTestCardProps {
    * a zero-rated ability whose rules make a 1 an automatic, damaging failure
    */
   oneIsDamagingFailure?: boolean;
+  /** how many foes they were running away from, or 0 */
+  fleeingFrom?: number;
 }
 
 const noModifiers: readonly DifficultyModifier[] = [];
@@ -79,6 +81,7 @@ export const AbilityTestCard = React.memo(
     isGM = false,
     isRequester = false,
     oneIsDamagingFailure = false,
+    fleeingFrom = 0,
   }: AbilityTestCardProps) => {
     const { header, openSheet: onClickAbilityName } =
       useAbilityCardHeader(ability);
@@ -181,6 +184,14 @@ export const AbilityTestCard = React.memo(
                     .join(", ")}
                 </div>
               )}
+              {fleeingFrom > 0 && (
+                <div data-testid="fleeing-from">
+                  <Translate>RunningAway</Translate>{" "}
+                  <Translate values={{ N: String(fleeingFrom) }}>
+                    {fleeingFrom === 1 ? "FromOneFoe" : "FromNFoes"}
+                  </Translate>
+                </div>
+              )}
               {assists.length > 0 && (
                 <div data-testid="test-assists">{formatAssists(assists)}</div>
               )}
@@ -234,6 +245,7 @@ export const AbilityTestCard = React.memo(
                 modifiers={difficultyModifiers}
                 isGM={isGM}
                 oneIsDamagingFailure={oneIsDamagingFailure}
+                isFleeing={fleeingFrom > 0}
               />
             )}
           </div>

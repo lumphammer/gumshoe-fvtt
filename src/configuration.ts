@@ -14,6 +14,7 @@ import { InvestigatorActor } from "./module/actors/InvestigatorActor";
 import { AttackMessageModel } from "./module/attacks/AttackMessageModel";
 import { AbilityTestMessageModel } from "./module/abilityTests/AbilityTestMessageModel";
 import { ChallengeMessageModel } from "./module/challenges/ChallengeMessageModel";
+import { ContestMessageModel } from "./module/contests/ContestMessageModel";
 import { GroupTestMessageModel } from "./module/groupTests/GroupTestMessageModel";
 import { HealingMessageModel } from "./module/healing/HealingMessageModel";
 import { PillarLossMessageModel } from "./module/pillars/PillarLossMessageModel";
@@ -154,6 +155,7 @@ declare module "fvtt-types/configuration" {
       attack: typeof AttackMessageModel;
       abilityTest: typeof AbilityTestMessageModel;
       challenge: typeof ChallengeMessageModel;
+      contest: typeof ContestMessageModel;
       groupTest: typeof GroupTestMessageModel;
       healing: typeof HealingMessageModel;
       refresh: typeof RefreshMessageModel;
@@ -265,6 +267,7 @@ Hooks.once("init", function () {
   CONFIG.ChatMessage.dataModels.attack = AttackMessageModel;
   CONFIG.ChatMessage.dataModels.abilityTest = AbilityTestMessageModel;
   CONFIG.ChatMessage.dataModels.challenge = ChallengeMessageModel;
+  CONFIG.ChatMessage.dataModels.contest = ContestMessageModel;
   CONFIG.ChatMessage.dataModels.groupTest = GroupTestMessageModel;
   CONFIG.ChatMessage.dataModels.healing = HealingMessageModel;
   CONFIG.ChatMessage.dataModels.refresh = RefreshMessageModel;

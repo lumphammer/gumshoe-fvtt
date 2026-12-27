@@ -101,6 +101,14 @@ export type DifficultyModifier =
       amount: number;
     }
   | {
+      /**
+       * they chose to make it harder, in a contest (Trail of Cthulhu 2e, PG
+       * p. 88): see `contests/rules.ts`
+       */
+      kind: "raised";
+      amount: number;
+    }
+  | {
       /** testing an ability with a rating of 0 (see `zeroRated/rules.ts`) */
       kind: "zeroRated";
       amount: number;
@@ -114,6 +122,7 @@ export const difficultyModifierKinds = [
   "hurt",
   "surprised",
   "piggybacking",
+  "raised",
   "zeroRated",
 ] as const satisfies readonly DifficultyModifierKind[];
 

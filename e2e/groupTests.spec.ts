@@ -1,6 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { getPool, openAbilitySheet, setUpPlayerTest } from "./abilityTests.ts";
+import {
+  expectToStandOut,
+  getPool,
+  openAbilitySheet,
+  setUpPlayerTest,
+} from "./abilityTests.ts";
 import {
   createActor,
   expect,
@@ -47,20 +52,21 @@ test.beforeEach(async ({ page }) => {
 test("piggybacking: the others pay 1 each, or make it harder", async ({
   page,
 }) => {
-  const martin = await makeHelper(page, "Martin", 4);
-  const boothroyd = await makeHelper(page, "Boothroyd", 4);
-  const letitia = await makeHelper(page, "Letitia", 0);
-  const sheet = await openAbilitySheet(page, martin, "Athletics");
+  const hector = await makeHelper(page, "Hector", 4);
+  const silas = await makeHelper(page, "Silas", 4);
+  const beatrix = await makeHelper(page, "Beatrix", 0);
+  const sheet = await openAbilitySheet(page, hector, "Athletics");
   await sheet.getByRole("button", { name: "Test together" }).click();
   const card = groupCard(page);
-  await expect(card).toContainText("Martin is taking the lead");
+  await expect(card).toContainText("Hector is taking the lead");
+  await expectToStandOut(card, true);
   // nothing's spent yet
-  expect(await getPool(page, martin)).toBe(4);
+  expect(await getPool(page, hector)).toBe(4);
 
-  await join(card, "Boothroyd", "Piggyback for 1 point");
-  await expect.poll(() => getPool(page, boothroyd)).toBe(3);
-  await join(card, "Letitia", "Piggyback (Difficulty +2)");
-  expect(await getPool(page, letitia)).toBe(0);
+  await join(card, "Silas", "Piggyback for 1 point");
+  await expect.poll(() => getPool(page, silas)).toBe(3);
+  await join(card, "Beatrix", "Piggyback (Difficulty +2)");
+  expect(await getPool(page, beatrix)).toBe(0);
 
   await card.getByRole("button", { name: "Make the test" }).click();
   const panel = page.getByRole("dialog", { name: "Make the test" });
@@ -74,15 +80,16 @@ test("piggybacking: the others pay 1 each, or make it harder", async ({
   await forceDice(page, 1);
   await panel.getByRole("button", { name: "Test", exact: true }).click();
 
-  // 4 would have beaten a Difficulty of 4, if it weren't for Letitia
+  // 4 would have beaten a Difficulty of 4, if it weren't for Beatrix
   const result = testCard(page);
   await expect(result.locator(".dice-total")).toHaveText("4");
   await expect(result.getByTestId("difficulty-modifier")).toHaveText(
     "Piggybacking +2",
   );
   await expect(result.getByTestId("test-outcome")).toHaveText("Failed 1");
-  expect(await getPool(page, martin)).toBe(1);
+  expect(await getPool(page, hector)).toBe(1);
   // it's over
+  await expectToStandOut(card, false);
   await expect(card.getByRole("button", { name: "Make the test" })).toHaveCount(
     0,
   );
@@ -141,14 +148,14 @@ test("a player leads: withdrawing the test keeps the group, cancelling pays them
 }) => {
   await setSettings(page, { defaultTestDifficulty: null });
   const {
-    actorId: mabel,
+    actorId: harriet,
     player,
     sheet,
-  } = await setUpPlayerTest(page, joinAs, "Mabel");
-  const bruno = await makeHelper(page, "Bruno", 4);
+  } = await setUpPlayerTest(page, joinAs, "Harriet");
+  const casper = await makeHelper(page, "Casper", 4);
   await sheet.getByRole("button", { name: "Test together" }).click();
-  await join(groupCard(page), "Bruno", "Piggyback for 1 point");
-  await expect.poll(() => getPool(page, bruno)).toBe(3);
+  await join(groupCard(page), "Casper", "Piggyback for 1 point");
+  await expect.poll(() => getPool(page, casper)).toBe(3);
 
   const card = groupCard(player);
   // the player owns only the leader
@@ -157,7 +164,7 @@ test("a player leads: withdrawing the test keeps the group, cancelling pays them
   const panel = player.getByRole("dialog", { name: "Make the test" });
   await panel.locator("label", { hasText: /^2$/ }).click();
   await panel.getByRole("button", { name: "Test", exact: true }).click();
-  await expect.poll(() => getPool(page, mabel)).toBe(2);
+  await expect.poll(() => getPool(page, harriet)).toBe(2);
   await expect(card.getByRole("button", { name: "Make the test" })).toHaveCount(
     0,
   );
@@ -168,15 +175,15 @@ test("a player leads: withdrawing the test keeps the group, cancelling pays them
     .locator("..")
     .getByRole("button", { name: "Cancel test" })
     .click();
-  await expect.poll(() => getPool(page, mabel)).toBe(4);
+  await expect.poll(() => getPool(page, harriet)).toBe(4);
   await expect(
     card.getByRole("button", { name: "Make the test" }),
   ).toBeVisible();
-  expect(await getPool(page, bruno)).toBe(3);
+  expect(await getPool(page, casper)).toBe(3);
 
   await card.getByRole("button", { name: "Cancel test" }).click();
   await expect(card.getByTestId("group-test-cancelled")).toBeVisible();
-  await expect.poll(() => getPool(page, bruno)).toBe(4);
+  await expect.poll(() => getPool(page, casper)).toBe(4);
 });
 
 test("someone can be taken out again, and gets their point back", async ({
@@ -211,18 +218,22 @@ test("the GM's client holds players to what they may do", async ({
   page,
   joinAs,
 }) => {
-  const { actorId: ada, player } = await setUpPlayerTest(page, joinAs, "Ada");
+  const { actorId: ottilie, player } = await setUpPlayerTest(
+    page,
+    joinAs,
+    "Ottilie",
+  );
   const viola = await makeHelper(page, "Viola", 4);
-  const oscar = await makeHelper(page, "Oscar", 4);
-  // Ada's token leads to Ada
-  const adasToken = await page.evaluate(async (actorId) => {
+  const edmund = await makeHelper(page, "Edmund", 4);
+  // Ottilie's token leads to Ottilie
+  const ottiliesToken = await page.evaluate(async (actorId) => {
     const scene = (await Scene.create({ name: "Together" }))!;
     const token = await game.actors.get(actorId)!.getTokenDocument();
     const [created] = await scene.createEmbeddedDocuments("Token", [
       token.toObject(),
     ]);
     return `${created.uuid}.Actor.${actorId}`;
-  }, ada);
+  }, ottilie);
   const sheet = await openAbilitySheet(page, viola, "Athletics");
   await sheet.getByRole("button", { name: "Test together" }).click();
   await expect(groupCard(player)).toContainText("Viola is taking the lead");
@@ -230,7 +241,7 @@ test("the GM's client holds players to what they may do", async ({
   // not theirs to enter, to call off, or to test with
   await forgeRequest(player, {
     kind: "join",
-    actorUuid: `Actor.${oscar}`,
+    actorUuid: `Actor.${edmund}`,
     assist: null,
   });
   await forgeRequest(player, { kind: "cancel" });
@@ -238,29 +249,29 @@ test("the GM's client holds players to what they may do", async ({
   // and nobody can join twice
   await forgeRequest(player, {
     kind: "join",
-    actorUuid: `Actor.${ada}`,
+    actorUuid: `Actor.${ottilie}`,
     assist: null,
   });
   await forgeRequest(player, {
     kind: "join",
-    actorUuid: adasToken,
+    actorUuid: ottiliesToken,
     assist: null,
   });
   // (they're done in order, so once this is, so are those)
-  await forgeRequest(player, { kind: "leave", actorUuid: `Actor.${ada}` });
-  await expect.poll(() => getPool(page, ada)).toBe(4);
+  await forgeRequest(player, { kind: "leave", actorUuid: `Actor.${ottilie}` });
+  await expect.poll(() => getPool(page, ottilie)).toBe(4);
   await forgeRequest(player, {
     kind: "join",
-    actorUuid: adasToken,
+    actorUuid: ottiliesToken,
     assist: 2,
   });
 
   const card = groupCard(page);
   await expect(card.getByTestId("group-test-helper")).toHaveText([
-    /Ada assists with 2, \+1/,
+    /Ottilie assists with 2, \+1/,
   ]);
-  await expect.poll(() => getPool(page, ada)).toBe(2);
-  expect(await getPool(page, oscar)).toBe(4);
+  await expect.poll(() => getPool(page, ottilie)).toBe(2);
+  expect(await getPool(page, edmund)).toBe(4);
   await expect(
     card.getByRole("button", { name: "Make the test" }),
   ).toBeVisible();

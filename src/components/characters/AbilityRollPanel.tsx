@@ -4,6 +4,7 @@ import { getTranslated } from "../../functions/getTranslated";
 import { openSheet } from "../../functions/openSheet";
 import { useItemSnapshot } from "../../hooks/useItemSnapshot";
 import type { TestChallenge } from "../../module/challenges/rules";
+import type { TestContest } from "../../module/contests/rules";
 import type { TestGroup } from "../../module/groupTests/rules";
 import type { AbilityItem } from "../../module/items/exports";
 import { css, cx } from "../../styled-system/css";
@@ -26,6 +27,8 @@ interface AbilityRollPanelProps {
   group?: TestGroup;
   /** Testing towards a continuing challenge (see `module/challenges`) */
   challenge?: TestChallenge;
+  /** Taking a turn in a contest (see `module/contests`) */
+  contest?: TestContest;
 }
 
 /**
@@ -40,6 +43,7 @@ export const AbilityRollPanel = memo(function AbilityRollPanel({
   initialPotentialLoss,
   group,
   challenge,
+  contest,
 }: AbilityRollPanelProps) {
   const ability = useItemSnapshot(item);
   const { name, system } = ability;
@@ -111,6 +115,7 @@ export const AbilityRollPanel = memo(function AbilityRollPanel({
         onTraumaTest={onTraumaTest}
         group={group}
         challenge={challenge}
+        contest={contest}
         onDone={onClose}
       />
     </div>
