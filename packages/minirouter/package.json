@@ -28,7 +28,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@types/react": "catalog:",
     "motion": "^15.0.3",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "react": "catalog:",
     "vite": "catalog:",
