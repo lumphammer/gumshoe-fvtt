@@ -88,9 +88,11 @@ export const fontsourceFamilies: FontsourceFamily[] = [
 
 /**
  * Our translations are all in Latin script (Japanese aside, which none of
- * these fonts cover), so we skip Cyrillic, Greek, Vietnamese etc.
+ * these fonts cover), so we skip Cyrillic, Greek, Vietnamese etc. "extra" is
+ * Fontsource's subset for glyphs outside Google's (in Averia, Polish's Ł and
+ * Ń; elsewhere ligatures, daggers and arrows).
  */
-const subsets = ["latin", "latin-ext"];
+const subsets = ["latin", "latin-ext", "extra"];
 
 /** Where the fonts go, relative to the build directory. */
 const cssFileName = "fonts/fontsource.css";
@@ -106,14 +108,16 @@ type FontFile = { fileName: string; sourcePath: string };
 export function convertFontsourceCss(css: string, family: string) {
   const faces: string[] = [];
   const files: string[] = [];
-  const ruleRegex = /\/\* (\S+) \*\/\s*@font-face \{([^}]*)\}/g;
-  for (const [, name, body] of css.matchAll(ruleRegex)) {
-    const subset = /-(latin(?:-ext)?)-[^-]+-(?:normal|italic)$/.exec(name)?.[1];
-    if (subset === undefined || !subsets.includes(subset)) continue;
+  for (const [, body] of css.matchAll(/@font-face \{([^}]*)\}/g)) {
     const file = /url\(\.\/files\/([^)]+\.woff2)\)/.exec(body)?.[1];
     if (file === undefined) {
-      throw new Error(`No woff2 file in Fontsource rule ${name}`);
+      throw new Error(`No woff2 file in Fontsource rule: ${body.trim()}`);
     }
+    const name = file.slice(0, -".woff2".length);
+    const subset = /-(latin(?:-ext)?|extra)-[^-]+-(?:normal|italic)$/.exec(
+      name,
+    )?.[1];
+    if (subset === undefined || !subsets.includes(subset)) continue;
     files.push(file);
     const declarations = body
       .trim()
