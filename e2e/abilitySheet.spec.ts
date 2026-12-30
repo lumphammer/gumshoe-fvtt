@@ -56,7 +56,7 @@ test("a pool and rating are set from popovers", async ({ page }) => {
   const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
   const panel = sheet.getByTestId("points-panel");
   const input = panel.getByRole("spinbutton");
-  const set = panel.getByRole("button", { name: "Set" });
+  const done = panel.getByRole("button", { name: "Done" });
 
   // it's ready to type over, and Enter sets it
   await pointsButton(sheet, "Rating").click();
@@ -73,11 +73,11 @@ test("a pool and rating are set from popovers", async ({ page }) => {
   await pointsButton(sheet, "Pool").click();
   await input.fill("7");
   await expect(input).toHaveAttribute("aria-invalid", "true");
-  await expect(set).toBeDisabled();
+  await expect(done).toBeDisabled();
   await input.fill("");
-  await expect(set).toBeDisabled();
+  await expect(done).toBeDisabled();
   await input.fill("5");
-  await set.click();
+  await done.click();
   await expect(panel).toHaveCount(0);
   await expect(pointsButton(sheet, "Pool")).toHaveText("5");
 
@@ -88,6 +88,105 @@ test("a pool and rating are set from popovers", async ({ page }) => {
   await expect(panel).toHaveCount(0);
   await expect(sheet).toBeVisible();
   expect(await points()).toEqual({ pool: 5, rating: 6 });
+
+  // and so does Cancel
+  await pointsButton(sheet, "Pool").click();
+  await input.fill("1");
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await points()).toEqual({ pool: 5, rating: 6 });
+
+  // clicking away sets it
+  await pointsButton(sheet, "Pool").click();
+  await input.fill("3");
+  await sheet.getByText("General Ability").click();
+  await expect(panel).toHaveCount(0);
+  await expect(pointsButton(sheet, "Pool")).toHaveText("3");
+
+  // but not to something it can't be
+  await pointsButton(sheet, "Pool").click();
+  await input.fill("9");
+  await sheet.getByText("General Ability").click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByText("“9” isn’t allowed")).toBeVisible();
+  expect(await points()).toEqual({ pool: 3, rating: 6 });
+
+  // closing the sheet sets it too
+  await pointsButton(sheet, "Pool").click();
+  await input.fill("2");
+  await page.evaluate(
+    ({ actorId, id }) =>
+      game.actors.get(actorId)!.items.get(id)!.sheet!.close(),
+    { actorId, id },
+  );
+  await expect.poll(points).toEqual({ pool: 2, rating: 6 });
+});
+
+test("setting a pool or rating by hand says so in chat", async ({ page }) => {
+  const messages = () =>
+    page.evaluate(() =>
+      game.messages.contents.map((message) => ({
+        content: message.content,
+        isPrivate: message.whisper.length > 0,
+      })),
+    );
+  const before = (await messages()).length;
+  const set = async (type: "pc" | "npc", name: string) => {
+    const actorId = await createActor(page, { name, type });
+    const id = await createOwnedItem(page, actorId, {
+      name: "Boating",
+      type: "generalAbility",
+      system: { rating: 8, pool: 7 },
+    });
+    const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+    const input = sheet.getByTestId("points-panel").getByRole("spinbutton");
+    await pointsButton(sheet, "Pool").click();
+    await input.fill("4");
+    await input.press("Enter");
+    await expect(pointsButton(sheet, "Pool")).toHaveText("4");
+    return { sheet, input };
+  };
+
+  const { sheet, input } = await set("pc", "Fred <b>Bloggs</b>");
+  // the same again is nothing new
+  await pointsButton(sheet, "Pool").click();
+  await input.press("Enter");
+  await pointsButton(sheet, "Rating").click();
+  await input.fill("9");
+  await input.press("Enter");
+  await expect(pointsButton(sheet, "Rating")).toHaveText("9");
+  // only the GMs hear about an NPC's
+  await set("npc", "Ghoul");
+
+  expect((await messages()).slice(before)).toEqual([
+    {
+      content: "Fred &lt;b&gt;Bloggs&lt;/b&gt;: Boating pool set to 4 (was 7)",
+      isPrivate: false,
+    },
+    {
+      content:
+        "Fred &lt;b&gt;Bloggs&lt;/b&gt;: Boating rating set to 9 (was 8)",
+      isPrivate: false,
+    },
+    { content: "Ghoul: Boating pool set to 4 (was 7)", isPrivate: true },
+  ]);
+});
+
+test("a spend clicked straight after typing a pool comes out of the new one", async ({
+  page,
+}) => {
+  const actorId = await createActor(page, { name: "Hasty", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", { rating: 8, pool: 4 });
+  const id = await getAbilityId(page, actorId, "Athletics");
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+  await sheet
+    .getByRole("radiogroup", { name: "Spend" })
+    .getByText("2", { exact: true })
+    .click();
+  await pointsButton(sheet, "Pool").click();
+  await sheet.getByTestId("points-panel").getByRole("spinbutton").fill("8");
+  await sheet.getByRole("button", { name: "Simple spend" }).click();
+  await expect(pointsButton(sheet, "Pool")).toHaveText("6");
 });
 
 test("a Stability sheet lists Bonds added and changed elsewhere", async ({

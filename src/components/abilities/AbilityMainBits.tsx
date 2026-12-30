@@ -128,11 +128,11 @@ export const AbilityMainBits = memo(function AbilityMainBits({
           <GridField label="Pool">
             <div className={css({ display: "flex", gap: "0.3em" })}>
               <PointsPopover
+                item={item}
                 kind="Pool"
                 value={system.pool}
                 min={system.min}
                 max={poolMax}
-                onSet={methods.setPool}
               />
               {refresh !== null && (
                 <RefreshButton
@@ -146,11 +146,11 @@ export const AbilityMainBits = memo(function AbilityMainBits({
           </GridField>
           <GridField label="Rating">
             <PointsPopover
+              item={item}
               kind="Rating"
               value={system.rating}
               min={0}
               max={ratingCap ?? undefined}
-              onSet={methods.setRating}
             />
             <AbilityBadges
               className={css({

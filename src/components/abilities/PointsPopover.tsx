@@ -3,6 +3,9 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 import { useIsEditable } from "../../hooks/useIsEditable";
+import type { AbilityItem } from "../../module/items/exports";
+import type { PointsKind } from "../../module/items/setPoints";
+import { setPoints } from "../../module/items/setPoints";
 import { css, cx } from "../../styled-system/css";
 import { button } from "../../styled-system/recipes";
 import { RollPopover } from "../characters/RollPopover";
@@ -14,33 +17,84 @@ import { NumberInput, validateNumber } from "../inputs/NumberInput";
 import { Translate } from "../Translate";
 
 type PointsPopoverProps = {
+  /** Only to write through */
+  item: AbilityItem;
   /** which points they are */
-  kind: "Pool" | "Rating";
+  kind: PointsKind;
   value: number;
   min?: number;
   max?: number;
-  onSet: (value: number) => Promise<unknown>;
 };
 
 const setLabels = { Pool: "SetPool", Rating: "SetRating" } as const;
 
+/**
+ * It's set when the popover closes, however that happens (Done, a click
+ * outside, its sheet closing), unless it's cancelled, with the button or
+ * Escape.
+ */
 const PointsPanel = ({
+  item,
   kind,
   value,
   min,
   max,
-  onSet,
-  onDone,
-}: PointsPopoverProps & {
-  /** once it's set, to close the popover */
-  onDone: () => void;
-}) => {
-  const [display, setDisplay] = useState(String(value));
-  const [busy, setBusy] = useState(false);
+  close,
+}: PointsPopoverProps & { close: () => void }) => {
+  const [opened] = useState(String(value));
+  const [display, setDisplay] = useState(opened);
   const ref = useRef<HTMLDivElement>(null);
+  // it closes once: what comes after that (being unmounted, say) is nothing new
+  const closedRef = useRef(false);
   const validation = validateNumber(display, { min, max });
-  const canSet =
-    !busy && validation.state === "succeeded" && display.trim() !== "";
+  const isBlank = display.trim() === "";
+  const canSet = validation.state === "succeeded" && !isBlank;
+
+  const apply = () => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    // it may have changed elsewhere since, so leave it if they did
+    if (isBlank || display === opened) return;
+    if (validation.state === "failed") {
+      ui.notifications?.warn(
+        getTranslated("PointsNotSet", { Entered: display }),
+      );
+      return;
+    }
+    setPoints(item, kind, validation.value).catch((error: unknown) => {
+      systemLogger.error(`Failed to set the ${kind}`, error);
+      ui.notifications?.error(getTranslated("SetPointsFailed"));
+    });
+  };
+  const applyRef = useRef(apply);
+  useEffect(() => {
+    applyRef.current = apply;
+  });
+
+  const cancel = () => {
+    closedRef.current = true;
+    close();
+  };
+
+  useEffect(() => {
+    const popover = ref.current?.closest("[popover]");
+    const view = popover?.ownerDocument.defaultView;
+    // before the click that closed it does anything else, such as a test
+    const onBeforeToggle = (e: Event) => {
+      if ((e as ToggleEvent).newState === "closed") applyRef.current();
+    };
+    // wherever the focus is: the browser closes it for Escape itself
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.isComposing) closedRef.current = true;
+    };
+    popover?.addEventListener("beforetoggle", onBeforeToggle);
+    view?.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => {
+      popover?.removeEventListener("beforetoggle", onBeforeToggle);
+      view?.removeEventListener("keydown", onKeyDown, { capture: true });
+      applyRef.current();
+    };
+  }, []);
 
   // ready to type over
   useEffect(() => {
@@ -48,18 +102,6 @@ const PointsPanel = ({
     input?.focus();
     input?.select();
   }, []);
-
-  const onClickSet = () => {
-    if (!canSet) return;
-    setBusy(true);
-    onSet(validation.value)
-      .then(onDone)
-      .catch((error: unknown) => {
-        systemLogger.error(`Failed to set the ${kind}`, error);
-        ui.notifications?.error(getTranslated("SetPointsFailed"));
-      })
-      .finally(() => setBusy(false));
-  };
 
   return (
     <div ref={ref} data-testid="points-panel">
@@ -69,19 +111,28 @@ const PointsPanel = ({
             display={display}
             validation={validation}
             onChange={setDisplay}
-            onEnter={onClickSet}
+            onEnter={() => {
+              if (canSet) close();
+            }}
             min={min}
             max={max}
           />
         </GridField>
       </InputGrid>
-      <Button
-        className={css({ width: "100%", margin: "0.5em 0 0" })}
-        disabled={!canSet}
-        onClick={onClickSet}
+      <div
+        className={css({ display: "flex", gap: "0.3em", marginTop: "0.5em" })}
       >
-        <Translate>Set</Translate>
-      </Button>
+        <Button
+          className={css({ flex: "1" })}
+          disabled={!canSet}
+          onClick={close}
+        >
+          <Translate>Done</Translate>
+        </Button>
+        <Button className={css({ flex: "1" })} onClick={cancel}>
+          <Translate>Cancel</Translate>
+        </Button>
+      </div>
     </div>
   );
 };
@@ -127,7 +178,7 @@ export const PointsPopover = (props: PointsPopoverProps) => {
       label={getTranslated(setLabels[kind])}
       narrow
     >
-      {(close) => <PointsPanel {...props} onDone={close} />}
+      {(close) => <PointsPanel {...props} close={close} />}
     </RollPopover>
   );
 };

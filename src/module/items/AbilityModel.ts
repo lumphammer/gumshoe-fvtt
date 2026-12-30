@@ -828,33 +828,26 @@ export abstract class AbilityModel<
     });
   };
 
-  setRating = async (rating: number): Promise<void> => {
+  /** What changes with the rating, for an update */
+  getRatingUpdate = (rating: number) => {
     const newRating = getCappedRating(rating, this.getRatingCap());
-    await this.parent.update({
-      system: {
+    return {
+      rating: newRating,
+      specialities: resizeSpecialities(this.specialities, {
+        hasSpecialities: this.hasSpecialities,
         rating: newRating,
-        specialities: resizeSpecialities(this.specialities, {
-          hasSpecialities: this.hasSpecialities,
-          rating: newRating,
-          specialitiesMode: this.specialitiesMode,
-        }),
-      },
-    });
+        specialitiesMode: this.specialitiesMode,
+      }),
+    };
+  };
+
+  setRating = async (rating: number): Promise<void> => {
+    await this.parent.update({ system: this.getRatingUpdate(rating) });
   };
 
   setRatingAndRefreshPool = async (rating: number): Promise<void> => {
-    const newRating = getCappedRating(rating, this.getRatingCap());
-    await this.parent.update({
-      system: {
-        rating: newRating,
-        pool: newRating,
-        specialities: resizeSpecialities(this.specialities, {
-          hasSpecialities: this.hasSpecialities,
-          rating: newRating,
-          specialitiesMode: this.specialitiesMode,
-        }),
-      },
-    });
+    const update = this.getRatingUpdate(rating);
+    await this.parent.update({ system: { ...update, pool: update.rating } });
   };
 
   setHasSpecialities = async (hasSpecialities: boolean): Promise<void> => {
