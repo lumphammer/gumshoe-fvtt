@@ -24,6 +24,7 @@ const attack: AttackData = {
   calledShot: null,
   oneIsDamagingFailure: false,
   gunFoundEmpty: false,
+  secondTargetHitThresholdModifier: 0,
   isGunfire: true,
   burstSize: 3,
   marginAutofire: false,

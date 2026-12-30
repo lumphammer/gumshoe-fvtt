@@ -54,6 +54,7 @@ export const WeaponConfig = memo(function WeaponConfig({
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useMarginAutofire: s.useMarginAutofire,
     useEmptyGuns: s.useEmptyGuns,
+    useTwoPistols: s.useTwoPistols,
     useExtendedRange: s.useExtendedRange,
     useCalledShots: s.useCalledShots,
   }));
@@ -179,6 +180,11 @@ export const WeaponConfig = memo(function WeaponConfig({
       {showGunfire && (
         <GridField label="Gunfire?">
           <Toggle checked={system.isGunfire} onChange={methods.setIsGunfire} />
+        </GridField>
+      )}
+      {settings.useTwoPistols && (
+        <GridField label="Pistol?">
+          <Toggle checked={system.isPistol} onChange={methods.setIsPistol} />
         </GridField>
       )}
       {showSpends && <WeaponRangeHeadings />}

@@ -105,6 +105,12 @@ export const weaponSchema = {
     required: true,
     initial: false,
   }),
+  /** can be fired along with another (see `twoPistols.ts`) */
+  isPistol: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
   /** single shots only, selective fire, or always full-auto */
   fireModes: new StringField({
     nullable: false,
@@ -361,6 +367,10 @@ export class WeaponModel extends TypeDataModel<
 
   setIsGunfire = async (isGunfire: boolean): Promise<void> => {
     await this.parent.update({ system: { isGunfire } });
+  };
+
+  setIsPistol = async (isPistol: boolean): Promise<void> => {
+    await this.parent.update({ system: { isPistol } });
   };
 
   setFireModes = async (fireModes: WeaponFireModes): Promise<void> => {

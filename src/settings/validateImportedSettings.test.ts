@@ -130,6 +130,7 @@ it("should preserve the damage application settings through a round trip", () =>
     useMarginAutofire: true,
     useStayDown: true,
     useEmptyGuns: true,
+    useTwoPistols: true,
     useKillingFever: true,
     clearJamAbility: "Mechanics",
     useShotDryAndJams: true,

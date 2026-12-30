@@ -89,6 +89,11 @@ export type AttackData = {
   oneIsDamagingFailure: boolean;
   /** a 1 found the gun empty, so it misses (see `emptyGunRules.ts`) */
   gunFoundEmpty: boolean;
+  /**
+   * added to the target's Hit Threshold: one of the two enemies they fired two
+   * pistols at (see `twoPistols.ts`)
+   */
+  secondTargetHitThresholdModifier: number;
   isGunfire: boolean;
   /**
    * where it was aimed, if it was a called shot. Its extra damage is in the

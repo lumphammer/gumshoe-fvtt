@@ -109,6 +109,7 @@ const initialState: State = {
     useMarginAutofire: false,
     useStayDown: false,
     useEmptyGuns: false,
+    useTwoPistols: false,
     useKillingFever: false,
     clearJamAbility: "Mechanics",
     useShotDryAndJams: false,

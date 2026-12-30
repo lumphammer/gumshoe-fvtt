@@ -65,6 +65,12 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           onChange={setters.useEmptyGuns}
         />
       </SettingsGridField>
+      <SettingsGridField label="Can two pistols be fired at once?">
+        <Toggle
+          checked={settings.useTwoPistols}
+          onChange={setters.useTwoPistols}
+        />
+      </SettingsGridField>
       <SettingsGridField label="Use the Surprised status?">
         <Toggle checked={settings.useSurprise} onChange={setters.useSurprise} />
       </SettingsGridField>

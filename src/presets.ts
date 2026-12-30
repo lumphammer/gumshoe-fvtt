@@ -208,6 +208,7 @@ export const defaultSettings: Required<PresetV1> = {
   useMarginAutofire: false,
   useStayDown: false,
   useEmptyGuns: false,
+  useTwoPistols: false,
   useKillingFever: false,
   clearJamAbility: "Mechanics",
   useShotDryAndJams: false,
