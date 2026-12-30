@@ -29,7 +29,6 @@
   "investigator.AmmoPerAttack": "Ammo per attack",
   "investigator.Armor": "Armor",
   "investigator.BaseDamage": "Base damage",
-  "investigator.BonusPool": "Bonus pool",
   "investigator.Boost": "Boost?",
   "investigator.BrokenCardInvalidMode": "This card was written with an unrecognised roll type and can no longer be displayed.",
   "investigator.BrokenCardMissingActor": "The character this card refers to can no longer be found.",

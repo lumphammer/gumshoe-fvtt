@@ -55,15 +55,7 @@ export async function performTwoPistolAttack({
     harderTarget === target ? twoTargetsHitThresholdModifier : 0;
   actorsAttacking.add(attacker);
   try {
-    // the first can use up the bonus pool
-    let { bonusPool } = first.args;
-    const fired = await performAttack({
-      ...first.args,
-      setBonusPool: (value) => {
-        bonusPool = value;
-        first.args.setBonusPool(value);
-      },
-    })({
+    const fired = await performAttack(first.args)({
       ...first.range,
       fireMode: "single",
       token: tokens.at(0) ?? null,
@@ -71,7 +63,7 @@ export async function performTwoPistolAttack({
     });
     // the second one can have changed in the meantime
     if (!fired || !canFire()) return;
-    await performAttack({ ...second.args, bonusPool })({
+    await performAttack(second.args)({
       ...second.range,
       fireMode: "single",
       token: tokens.at(1) ?? tokens.at(0) ?? null,

@@ -424,52 +424,46 @@ export function canWalkFireFrom(fireMode: FireMode): boolean {
  */
 export function getSpendAfterRange({
   pool,
-  bonusPool,
+  fullAutoPool,
   rangeSpend,
 }: {
   pool: number;
-  bonusPool: number;
+  fullAutoPool: number;
   rangeSpend: number;
 }): { rangeAffordable: boolean; available: number } {
   return {
-    rangeAffordable: rangeSpend <= pool + bonusPool,
-    available: Math.max(0, pool + bonusPool - rangeSpend),
+    rangeAffordable: rangeSpend <= pool + fullAutoPool,
+    available: Math.max(0, pool + fullAutoPool - rangeSpend),
   };
 }
 
 /**
  * Pays for an attack: the spend (which adds to the roll) plus any costs which
  * don't (shooting at some ranges, an extra die). The points a weapon gives for
- * full-auto (see `marginAutofire.ts`) go first, then the bonus pool, then the
- * ability's pool.
+ * full-auto (see `marginAutofire.ts`) go first, then the ability's pool.
  */
 export function payForAttack({
   pool,
-  bonusPool,
   fullAutoPool = 0,
   spend,
   costs,
 }: {
   pool: number;
-  bonusPool: number;
   fullAutoPool?: number;
   spend: number;
   costs: number;
 }): {
   affordable: boolean;
   pool: number;
-  bonusPool: number;
   /** points used from the weapon's */
   fullAutoPoolUsed: number;
 } {
   const cost = spend + costs;
   const fullAutoPoolUsed = Math.min(cost, fullAutoPool);
-  const bonusPoolUsed = Math.min(cost - fullAutoPoolUsed, bonusPool);
-  const poolUsed = cost - fullAutoPoolUsed - bonusPoolUsed;
+  const poolUsed = cost - fullAutoPoolUsed;
   return {
     affordable: poolUsed <= pool,
     pool: Math.max(0, pool - poolUsed),
-    bonusPool: bonusPool - bonusPoolUsed,
     fullAutoPoolUsed,
   };
 }
