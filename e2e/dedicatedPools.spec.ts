@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { pistol, setUpFight } from "./fight.ts";
 import {
   abilityRow,
   createActor,
@@ -11,6 +12,7 @@ import {
   lastChatMessage,
   openSheet,
   setSettings,
+  targetTokens,
   test,
   updateAbility,
 } from "./foundry.ts";
@@ -510,4 +512,117 @@ test("removing an ability from a pool leaves the next one's own name showing", a
   await expect(sheet.getByRole("textbox", { name: "Ability 1" })).toHaveValue(
     "Basket Weaving",
   );
+});
+
+test.describe("attacks", () => {
+  test.use({ canvas: true });
+
+  const openWeapon = async (page: Page, system: object = {}) => {
+    const { pcId, weaponId, npcTokenIds } = await setUpFight(page, {
+      weapon: { ...pistol, ...system },
+    });
+    await createPool(page, pcId, "Duelling", { abilities: ["Firearms"] });
+    await createPool(page, pcId, "Climbing", { abilities: ["Athletics"] });
+    await targetTokens(page, npcTokenIds);
+    const sheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
+    return { pcId, sheet };
+  };
+  const names = ["Firearms", "Duelling"];
+  const attack = (sheet: Locator) =>
+    sheet.getByRole("button", { name: /^Fire .* Cultist/ });
+
+  test("can mix the ability's points with a pool's", async ({ page }) => {
+    const { pcId, sheet } = await openWeapon(page);
+    await updateAbility(page, pcId, "Firearms", { rollPerPoint: 2 });
+    await expect(sheet.locator("label", { hasText: "Climbing" })).toHaveCount(
+      0,
+    );
+    await sheet
+      .locator("label", { hasText: /^Firearms/ })
+      .locator("xpath=following-sibling::div[1]")
+      .getByText("1", { exact: true })
+      .click();
+    await pick(sheet, "Duelling", 2);
+    await forceDice(page, 3);
+    await attack(sheet).click();
+    const card = lastChatMessage(page);
+    await expect(card.getByTestId("pool-draw")).toHaveText("Duelling: 2");
+    const { hitTotal, attackSpend } = await page.evaluate(
+      () =>
+        game.messages.contents.at(-1)!.system as unknown as Record<
+          string,
+          unknown
+        >,
+    );
+    expect({ hitTotal, attackSpend }).toEqual({ hitTotal: 9, attackSpend: 3 });
+    expect(await getPools(page, pcId, [...names, "Climbing"])).toEqual({
+      Firearms: 5,
+      Duelling: 1,
+      Climbing: 3,
+    });
+    // ready for the next one
+    await expect(
+      spendRow(sheet, "Duelling").getByRole("radio", { name: "0" }),
+    ).toBeChecked();
+  });
+
+  test("a pool's points count towards a burst's minimum", async ({ page }) => {
+    await setSettings(page, { useLethalityAndAutofire: true });
+    const { pcId, sheet } = await openWeapon(page, { fireModes: "selective" });
+    await sheet.getByText("Burst", { exact: true }).click();
+    await expect(attack(sheet)).toBeDisabled();
+    await pick(sheet, "Duelling", 3);
+    await expect(attack(sheet)).toBeEnabled();
+    await attack(sheet).click();
+    await expect
+      .poll(() => getPools(page, pcId, names))
+      .toEqual({ Firearms: 6, Duelling: 0 });
+  });
+
+  test("a pool's points come back if the attack isn't made", async ({
+    page,
+  }) => {
+    const { pcId, sheet } = await openWeapon(page);
+    await pick(sheet, "Duelling", 2);
+    await page.evaluate(() => {
+      const hook = Hooks.on("preCreateChatMessage", () => {
+        Hooks.off("preCreateChatMessage", hook);
+        document.body.dataset["blocked"] = "true";
+        return false;
+      });
+    });
+    await attack(sheet).click();
+    await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
+    await page.evaluate(() => {
+      delete document.body.dataset["blocked"];
+    });
+    await expect
+      .poll(() => getPools(page, pcId, names))
+      .toEqual({ Firearms: 6, Duelling: 3 });
+    // still picked, to try again
+    await expect(
+      spendRow(sheet, "Duelling").getByRole("radio", { name: "2" }),
+    ).toBeChecked();
+    await expect(page.locator("#chat .chat-message")).toHaveCount(0);
+  });
+
+  test("if something stops the pool being spent, there's no attack", async ({
+    page,
+  }) => {
+    const { pcId, sheet } = await openWeapon(page);
+    await sheet.locator("label", { hasText: /^1$/ }).first().click();
+    await pick(sheet, "Duelling", 2);
+    await withVeto(page, "Duelling", pcId, async () => {
+      const warned = page.waitForEvent("console", (message) =>
+        message.text().includes("Couldn't take the points"),
+      );
+      await attack(sheet).click();
+      await warned;
+    });
+    expect(await getPools(page, pcId, names)).toEqual({
+      Firearms: 6,
+      Duelling: 3,
+    });
+    await expect(page.locator("#chat .chat-message")).toHaveCount(0);
+  });
 });

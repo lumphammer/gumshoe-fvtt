@@ -13,6 +13,7 @@ import { calledShotEffects } from "../calledShotEffects";
 import { Translate } from "../Translate";
 import { AttackTargets } from "./AttackTargets";
 import { DiceTerms } from "./DiceTerms";
+import { formatPoolSpend } from "../../module/abilityTests/formatDraws";
 import { MasterySpend } from "./MasterySpend";
 import { DamagingFailureNotice } from "./TestResolution";
 import { css, cx } from "../../styled-system/css";
@@ -58,6 +59,7 @@ export const AttackCard = React.memo(
     const fireMode = isAttackMessage(msg) ? msg.system.fireMode : "single";
     const isShotDry = isAttackMessage(msg) && msg.system.isShotDry;
     const rangeSpend = isAttackMessage(msg) ? msg.system.rangeSpend : 0;
+    const pools = isAttackMessage(msg) ? msg.system.pools : [];
     const extraDieSpend = isAttackMessage(msg) ? msg.system.extraDieSpend : 0;
     const weaponJammed = isAttackMessage(msg) && msg.system.weaponJammed;
     const marginAutofire = isAttackMessage(msg) && msg.system.marginAutofire;
@@ -164,6 +166,11 @@ export const AttackCard = React.memo(
             <DiceTerms terms={hitRoll.terms} />
             {" ="}
             <MasterySpend spend={extraDieSpend} />
+            {pools.map((pool, i) => (
+              <div key={i} data-testid="pool-draw">
+                {formatPoolSpend(pool)}
+              </div>
+            ))}
           </div>
           {/* HIT RESULT */}
           <a

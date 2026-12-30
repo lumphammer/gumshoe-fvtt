@@ -300,6 +300,14 @@ export const attackMessageSchema = {
     min: 0,
     initial: 0,
   }),
+  /** points spent from dedicated pools, which are part of `attackSpend` */
+  pools: new ArrayField(
+    new SchemaField({
+      name: new StringField({ nullable: false, required: true }),
+      spend: new NumberField({ nullable: false, required: true }),
+    }),
+    { nullable: false, required: true, initial: () => [] },
+  ),
   /** whether this attack jammed the weapon */
   weaponJammed: new BooleanField({
     nullable: false,

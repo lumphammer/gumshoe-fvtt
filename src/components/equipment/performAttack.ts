@@ -2,6 +2,12 @@ import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent
 import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { PoolTerm } from "../../fvtt-exports";
+import { systemLogger } from "../../functions/utilities";
+import { getDrawsToRoll } from "../../module/abilityTests/draws";
+import {
+  refundSpends,
+  takeSpends,
+} from "../../module/abilityTests/refundSpends";
 import { isNPCActor } from "../../module/actors/npc";
 import type { AnyRoll } from "../../module/attacks/attackTargets";
 import {
@@ -14,6 +20,8 @@ import {
   pickTargetTokens,
   rollToRecord,
 } from "../../module/attacks/attackTargets";
+import type { PoolSpend } from "../../module/dedicatedPools/rules";
+import { getPoolDraws } from "../../module/dedicatedPools/rules";
 import { isExhausted } from "../../module/exhaustion/isExhausted";
 import { isHurt } from "../../module/hurt/isHurt";
 import { isSurprised } from "../../module/surprise/surprise";
@@ -56,11 +64,16 @@ export type ExtraSpend = {
 
 export type PerformAttackArgs1 = {
   spend: number;
-  bonusPool: number;
   setSpend: (value: number) => void;
-  setBonusPool: (value: number) => void;
   weapon: WeaponItem;
   ability: InvestigatorItem | undefined;
+  /**
+   * points from dedicated pools (see `dedicatedPools/rules.ts`), as good as
+   * the ability's own
+   */
+  poolSpends?: readonly PoolSpend[];
+  resetPoolSpends?: () => void;
+  restorePoolSpends?: () => void;
   /** only used for full-auto */
   extraSpends?: ExtraSpend[];
   resetExtraSpends?: () => void;
@@ -215,9 +228,10 @@ export const performAttack =
     spend,
     ability,
     weapon,
-    bonusPool,
     setSpend,
-    setBonusPool,
+    poolSpends = [],
+    resetPoolSpends,
+    restorePoolSpends,
     extraSpends = [],
     resetExtraSpends,
     extraDie = false,
@@ -277,8 +291,11 @@ export const performAttack =
     // other abilities only help towards full-auto's minimum spend
     const usableExtraSpends =
       fireMode === "fullAuto" && minimumSpend > 0 ? extraSpends : [];
+    const draws = getPoolDraws(poolSpends);
+    // what adds to the roll
+    const attackSpend = Number(spend) + getDrawsToRoll(draws);
     const totalSpend =
-      spend +
+      attackSpend +
       usableExtraSpends.reduce((total, extra) => total + extra.spend, 0);
     if (totalSpend < minimumSpend) {
       return false;
@@ -317,7 +334,6 @@ export const performAttack =
       };
       const payment = payForAttack({
         pool: currentPool,
-        bonusPool,
         fullAutoPool: marginAutofire
           ? getFullAutoPoolLeft({
               size: weapon.system.fullAutoPool,
@@ -351,22 +367,28 @@ export const performAttack =
       };
       let shotDry = false;
       try {
-        const newPool = payment.pool;
-        // (a module can stop these updates: then nothing's returned, and there's
-        // nothing to give back)
-        if (
-          newPool !== currentPool &&
-          !(await ability.system.setPool(newPool))
-        ) {
+        const poolSpend = currentPool - payment.pool;
+        const refused = await takeSpends(ability, {
+          spend: poolSpend,
+          draws,
+        }).catch((error: unknown) => {
+          // (a module can stop these updates: then none are made, and there's
+          // nothing to give back)
+          systemLogger.warn("Couldn't take the points for an attack", error);
+          return null;
+        });
+        if (refused === null) return false;
+        if (refused) {
+          ui.notifications?.warn(
+            getTranslated("NotEnoughPoolPoints", { PoolName: refused.name }),
+          );
           return false;
         }
         refunds.push(async () => {
           // (first, as it doesn't need the points back)
           restoreCalledShot?.();
-          await ability?.system.setPool(
-            ability.system.pool + (currentPool - newPool),
-          );
-          setBonusPool(bonusPool);
+          restorePoolSpends?.();
+          await refundSpends({ ability, spend: poolSpend, draws });
           setSpend(spend);
           setExtraDie?.(extraDie);
         });
@@ -401,7 +423,7 @@ export const performAttack =
             });
           });
         }
-        setBonusPool(payment.bonusPool);
+        resetPoolSpends?.();
         setSpend(0);
         setExtraDie?.(false);
         clearCalledShot?.();
@@ -434,6 +456,11 @@ export const performAttack =
         const hitParams: { [name: string]: number } = {
           spend: spend * ability.system.getRollPerPoint(),
         };
+        if (draws.length > 0) {
+          hitTerm += " + @pools";
+          hitParams["pools"] =
+            getDrawsToRoll(draws) * ability.system.getRollPerPoint();
+        }
         if (isBoosted) {
           hitTerm += " + @boost";
           hitParams["boost"] = boost;
@@ -496,7 +523,7 @@ export const performAttack =
           fireMode,
           rangeName,
           hitRoll,
-          attackSpend: Number(spend),
+          attackSpend,
           damageRoll,
           damageFormula: damageTerm,
           damageParams,
@@ -605,6 +632,7 @@ export const performAttack =
             rangeSpend,
             extraDieSpend,
             secondPistolSpend,
+            pools: draws.map(({ name, spend }) => ({ name, spend })),
           },
         });
         // a module can stop a message being posted: then there's no attack

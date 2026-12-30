@@ -13,12 +13,14 @@ import { useSettings } from "../../hooks/useSettings";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import { useUserTargets } from "../../hooks/useUserTargets";
 import { isPCActor } from "../../module/actors/pc";
-import { getAttackConditionsIn } from "../../module/actors/pcDerived";
+import {
+  getAttackConditionsIn,
+  getPoolsForAbilityIn,
+} from "../../module/actors/pcDerived";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
 import type { WeaponItem } from "../../module/items/weapon";
 import { isWeaponItem } from "../../module/items/weapon";
-import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 import { Button, ToolbarButton } from "../inputs/Button";
 import { CheckButtons } from "../inputs/CheckButtons";
 import { RollPerPointHint } from "../abilities/RollPerPointHint";
@@ -149,7 +151,10 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   weapon: item,
 }: WeaponAttackPanelProps) {
   const [spend, setSpend] = useState(0);
-  const [bonusPool, setBonusPool] = useState(0);
+  // points to spend from each dedicated pool, by id
+  const [poolSpendsById, setPoolSpendsById] = useState<Record<string, number>>(
+    {},
+  );
   // an extra die, if it's allowed (Mastery: Trail of Cthulhu 2e, PG p. 85)
   const [extraDieWanted, setExtraDieWanted] = useState(false);
   // where it's aimed: its place in the settings' list (names can be repeated),
@@ -233,6 +238,15 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     const attackAbility = findIn(abilityName);
     return {
       ability: toRef(attackAbility),
+      // dedicated pools with points for it (Trail of Cthulhu 2e, PG p. 81)
+      pools:
+        actor && attackAbility
+          ? getPoolsForAbilityIn(actor.items, attackAbility).map((pool) => ({
+              id: pool._id ?? "",
+              name: pool.name,
+              points: pool.system.pool,
+            }))
+          : [],
       // what attacking with it at a rating of 0 takes
       abilityRating: attackAbility && {
         rating: attackAbility.system.rating,
@@ -299,7 +313,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
   const rangeSpend = effectiveRange?.spend ?? 0;
   const { rangeAffordable, available: afterRange } = getSpendAfterRange({
     pool: ability?.pool ?? 0,
-    bonusPool: bonusPool + fullAutoPool,
+    fullAutoPool,
     rangeSpend,
   });
   // nor does firing a second pistol, which can pay for its own range too
@@ -383,9 +397,20 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     (total, extra) => total + extra.spend,
     0,
   );
-  const totalSpend = spend + extraSpendTotal;
-  const wastedExtraSpend = getWastedExtraSpend({
+  // (a pool may have dropped since it was picked)
+  const poolSpends = fromActor.pools.map(({ id, name, points }) => ({
+    id,
+    name,
+    spend: Math.min(poolSpendsById[id] ?? 0, points),
+  }));
+  // what adds to the roll
+  const attackSpend = poolSpends.reduce(
+    (total, pool) => total + pool.spend,
     spend,
+  );
+  const totalSpend = attackSpend + extraSpendTotal;
+  const wastedExtraSpend = getWastedExtraSpend({
+    spend: attackSpend,
     extraSpend: extraSpendTotal,
     minimumSpend,
   });
@@ -426,9 +451,10 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     const attackAbility = ability && getLiveItem(weaponActor, ability);
     const args: PerformAttackArgs1 = {
       spend,
-      bonusPool,
       setSpend,
-      setBonusPool,
+      poolSpends,
+      resetPoolSpends: () => setPoolSpendsById({}),
+      restorePoolSpends: () => setPoolSpendsById(poolSpendsById),
       ability: attackAbility,
       weapon: item,
       extraSpends: liveExtraSpends,
@@ -455,9 +481,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       second: {
         args: {
           spend: secondSpend,
-          bonusPool,
           setSpend: setSecondSpend,
-          setBonusPool,
           ability: attackAbility,
           weapon: liveSecond,
         },
@@ -751,6 +775,24 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
             options={spendOptions}
           />
         </GridField>
+        {fromActor.pools.map(({ id, name, points }, i) => (
+          <GridField
+            key={id}
+            label={
+              <EmbeddedItemSheetLink actor={weaponActor} id={id} name={name} />
+            }
+            noLabel
+          >
+            <CheckButtons
+              size={1}
+              onChange={(value) =>
+                setPoolSpendsById((spends) => ({ ...spends, [id]: value }))
+              }
+              selected={poolSpends[i]?.spend ?? 0}
+              options={getSpendOptions(points)}
+            />
+          </GridField>
+        ))}
         {offersExtraDie && (
           <MasteryField
             checked={extraDie}
@@ -883,10 +925,6 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         )}
       </Panel>
       <InputGrid className={css({ rowGap: "0.3em" })}>
-        <GridField label="Bonus pool">
-          <AsyncNumberInput onChange={setBonusPool} value={bonusPool} />
-        </GridField>
-
         <WeaponAmmoField weapon={item} />
       </InputGrid>
     </>

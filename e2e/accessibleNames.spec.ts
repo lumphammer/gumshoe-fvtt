@@ -84,9 +84,8 @@ test("an NPC sheet's and a weapon sheet's controls all have names", async ({
     type: "weapon",
   });
   const weaponSheet = await openSheet(page, `Actor.${pcId}.Item.${weaponId}`);
-  // a number field in a `GridField`, named by the field's label
   await expect(
-    weaponSheet.getByRole("spinbutton", { name: "Bonus pool" }),
+    weaponSheet.getByRole("button", { name: /Named Gun/ }),
   ).toBeVisible();
   expect(await unnamedControls(weaponSheet.locator(".window-content"))).toEqual(
     [],

@@ -126,13 +126,16 @@ test.describe("firing two pistols", () => {
   }) => {
     const { pcId, weaponId, npcTokenIds } = await setUp(page);
     await targetTokens(page, npcTokenIds.slice(0, 1));
+    await createOwnedItem(page, pcId, {
+      name: "Duelling",
+      type: "dedicatedPool",
+      system: { rating: 2, pool: 2, abilities: ["Firearms"] },
+    });
     const sheet = await openWeapon(page, pcId, weaponId);
     await sheet.getByLabel("Second pistol").selectOption({ index: 1 });
-    // the first takes one of these, and the second the other
-    const bonusPool = sheet.getByLabel("Bonus pool");
-    await bonusPool.fill("2");
-    await bonusPool.press("Enter");
-    await sheet.locator("label", { hasText: /^1$/ }).first().click();
+    // the first takes a point from the pool (the second row), and the second
+    // its point from the ability
+    await sheet.locator("label", { hasText: /^1$/ }).nth(1).click();
     await page.evaluate(() => {
       const hook = Hooks.on("preCreateChatMessage", () => {
         if (game.messages.size === 0) return;
@@ -143,9 +146,10 @@ test.describe("firing two pistols", () => {
     });
     await sheet.getByRole("button", { name: "Fire both pistols" }).click();
     await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
-    await expect(bonusPool).toHaveValue("1");
-    expect(await getPool(page, pcId)).toBe(6);
-    await expect(page.locator("#chat .chat-message")).toHaveCount(1);
+    await expect.poll(() => getPool(page, pcId)).toBe(6);
+    const cards = page.locator("#chat .chat-message");
+    await expect(cards).toHaveCount(1);
+    await expect(cards.getByTestId("pool-draw")).toHaveText("Duelling: 1");
   });
 
   test("the second one isn't fired if its point can't be taken", async ({

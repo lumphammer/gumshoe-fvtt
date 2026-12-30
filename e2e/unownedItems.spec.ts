@@ -73,7 +73,6 @@ test("a compendium weapon's sheet has no attack panel", async ({ page }) => {
   });
   const sheet = await openSheet(page, uuid);
   await expect(sheet.getByRole("heading", { name })).toBeVisible();
-  await expect(sheet.getByText("Bonus pool")).toHaveCount(0);
   await expect(
     sheet.getByRole("button", { name: /^(Fire|Attack) / }),
   ).toHaveCount(0);
@@ -88,7 +87,6 @@ test("a world weapon's sheet has no attack panel", async ({ page }) => {
   const sheet = await openSheet(page, `Item.${id}`);
   await expect(sheet.getByText("Sharp")).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Knife/ })).toHaveCount(0);
-  await expect(sheet.getByText("Bonus pool")).toHaveCount(0);
 });
 
 test("a world weapon's sheet can still be loaded", async ({ page }) => {

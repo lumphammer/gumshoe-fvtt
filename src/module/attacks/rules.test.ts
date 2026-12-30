@@ -418,53 +418,45 @@ describe("canWalkFireFrom", () => {
 describe("getSpendAfterRange", () => {
   it("leaves the whole pool when the range is free", () => {
     expect(
-      getSpendAfterRange({ pool: 6, bonusPool: 0, rangeSpend: 0 }),
+      getSpendAfterRange({ pool: 6, fullAutoPool: 0, rangeSpend: 0 }),
     ).toEqual({ rangeAffordable: true, available: 6 });
   });
 
   it("takes the range spend off what's left to spend (p. 098)", () => {
     // a pistol shooting at Long range
     expect(
-      getSpendAfterRange({ pool: 6, bonusPool: 0, rangeSpend: 2 }),
+      getSpendAfterRange({ pool: 6, fullAutoPool: 0, rangeSpend: 2 }),
     ).toEqual({ rangeAffordable: true, available: 4 });
   });
 
-  it("counts the bonus pool", () => {
+  it("counts the points a weapon gives for full-auto", () => {
     expect(
-      getSpendAfterRange({ pool: 1, bonusPool: 2, rangeSpend: 2 }),
+      getSpendAfterRange({ pool: 1, fullAutoPool: 2, rangeSpend: 2 }),
     ).toEqual({ rangeAffordable: true, available: 1 });
   });
 
   it("can't afford a range spend bigger than the pools", () => {
     expect(
-      getSpendAfterRange({ pool: 1, bonusPool: 0, rangeSpend: 2 }),
+      getSpendAfterRange({ pool: 1, fullAutoPool: 0, rangeSpend: 2 }),
     ).toEqual({ rangeAffordable: false, available: 0 });
   });
 });
 
 describe("payForAttack", () => {
   it("takes the spend and the costs from the pool", () => {
-    expect(payForAttack({ pool: 6, bonusPool: 0, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 3, bonusPool: 0, fullAutoPoolUsed: 0 },
-    );
-  });
-
-  it("uses the bonus pool first", () => {
-    expect(payForAttack({ pool: 6, bonusPool: 2, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 5, bonusPool: 0, fullAutoPoolUsed: 0 },
-    );
-  });
-
-  it("can pay the costs entirely from the bonus pool", () => {
-    expect(payForAttack({ pool: 6, bonusPool: 4, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 6, bonusPool: 1, fullAutoPoolUsed: 0 },
-    );
+    expect(payForAttack({ pool: 6, spend: 1, costs: 2 })).toEqual({
+      affordable: true,
+      pool: 3,
+      fullAutoPoolUsed: 0,
+    });
   });
 
   it("can spend everything", () => {
-    expect(payForAttack({ pool: 2, bonusPool: 1, spend: 1, costs: 2 })).toEqual(
-      { affordable: true, pool: 0, bonusPool: 0, fullAutoPoolUsed: 0 },
-    );
+    expect(payForAttack({ pool: 3, spend: 1, costs: 2 })).toEqual({
+      affordable: true,
+      pool: 0,
+      fullAutoPoolUsed: 0,
+    });
   });
 
   it("uses the weapon's full-auto points before anything else", () => {
@@ -472,26 +464,24 @@ describe("payForAttack", () => {
     expect(
       payForAttack({
         pool: 4,
-        bonusPool: 0,
         fullAutoPool: 3,
         spend: 5,
         costs: 0,
       }),
-    ).toEqual({ affordable: true, pool: 2, bonusPool: 0, fullAutoPoolUsed: 3 });
+    ).toEqual({ affordable: true, pool: 2, fullAutoPoolUsed: 3 });
     expect(
       payForAttack({
         pool: 4,
-        bonusPool: 2,
         fullAutoPool: 3,
         spend: 2,
         costs: 0,
       }),
-    ).toEqual({ affordable: true, pool: 4, bonusPool: 2, fullAutoPoolUsed: 2 });
+    ).toEqual({ affordable: true, pool: 4, fullAutoPoolUsed: 2 });
   });
 
   it("can't afford more than the pools hold", () => {
-    expect(
-      payForAttack({ pool: 2, bonusPool: 0, spend: 1, costs: 2 }),
-    ).toMatchObject({ affordable: false });
+    expect(payForAttack({ pool: 2, spend: 1, costs: 2 })).toMatchObject({
+      affordable: false,
+    });
   });
 });
