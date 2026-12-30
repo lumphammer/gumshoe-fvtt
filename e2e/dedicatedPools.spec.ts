@@ -625,4 +625,44 @@ test.describe("attacks", () => {
     });
     await expect(page.locator("#chat .chat-message")).toHaveCount(0);
   });
+
+  test("a cancelled full-auto attack gives back every ability's points", async ({
+    page,
+  }) => {
+    await setSettings(page, {
+      useLethalityAndAutofire: true,
+      fullAutoSpendAbilities: ["Athletics"],
+    });
+    const { pcId, sheet } = await openWeapon(page, { fireModes: "selective" });
+    await updateAbility(page, pcId, "Athletics", { rating: 4, pool: 4 });
+    await sheet.getByText("Full-auto", { exact: true }).click();
+    await pick(sheet, "Duelling", 3);
+    await pick(sheet, "Athletics", 2);
+    await expect(attack(sheet)).toBeEnabled();
+    await page.evaluate(() => {
+      const hook = Hooks.on("preCreateChatMessage", () => {
+        Hooks.off("preCreateChatMessage", hook);
+        document.body.dataset["blocked"] = "true";
+        return false;
+      });
+    });
+    await attack(sheet).click();
+    await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
+    await page.evaluate(() => {
+      delete document.body.dataset["blocked"];
+    });
+    const all = [...names, "Athletics"];
+    await expect
+      .poll(() => getPools(page, pcId, all))
+      .toEqual({ Firearms: 6, Duelling: 3, Athletics: 4 });
+    // they're all still picked, so it can be fired after all
+    await expect(attack(sheet)).toBeEnabled();
+    await attack(sheet).click();
+    await expect(page.locator("#chat .chat-message")).toHaveCount(1);
+    expect(await getPools(page, pcId, all)).toEqual({
+      Firearms: 6,
+      Duelling: 0,
+      Athletics: 2,
+    });
+  });
 });

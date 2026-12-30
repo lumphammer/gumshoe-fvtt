@@ -28,6 +28,7 @@ import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { InputGrid, inputGridClassName } from "../inputs/InputGrid";
 import { Select } from "../inputs/Select";
+import { SpendButtons } from "../inputs/SpendButtons";
 import { EmbeddedItemSheetLink } from "../ItemSheetLink";
 import { Translate } from "../Translate";
 import type { ExtraSpend, PerformAttackArgs1 } from "./performAttack";
@@ -459,6 +460,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       weapon: item,
       extraSpends: liveExtraSpends,
       resetExtraSpends: () => setExtraSpendsByName({}),
+      restoreExtraSpends: () => setExtraSpendsByName(extraSpendsByName),
       extraDie,
       setExtraDie: setExtraDieWanted,
       calledShot: calledShot?.shot ?? null,
@@ -783,13 +785,13 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
             }
             noLabel
           >
-            <CheckButtons
-              size={1}
+            <SpendButtons
+              value={poolSpends[i]?.spend ?? 0}
               onChange={(value) =>
                 setPoolSpendsById((spends) => ({ ...spends, [id]: value }))
               }
-              selected={poolSpends[i]?.spend ?? 0}
-              options={getSpendOptions(points)}
+              max={points}
+              overflowToMax
             />
           </GridField>
         ))}

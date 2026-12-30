@@ -3,6 +3,7 @@ import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { PoolTerm } from "../../fvtt-exports";
 import { systemLogger } from "../../functions/utilities";
+import type { Draw } from "../../module/abilityTests/draws";
 import { getDrawsToRoll } from "../../module/abilityTests/draws";
 import {
   refundSpends,
@@ -77,6 +78,7 @@ export type PerformAttackArgs1 = {
   /** only used for full-auto */
   extraSpends?: ExtraSpend[];
   resetExtraSpends?: () => void;
+  restoreExtraSpends?: () => void;
   /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
   extraDie?: boolean;
   setExtraDie?: (value: boolean) => void;
@@ -234,6 +236,7 @@ export const performAttack =
     restorePoolSpends,
     extraSpends = [],
     resetExtraSpends,
+    restoreExtraSpends,
     extraDie = false,
     setExtraDie,
     calledShot: wantedCalledShot = null,
@@ -368,9 +371,21 @@ export const performAttack =
       let shotDry = false;
       try {
         const poolSpend = currentPool - payment.pool;
+        const allDraws = [
+          ...draws,
+          ...usableExtraSpends
+            .filter((extra) => extra.spend > 0)
+            .map(({ ability, spend }): Draw => ({
+              kind: "ability",
+              id: ability.id ?? "",
+              name: ability.name ?? "",
+              spend,
+              addsToRoll: false,
+            })),
+        ];
         const refused = await takeSpends(ability, {
           spend: poolSpend,
-          draws,
+          draws: allDraws,
         }).catch((error: unknown) => {
           // (a module can stop these updates: then none are made, and there's
           // nothing to give back)
@@ -388,7 +403,8 @@ export const performAttack =
           // (first, as it doesn't need the points back)
           restoreCalledShot?.();
           restorePoolSpends?.();
-          await refundSpends({ ability, spend: poolSpend, draws });
+          restoreExtraSpends?.();
+          await refundSpends({ ability, spend: poolSpend, draws: allDraws });
           setSpend(spend);
           setExtraDie?.(extraDie);
         });
@@ -427,22 +443,6 @@ export const performAttack =
         setSpend(0);
         setExtraDie?.(false);
         clearCalledShot?.();
-        for (const extra of usableExtraSpends) {
-          const extraAbility = extra.ability;
-          if (extra.spend > 0 && isAbilityItem(extraAbility)) {
-            const previous = extraAbility.system.pool;
-            const next = Math.max(0, previous - extra.spend);
-            if (!(await extraAbility.system.setPool(next))) {
-              await giveBack();
-              return false;
-            }
-            refunds.push(async () => {
-              await extraAbility.system.setPool(
-                extraAbility.system.pool + (previous - next),
-              );
-            });
-          }
-        }
         resetExtraSpends?.();
 
         const damage = weapon.system.damage;
