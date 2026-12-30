@@ -9,6 +9,8 @@ import {
   TypeDataModel,
 } from "../../fvtt-exports";
 import type { Lethality } from "../attacks/lethality";
+import type { LoadState } from "../attacks/emptyGunRules";
+import { loadStateValues } from "../attacks/emptyGunRules";
 import { defaultFullAutoPool } from "../attacks/marginAutofire";
 import type { WeaponFireModes } from "../attacks/rules";
 import { weaponFireModesValues } from "../attacks/rules";
@@ -39,6 +41,13 @@ export const weaponSchema = {
       required: true,
     },
   ),
+  /** instead of the count, for guns which run out on a 1 */
+  loadState: new StringField({
+    nullable: false,
+    required: true,
+    choices: loadStateValues,
+    initial: "full",
+  }),
   ammoPerShot: new NumberField({ nullable: false, required: true, initial: 1 }),
   /** also the burst's size: the bullets it can share out between targets */
   ammoPerBurst: new NumberField({
@@ -255,8 +264,13 @@ export class WeaponModel extends TypeDataModel<
         ammo: {
           value: this.ammo.max,
         },
+        loadState: "full",
       },
     });
+  };
+
+  setLoadState = async (loadState: LoadState): Promise<void> => {
+    await this.parent.update({ system: { loadState } });
   };
 
   setAmmoPerShot = async (ammoPerShot: number): Promise<void> => {

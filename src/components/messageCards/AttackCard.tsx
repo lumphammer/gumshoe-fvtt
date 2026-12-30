@@ -70,6 +70,8 @@ export const AttackCard = React.memo(
       msg.system.oneIsDamagingFailure &&
       msg.system.hitDie === 1;
 
+    const gunFoundEmpty = isAttackMessage(msg) && msg.system.gunFoundEmpty;
+
     // older attack messages don't have targets at all
     const showTargets =
       isAttackMessage(msg) &&
@@ -217,6 +219,18 @@ export const AttackCard = React.memo(
         {damagingFailure && (
           <div className={css({ marginTop: "0.3em" })}>
             <DamagingFailureNotice />
+          </div>
+        )}
+        {gunFoundEmpty && (
+          <div
+            data-testid="gun-found-empty"
+            className={css({ marginTop: "0.3em" })}
+          >
+            <i className="fas fa-exclamation-circle" />{" "}
+            <b>
+              <Translate>Empty</Translate>!
+            </b>{" "}
+            <Translate>GunFoundEmptyNotice</Translate>
           </div>
         )}
         {isShotDry && (

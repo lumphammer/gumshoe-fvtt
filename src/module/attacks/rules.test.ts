@@ -83,7 +83,11 @@ describe("getEffectiveHitThreshold", () => {
 
 describe("isAttackHit", () => {
   it("hits when the total meets the Hit Threshold", () => {
-    const hit = { hitThreshold: 3, oneIsDamagingFailure: false };
+    const hit = {
+      hitThreshold: 3,
+      oneIsDamagingFailure: false,
+      gunFoundEmpty: false,
+    };
     expect(isAttackHit({ ...hit, hitTotal: 3, hitDie: 3 })).toBe(true);
     expect(isAttackHit({ ...hit, hitTotal: 2, hitDie: 2 })).toBe(false);
     // points spent can make a 1 hit
@@ -95,7 +99,20 @@ describe("isAttackHit", () => {
       isAttackHit({
         hitThreshold: 3,
         oneIsDamagingFailure: true,
+        gunFoundEmpty: false,
         hitTotal: 4,
+        hitDie: 1,
+      }),
+    ).toBe(false);
+  });
+
+  it("misses when the gun's empty, whatever was spent", () => {
+    expect(
+      isAttackHit({
+        hitThreshold: 3,
+        oneIsDamagingFailure: false,
+        gunFoundEmpty: true,
+        hitTotal: 9,
         hitDie: 1,
       }),
     ).toBe(false);

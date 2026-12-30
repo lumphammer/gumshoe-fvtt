@@ -20,6 +20,7 @@ import { Translate } from "../Translate";
 import { WeaponLethalityField } from "./WeaponLethalityField";
 import { WeaponRange, WeaponRangeHeadings } from "./WeaponRangeConfig";
 import { getTranslated } from "../../functions/getTranslated";
+import { runsOutOnOne } from "../../module/attacks/emptyGunRules";
 import { getAutofireRules } from "../../module/attacks/marginAutofire";
 import type { WeaponFireModes } from "../../module/attacks/rules";
 import { weaponFireModesValues } from "../../module/attacks/rules";
@@ -52,9 +53,13 @@ export const WeaponConfig = memo(function WeaponConfig({
     useGunfireOnHumans: s.useGunfireOnHumans,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useMarginAutofire: s.useMarginAutofire,
+    useEmptyGuns: s.useEmptyGuns,
     useExtendedRange: s.useExtendedRange,
     useCalledShots: s.useCalledShots,
   }));
+
+  // guns which run out on a 1 don't count ammo (a burst still shares it out)
+  const emptyOnOne = runsOutOnOne(system, settings);
 
   const onClickDelete = useCallback(async () => {
     assertGame(game);
@@ -80,8 +85,10 @@ export const WeaponConfig = memo(function WeaponConfig({
 
   const validCombatAbilities = settings.combatAbilities;
   const useDamageApplication = settings.useDamageApplication;
-  // called shots do no more damage with a gun at point blank
+  // called shots do no more damage with a gun at point blank, and only guns
+  // run out on a 1
   const showGunfire =
+    settings.useEmptyGuns ||
     (useDamageApplication && settings.useGunfireOnHumans) ||
     settings.useCalledShots;
   const autofireRules = getAutofireRules(settings);
@@ -244,20 +251,24 @@ export const WeaponConfig = memo(function WeaponConfig({
       </GridField>
       {system.usesAmmo && (
         <>
-          <GridField label="Ammo capacity">
-            <AsyncNumberInput
-              min={0}
-              value={system.ammo.max}
-              onChange={methods.setAmmoMax}
-            />
-          </GridField>
-          <GridField label="Ammo per attack">
-            <AsyncNumberInput
-              min={0}
-              value={system.ammoPerShot}
-              onChange={methods.setAmmoPerShot}
-            />
-          </GridField>
+          {!emptyOnOne && (
+            <>
+              <GridField label="Ammo capacity">
+                <AsyncNumberInput
+                  min={0}
+                  value={system.ammo.max}
+                  onChange={methods.setAmmoMax}
+                />
+              </GridField>
+              <GridField label="Ammo per attack">
+                <AsyncNumberInput
+                  min={0}
+                  value={system.ammoPerShot}
+                  onChange={methods.setAmmoPerShot}
+                />
+              </GridField>
+            </>
+          )}
           {showLethality && fireModes === "selective" && (
             <GridField label="Ammo per burst">
               <AsyncNumberInput
@@ -268,7 +279,7 @@ export const WeaponConfig = memo(function WeaponConfig({
               />
             </GridField>
           )}
-          {showLethality && fireModes !== "single" && (
+          {showLethality && !emptyOnOne && fireModes !== "single" && (
             <GridField label="Ammo per full-auto">
               <AsyncNumberInput
                 min={0}

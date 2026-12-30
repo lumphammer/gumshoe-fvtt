@@ -790,6 +790,7 @@ export const AttackTargets = ({ msg }: AttackTargetsProps) => {
   const canWalkFire =
     canAct &&
     attack.targets.length > 0 &&
+    !attack.gunFoundEmpty &&
     (attack.marginAutofire
       ? // the first target always keeps one instance of damage
         attack.targets[0].applied === null &&

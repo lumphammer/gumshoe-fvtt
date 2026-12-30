@@ -59,6 +59,12 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           onChange={setters.useExtendedRange}
         />
       </SettingsGridField>
+      <SettingsGridField label="Do guns run out on a roll of 1, instead of counting ammo?">
+        <Toggle
+          checked={settings.useEmptyGuns}
+          onChange={setters.useEmptyGuns}
+        />
+      </SettingsGridField>
       <SettingsGridField label="Use the Surprised status?">
         <Toggle checked={settings.useSurprise} onChange={setters.useSurprise} />
       </SettingsGridField>

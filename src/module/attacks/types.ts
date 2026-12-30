@@ -87,6 +87,8 @@ export type AttackData = {
    * or an ally)
    */
   oneIsDamagingFailure: boolean;
+  /** a 1 found the gun empty, so it misses (see `emptyGunRules.ts`) */
+  gunFoundEmpty: boolean;
   isGunfire: boolean;
   /**
    * where it was aimed, if it was a called shot. Its extra damage is in the

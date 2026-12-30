@@ -21,6 +21,7 @@ const makeAttack = (overrides: Partial<AttackData> = {}): AttackData => ({
   zeroRatedHitThresholdModifier: 0,
   calledShot: null,
   oneIsDamagingFailure: false,
+  gunFoundEmpty: false,
   isGunfire: true,
   burstSize: 3,
   marginAutofire: false,

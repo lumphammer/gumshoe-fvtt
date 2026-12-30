@@ -18,6 +18,7 @@ import { isExhausted } from "../../module/exhaustion/isExhausted";
 import { isHurt } from "../../module/hurt/isHurt";
 import { isSurprised } from "../../module/surprise/surprise";
 import type { FireMode } from "../../module/attacks/rules";
+import { isFoundEmpty, runsOutOnOne } from "../../module/attacks/emptyGunRules";
 import { getFullAutoLethality } from "../../module/attacks/lethality";
 import {
   getFullAutoPoolLeft,
@@ -101,6 +102,8 @@ async function buildAttackData({
   weapon,
   zeroRated,
   calledShot,
+  emptyOnOne,
+  oneCanJam,
 }: {
   fireMode: FireMode;
   rangeName: string;
@@ -113,20 +116,33 @@ async function buildAttackData({
   /** the rules for attacking with a zero-rated ability, or null if rated */
   zeroRated: ZeroRatedRules | null;
   calledShot: CalledShot | null;
+  /** see `runsOutOnOne` */
+  emptyOnOne: boolean;
+  oneCanJam: boolean;
 }): Promise<{ attack: AttackData; extraRolls: AnyRoll[] }> {
   assertGame(game);
   const marginAutofire = isMarginAutofire(fireMode, getAutofireRulesLive());
+  const hitDie = hitRoll.dice[0]?.total ?? 0;
+  const oneIsDamagingFailure = zeroRated?.oneIsDamagingFailure ?? false;
   let attack: AttackData = {
     fireMode,
     rangeName,
     hitTotal: hitRoll.total ?? 0,
-    hitDie: hitRoll.dice[0]?.total ?? 0,
+    hitDie,
     attackSpend,
     attackerIsHurt: isHurt(weapon.actor),
     attackerIsExhausted: isExhausted(weapon.actor),
     attackerIsSurprised: isSurprised(weapon.actor),
     zeroRatedHitThresholdModifier: zeroRated?.difficultyModifier ?? 0,
-    oneIsDamagingFailure: zeroRated?.oneIsDamagingFailure ?? false,
+    oneIsDamagingFailure,
+    gunFoundEmpty:
+      emptyOnOne &&
+      isFoundEmpty({
+        hitDie,
+        loadState: weapon.system.loadState,
+        oneCanJam,
+        oneIsDamagingFailure,
+      }),
     isGunfire: weapon.system.isGunfire,
     calledShot,
     burstSize: weapon.system.ammoPerBurst,
@@ -134,7 +150,7 @@ async function buildAttackData({
     isShotDry:
       settings.useLethalityAndAutofire.get() &&
       settings.useShotDryAndJams.get() &&
-      isShotDry({ fireMode, hitDie: hitRoll.dice[0]?.total ?? 0 }),
+      isShotDry({ fireMode, hitDie }),
     lethality:
       fireMode === "fullAuto" && !marginAutofire
         ? getFullAutoLethality({
@@ -251,7 +267,10 @@ export const performAttack =
     if (weaponsAttacking.has(weapon)) {
       return;
     }
-    if (!hasAmmoFor(weapon.system, fireMode, marginAutofire)) {
+    const emptyOnOne = runsOutOnOne(weapon.system, {
+      useEmptyGuns: settings.useEmptyGuns.get(),
+    });
+    if (!hasAmmoFor(weapon.system, fireMode, marginAutofire, emptyOnOne)) {
       return;
     }
     const useJams =
@@ -448,11 +467,20 @@ export const performAttack =
           weapon,
           zeroRated,
           calledShot,
+          emptyOnOne,
+          oneCanJam: useJams && fireMode === "fullAuto",
         });
         extraRolls.forEach((roll, i) => {
           roll.dice[0].options.rollOrder = 3 + i;
         });
         shotDry = attack.isShotDry;
+        // somebody else can have fired the last of it in the meantime (the
+        // lock is only for this client)
+        if (emptyOnOne && weapon.system.loadState === "empty") {
+          ui.notifications?.warn(getTranslated("Out of ammo"));
+          await giveBack();
+          return;
+        }
         // with the rule off, any count gets cleared, and nothing starts a new
         // one, so turning the rule on never counts rolls made while it was off
         const jamUpdate = useJams
@@ -469,21 +497,49 @@ export const performAttack =
         const pendingJamBefore = weapon.system.pendingJam && {
           ...weapon.system.pendingJam,
         };
-        // save the jam before announcing it, so the card can't claim a jam
+        // Trail of Cthulhu's full-auto takes a round to reload after, and Shot
+        // Dry empties it too
+        const loadStateBefore = weapon.system.loadState;
+        const loadState = !emptyOnOne
+          ? loadStateBefore
+          : attack.gunFoundEmpty || marginAutofire || shotDry
+            ? "empty"
+            : "used";
+        // save these before announcing them, so the card can't claim a jam
         // the weapon doesn't have
         if (
           jams ||
+          loadState !== loadStateBefore ||
           !isSamePendingJam(jamUpdate.pendingJam, weapon.system.pendingJam)
         ) {
-          await weapon.update({
+          const updated = await weapon.update({
             system: {
               jammed: weapon.system.jammed || jams,
               pendingJam: jamUpdate.pendingJam,
+              ...(emptyOnOne && { loadState }),
             },
           });
+          // a module can stop this too (nothing's returned either if there was
+          // nothing left to change)
+          if (
+            !updated &&
+            ((jams && !weapon.system.jammed) ||
+              (emptyOnOne && weapon.system.loadState !== loadState))
+          ) {
+            await giveBack();
+            return;
+          }
           refunds.push(async () => {
             await weapon.update({
-              system: { jammed: jammedBefore, pendingJam: pendingJamBefore },
+              system: {
+                jammed: jammedBefore,
+                pendingJam: pendingJamBefore,
+                // (unless it's been reloaded since)
+                ...(emptyOnOne &&
+                  weapon.system.loadState === loadState && {
+                    loadState: loadStateBefore,
+                  }),
+              },
             });
           });
         }
@@ -522,6 +578,8 @@ export const performAttack =
         throw error;
       }
 
+      // (there's no count to take it from: see `loadState` above)
+      if (emptyOnOne) return;
       await consumeWeaponAmmo(weapon.system, fireMode, marginAutofire);
       // Shot Dry empties the weapon (p. 101)
       if (shotDry && weapon.system.usesAmmo) {

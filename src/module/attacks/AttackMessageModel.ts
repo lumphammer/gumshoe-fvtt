@@ -170,6 +170,12 @@ export const attackDataSchema = {
     required: true,
     initial: false,
   }),
+  /** a 1 found the gun empty, so it misses */
+  gunFoundEmpty: new BooleanField({
+    nullable: false,
+    required: true,
+    initial: false,
+  }),
   isGunfire: new BooleanField({
     nullable: false,
     required: true,
