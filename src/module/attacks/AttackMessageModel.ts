@@ -176,6 +176,13 @@ export const attackDataSchema = {
     required: true,
     initial: false,
   }),
+  /** one of the two enemies they fired two pistols at is harder to hit */
+  secondTargetHitThresholdModifier: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    initial: 0,
+  }),
   isGunfire: new BooleanField({
     nullable: false,
     required: true,
@@ -279,6 +286,14 @@ export const attackMessageSchema = {
   }),
   /** points spent on an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
   extraDieSpend: new NumberField({
+    nullable: false,
+    required: true,
+    integer: true,
+    min: 0,
+    initial: 0,
+  }),
+  /** points spent to fire this pistol along with another */
+  secondPistolSpend: new NumberField({
     nullable: false,
     required: true,
     integer: true,

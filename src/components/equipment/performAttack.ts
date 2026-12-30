@@ -54,7 +54,7 @@ export type ExtraSpend = {
   spend: number;
 };
 
-type PerformAttackArgs1 = {
+export type PerformAttackArgs1 = {
   spend: number;
   bonusPool: number;
   setSpend: (value: number) => void;
@@ -74,7 +74,7 @@ type PerformAttackArgs1 = {
   restoreCalledShot?: () => void;
 };
 
-type PerformAttackArgs2 = {
+export type PerformAttackArgs2 = {
   rangeName: string;
   rangeDamage: number;
   /**
@@ -83,6 +83,10 @@ type PerformAttackArgs2 = {
    */
   rangeSpend?: number;
   fireMode: FireMode;
+  /** who it's at, if that's been decided already: otherwise, their target */
+  token?: TokenDocument | null;
+  /** if it's one of two pistols: points for that, which don't add to the roll */
+  twoPistols?: { spend: number; hitThresholdModifier: number };
 };
 
 /**
@@ -104,6 +108,8 @@ async function buildAttackData({
   calledShot,
   emptyOnOne,
   oneCanJam,
+  token: chosenToken,
+  secondTargetModifier,
 }: {
   fireMode: FireMode;
   rangeName: string;
@@ -119,6 +125,9 @@ async function buildAttackData({
   /** see `runsOutOnOne` */
   emptyOnOne: boolean;
   oneCanJam: boolean;
+  /** undefined for whoever the user has targeted */
+  token: TokenDocument | null | undefined;
+  secondTargetModifier: number;
 }): Promise<{ attack: AttackData; extraRolls: AnyRoll[] }> {
   assertGame(game);
   const marginAutofire = isMarginAutofire(fireMode, getAutofireRulesLive());
@@ -143,6 +152,7 @@ async function buildAttackData({
         oneCanJam,
         oneIsDamagingFailure,
       }),
+    secondTargetHitThresholdModifier: secondTargetModifier,
     isGunfire: weapon.system.isGunfire,
     calledShot,
     burstSize: weapon.system.ammoPerBurst,
@@ -178,7 +188,10 @@ async function buildAttackData({
     );
     return { attack: added.attack, extraRolls: added.rolls };
   }
-  const token = pickSingleTargetToken({ allowSelected: false });
+  const token =
+    chosenToken === undefined
+      ? pickSingleTargetToken({ allowSelected: false })
+      : chosenToken;
   if (token) {
     const filled = await fillMissingDamageRolls(
       attack,
@@ -190,9 +203,13 @@ async function buildAttackData({
   return { attack, extraRolls };
 }
 
-/** weapons with an attack under way */
-const weaponsAttacking = new WeakSet<WeaponItem>();
+/**
+ * Actors with an attack under way (from this client). They take turns, whatever
+ * they're attacking with, so two attacks can't spend the same points.
+ */
+export const actorsAttacking = new WeakSet<Actor>();
 
+/** @returns whether the attack was made */
 export const performAttack =
   ({
     spend,
@@ -214,30 +231,34 @@ export const performAttack =
     rangeDamage,
     rangeSpend = 0,
     fireMode,
-  }: PerformAttackArgs2) => {
+    token,
+    twoPistols,
+  }: PerformAttackArgs2): Promise<boolean> => {
     assertGame(game);
     assertAbilityItem(ability);
-    if (weapon.actor === null) {
-      return;
+    const attacker = weapon.actor;
+    if (attacker === null) {
+      return false;
     }
     const zeroRated = ability.system.getZeroRatedRules("attack");
     if (zeroRated?.needsRating) {
       ui.notifications?.warn(
         getTranslated("NeedsARatingToAttack", { AbilityName: ability.name }),
       );
-      return;
+      return false;
     }
     if (extraDie && !ability.system.canBuyExtraDie()) {
       ui.notifications?.warn(
         getTranslated("CantUseMastery", { AbilityName: ability.name }),
       );
-      return;
+      return false;
     }
     const calledShot =
       settings.useCalledShots.get() && canCallShot(fireMode)
         ? wantedCalledShot
         : null;
     const extraDieSpend = extraDie ? extraDieCost : 0;
+    const secondPistolSpend = twoPistols?.spend ?? 0;
     const autofireRules = getAutofireRulesLive();
     const marginAutofire = isMarginAutofire(fireMode, autofireRules);
     // the attack panel shouldn't let these through, but just in case
@@ -246,7 +267,7 @@ export const performAttack =
       autofireRules,
     });
     if (!availableFireModes.includes(fireMode)) {
-      return;
+      return false;
     }
     const minimumSpend = getMinimumSpend({
       fireMode,
@@ -260,18 +281,19 @@ export const performAttack =
       spend +
       usableExtraSpends.reduce((total, extra) => total + extra.spend, 0);
     if (totalSpend < minimumSpend) {
-      return;
+      return false;
     }
     // the panel only checks ammo and spend as of its last render, so a quick
     // second click could fire again before this attack has used them up
-    if (weaponsAttacking.has(weapon)) {
-      return;
+    // (a pair of pistols has its own hold on them: see `performTwoPistolAttack`)
+    if (twoPistols === undefined && actorsAttacking.has(attacker)) {
+      return false;
     }
     const emptyOnOne = runsOutOnOne(weapon.system, {
       useEmptyGuns: settings.useEmptyGuns.get(),
     });
     if (!hasAmmoFor(weapon.system, fireMode, marginAutofire, emptyOnOne)) {
-      return;
+      return false;
     }
     const useJams =
       autofireRules === "margin" ||
@@ -279,16 +301,16 @@ export const performAttack =
         settings.useShotDryAndJams.get());
     if (useJams && weapon.system.jammed) {
       ui.notifications?.warn(getTranslated("WeaponIsJammed"));
-      return;
+      return false;
     }
-    weaponsAttacking.add(weapon);
+    actorsAttacking.add(attacker);
     try {
       // pools can change after the points were chosen, e.g. if they get
       // spent from the ability's own sheet or another weapon. Check them and
       // take the points straight away, before anything else can spend them.
       const currentPool =
         ability && isAbilityItem(ability) ? ability.system.pool : 0;
-      const combatId = getCombatIdFor(weapon.actor);
+      const combatId = getCombatIdFor(attacker);
       // (a copy: the update below changes the weapon's)
       const poolUsedBefore = weapon.system.fullAutoPoolUsed && {
         ...weapon.system.fullAutoPoolUsed,
@@ -305,7 +327,7 @@ export const performAttack =
             })
           : 0,
         spend: Number(spend),
-        costs: rangeSpend + extraDieSpend,
+        costs: rangeSpend + extraDieSpend + secondPistolSpend,
       });
       if (
         !payment.affordable ||
@@ -316,7 +338,7 @@ export const performAttack =
         )
       ) {
         ui.notifications?.warn(getTranslated("NotEnoughPointsToSpend"));
-        return;
+        return false;
       }
       // if anything goes wrong before the attack is made, these give the
       // points back. They add back what was taken rather than restoring the
@@ -330,7 +352,14 @@ export const performAttack =
       let shotDry = false;
       try {
         const newPool = payment.pool;
-        await ability?.system.setPool(newPool);
+        // (a module can stop these updates: then nothing's returned, and there's
+        // nothing to give back)
+        if (
+          newPool !== currentPool &&
+          !(await ability.system.setPool(newPool))
+        ) {
+          return false;
+        }
         refunds.push(async () => {
           // (first, as it doesn't need the points back)
           restoreCalledShot?.();
@@ -342,7 +371,7 @@ export const performAttack =
           setExtraDie?.(extraDie);
         });
         if (payment.fullAutoPoolUsed > 0) {
-          await weapon.update({
+          const updated = await weapon.update({
             system: {
               fullAutoPoolUsed: {
                 combatId,
@@ -354,6 +383,10 @@ export const performAttack =
               },
             },
           });
+          if (!updated) {
+            await giveBack();
+            return false;
+          }
           refunds.push(async () => {
             // (unless it's been reset, or there's a new fight, since)
             const now = weapon.system.fullAutoPoolUsed;
@@ -377,7 +410,10 @@ export const performAttack =
           if (extra.spend > 0 && isAbilityItem(extraAbility)) {
             const previous = extraAbility.system.pool;
             const next = Math.max(0, previous - extra.spend);
-            await extraAbility.system.setPool(next);
+            if (!(await extraAbility.system.setPool(next))) {
+              await giveBack();
+              return false;
+            }
             refunds.push(async () => {
               await extraAbility.system.setPool(
                 extraAbility.system.pool + (previous - next),
@@ -469,6 +505,8 @@ export const performAttack =
           calledShot,
           emptyOnOne,
           oneCanJam: useJams && fireMode === "fullAuto",
+          token,
+          secondTargetModifier: twoPistols?.hitThresholdModifier ?? 0,
         });
         extraRolls.forEach((roll, i) => {
           roll.dice[0].options.rollOrder = 3 + i;
@@ -479,7 +517,7 @@ export const performAttack =
         if (emptyOnOne && weapon.system.loadState === "empty") {
           ui.notifications?.warn(getTranslated("Out of ammo"));
           await giveBack();
-          return;
+          return false;
         }
         // with the rule off, any count gets cleared, and nothing starts a new
         // one, so turning the rule on never counts rolls made while it was off
@@ -527,7 +565,7 @@ export const performAttack =
               (emptyOnOne && weapon.system.loadState !== loadState))
           ) {
             await giveBack();
-            return;
+            return false;
           }
           refunds.push(async () => {
             await weapon.update({
@@ -566,12 +604,13 @@ export const performAttack =
             weaponImg: weapon.img ?? "",
             rangeSpend,
             extraDieSpend,
+            secondPistolSpend,
           },
         });
         // a module can stop a message being posted: then there's no attack
         if (!message) {
           await giveBack();
-          return;
+          return false;
         }
       } catch (error) {
         await giveBack();
@@ -579,13 +618,14 @@ export const performAttack =
       }
 
       // (there's no count to take it from: see `loadState` above)
-      if (emptyOnOne) return;
+      if (emptyOnOne) return true;
       await consumeWeaponAmmo(weapon.system, fireMode, marginAutofire);
       // Shot Dry empties the weapon (p. 101)
       if (shotDry && weapon.system.usesAmmo) {
         await weapon.system.setAmmo(0);
       }
+      return true;
     } finally {
-      weaponsAttacking.delete(weapon);
+      if (twoPistols === undefined) actorsAttacking.delete(attacker);
     }
   };

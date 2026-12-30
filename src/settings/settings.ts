@@ -348,6 +348,11 @@ export const settings = {
     name: "Do guns run out on a roll of 1, instead of counting ammo?",
     default: defaultSettings.useEmptyGuns,
   }),
+  useTwoPistols: createSettingBoolean({
+    key: "useTwoPistols",
+    name: "Can two pistols be fired at once?",
+    default: defaultSettings.useTwoPistols,
+  }),
   useKillingFever: createSettingBoolean({
     key: "useKillingFever",
     name: "Use A Killing Fever?",

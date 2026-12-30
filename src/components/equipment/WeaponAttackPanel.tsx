@@ -2,7 +2,7 @@ import { memo, type ReactNode, useCallback, useState } from "react";
 
 import * as c from "../../constants";
 import { calledShotEffects } from "../calledShotEffects";
-import { getTranslated, getTranslatedOr } from "../../functions/getTranslated";
+import { getTranslated } from "../../functions/getTranslated";
 import {
   useActorAndSettings,
   useActorSnapshot,
@@ -17,6 +17,7 @@ import { getAttackConditionsIn } from "../../module/actors/pcDerived";
 import type { InvestigatorItem } from "../../module/items/InvestigatorItem";
 import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
 import type { WeaponItem } from "../../module/items/weapon";
+import { isWeaponItem } from "../../module/items/weapon";
 import { AsyncNumberInput } from "../inputs/AsyncNumberInput";
 import { Button, ToolbarButton } from "../inputs/Button";
 import { CheckButtons } from "../inputs/CheckButtons";
@@ -27,7 +28,7 @@ import { InputGrid, inputGridClassName } from "../inputs/InputGrid";
 import { Select } from "../inputs/Select";
 import { EmbeddedItemSheetLink } from "../ItemSheetLink";
 import { Translate } from "../Translate";
-import type { ExtraSpend } from "./performAttack";
+import type { ExtraSpend, PerformAttackArgs1 } from "./performAttack";
 import { performAttack } from "./performAttack";
 import {
   clearJamDifficulty,
@@ -36,6 +37,11 @@ import {
   isMarginAutofire,
 } from "../../module/attacks/marginAutofire";
 import { runsOutOnOne } from "../../module/attacks/emptyGunRules";
+import {
+  canFireTwoPistols,
+  isPairOfPistols,
+  twoPistolsCost,
+} from "../../module/attacks/twoPistols";
 import type { FireMode } from "../../module/attacks/rules";
 import {
   getAvailableFireModes,
@@ -60,6 +66,15 @@ import { ConditionsWarning } from "../abilities/ConditionsWarning";
 import { MasteryField } from "../abilities/MasteryField";
 import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Panel } from "../Panel";
+import type { HarderTarget } from "./performTwoPistolAttack";
+import { performTwoPistolAttack } from "./performTwoPistolAttack";
+import { SecondPistolFields } from "./SecondPistolFields";
+import {
+  getConfiguredRanges,
+  getRangeHover,
+  getRangeOptions,
+  getUsableRanges,
+} from "./weaponRanges";
 import { WeaponAmmoField } from "./WeaponAmmoField";
 import { css, cx } from "../../styled-system/css";
 
@@ -115,14 +130,6 @@ const getSpendOptions = (available: number) =>
     enabled: option.value <= available,
   }));
 
-const getRangeHover = (range: { fullLabel: string; spend: number }) =>
-  range.spend > 0
-    ? getTranslated("RangeCostsN", {
-        Range: range.fullLabel,
-        N: String(range.spend),
-      })
-    : range.fullLabel;
-
 type WeaponAttackPanelProps = {
   weapon: WeaponItem;
 };
@@ -159,6 +166,12 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     Record<string, number>
   >({});
 
+  // a second pistol to fire with this one, by id, and how
+  const [secondPistolId, setSecondPistolId] = useState<string | null>(null);
+  const [secondSpendWanted, setSecondSpend] = useState(0);
+  const [secondRangeName, setSecondRangeName] = useState<string | null>(null);
+  const [harderTargetPick, setHarderTarget] = useState<HarderTarget>("none");
+
   // everything but the notes, which the panel doesn't show
   const weapon = useItemSelector(item, (snapshot) => {
     const { notes: _notes, ...system } = snapshot.system;
@@ -170,6 +183,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     useExtendedRange: s.useExtendedRange,
     useDamageApplication: s.useDamageApplication,
     useEmptyGuns: s.useEmptyGuns,
+    useTwoPistols: s.useTwoPistols,
     useLethalityAndAutofire: s.useLethalityAndAutofire,
     useShotDryAndJams: s.useShotDryAndJams,
     useMarginAutofire: s.useMarginAutofire,
@@ -227,6 +241,24 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       rollPerPoint: attackAbility?.system.rollPerPoint ?? 1,
       ownerType: actor?.type,
       clearJamAbility: find(settings.clearJamAbility),
+      // the others which could be fired with it, if they're good enough
+      otherPistols:
+        effectiveFireMode === "single" &&
+        canFireTwoPistols(attackAbility?.system.rating ?? 0, settings)
+          ? (actor?.items ?? []).flatMap((other) => {
+              if (
+                other.type !== c.weapon ||
+                other._id === item.id ||
+                !isPairOfPistols(system, other.system)
+              ) {
+                return [];
+              }
+              const { notes: _notes, ...otherSystem } = other.system;
+              return [
+                { _id: other._id, name: other.name, system: otherSystem },
+              ];
+            })
+          : [],
       fullAutoAbilities: needsExtraAbilities
         ? settings.fullAutoSpendAbilities.flatMap((name) => find(name) ?? [])
         : [],
@@ -252,64 +284,13 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       ? []
       : getAttackConditionsIn(actor, settings),
   );
-  const allRanges = [
-    {
-      name: "point blank",
-      label: getTranslatedOr("PointBlankShort", "Point Blank"),
-      fullLabel: getTranslated("Point Blank"),
-      enabled: system.isPointBlank,
-      damage: system.pointBlankDamage,
-      spend: system.pointBlankSpend,
-    },
-    {
-      name: "close range",
-      label: getTranslatedOr("CloseRangeShort", "Close Range"),
-      fullLabel: getTranslated("Close Range"),
-      enabled: system.isCloseRange,
-      damage: system.closeRangeDamage,
-      spend: system.closeRangeSpend,
-    },
-    {
-      name: "near range",
-      label: getTranslatedOr("NearRangeShort", "Near Range"),
-      fullLabel: getTranslated("Near Range"),
-      enabled: system.isNearRange,
-      damage: system.nearRangeDamage,
-      spend: system.nearRangeSpend,
-    },
-    {
-      name: "long range",
-      label: getTranslatedOr("LongRangeShort", "Long Range"),
-      fullLabel: getTranslated("Long Range"),
-      enabled: system.isLongRange,
-      damage: system.longRangeDamage,
-      spend: system.longRangeSpend,
-    },
-    {
-      name: "extended range",
-      label: getTranslatedOr("ExtendedRangeShort", "Extended Range"),
-      fullLabel: getTranslated("Extended Range"),
-      enabled: system.isExtendedRange,
-      damage: system.extendedRangeDamage,
-      spend: system.extendedRangeSpend,
-    },
-  ];
-  // only the ranges the weapon can fire at with the world's rules: without
-  // Extended Range, neither that band nor a range with a spend is one of
-  // them (so one weapon serves whether the rule is used or not: Trail of
-  // Cthulhu's Purist pistols stop at Near, its Pulp ones pay for Long)
-  const ranges = allRanges.filter(
-    (range) =>
-      range.enabled &&
-      (settings.useExtendedRange ||
-        (range.name !== "extended range" && range.spend === 0)),
-  );
+  const configuredRanges = getConfiguredRanges(system);
+  const ranges = getUsableRanges(configuredRanges, settings.useExtendedRange);
   // the picked range can be switched off in the config tab
   const effectiveRange =
     ranges.find((range) => range.name === rangeName) ?? ranges[0];
   // melee weapons only have point blank (from the weapon's own ranges: a gun
   // which settings leave at point blank is still fired)
-  const configuredRanges = allRanges.filter((range) => range.enabled);
   const isMeleeOnly =
     configuredRanges.length === 1 && configuredRanges[0].name === "point blank";
 
@@ -321,6 +302,26 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     bonusPool: bonusPool + fullAutoPool,
     rangeSpend,
   });
+  // nor does firing a second pistol, which can pay for its own range too
+  const secondPistol = fromActor.otherPistols.find(
+    ({ _id }) => _id === secondPistolId,
+  );
+  const secondRanges = secondPistol
+    ? getUsableRanges(
+        getConfiguredRanges(secondPistol.system),
+        settings.useExtendedRange,
+      )
+    : [];
+  // at the same range, until they pick another
+  const secondRange =
+    secondRanges.find((range) => range.name === secondRangeName) ??
+    secondRanges.find((range) => range.name === effectiveRange?.name) ??
+    secondRanges.at(0);
+  const secondPistolCost = secondPistol
+    ? twoPistolsCost + (secondRange?.spend ?? 0)
+    : 0;
+  const canAffordSecondPistol = afterRange >= secondPistolCost;
+  const afterSecondPistol = Math.max(0, afterRange - secondPistolCost);
   // nor does buying an extra die
   const offersExtraDie =
     ability !== undefined &&
@@ -330,14 +331,19 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       fromActor.ownerType,
       settings,
     );
-  const canAffordExtraDie = afterRange >= extraDieCost;
+  const canAffordExtraDie = afterSecondPistol >= extraDieCost;
   const extraDie = offersExtraDie && canAffordExtraDie && extraDieWanted;
-  const available = extraDie ? afterRange - extraDieCost : afterRange;
+  const available = extraDie
+    ? afterSecondPistol - extraDieCost
+    : afterSecondPistol;
   const spendOptions = getSpendOptions(available);
   // if points get spent elsewhere, don't leave more selected than is left
   if (spend > available) {
     setSpend(available);
   }
+  // the second pistol's spend is out of whatever the first one's leaves
+  const secondAvailable = Math.max(0, available - spend);
+  const secondSpend = Math.min(secondSpendWanted, secondAvailable);
 
   // somewhere in particular to aim, and what that does with this weapon
   const calledShots =
@@ -391,11 +397,22 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     marginAutofire,
     emptyOnOne,
   );
-  const isJammed =
-    (autofireRules === "margin" ||
-      (settings.useLethalityAndAutofire && settings.useShotDryAndJams)) &&
-    system.jammed;
+  const useJams =
+    autofireRules === "margin" ||
+    (settings.useLethalityAndAutofire && settings.useShotDryAndJams);
+  const isJammed = useJams && system.jammed;
   const spendTooLow = totalSpend < minimumSpend;
+
+  const targets = useUserTargets();
+  // with two pistols at two targets, one's harder to hit: the second, unless
+  // they say so. (If attacks don't use targets, they have to say there are two)
+  const harderTarget: HarderTarget = !settings.useDamageApplication
+    ? harderTargetPick
+    : targets.length < 2
+      ? "none"
+      : harderTargetPick === "first"
+        ? "first"
+        : "second";
 
   const onAttack = () => {
     if (effectiveRange === undefined) {
@@ -406,12 +423,13 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       const live = getLiveItem(weaponActor, extra.ability);
       return live ? [{ ability: live, spend: extra.spend }] : [];
     });
-    void performAttack({
+    const attackAbility = ability && getLiveItem(weaponActor, ability);
+    const args: PerformAttackArgs1 = {
       spend,
       bonusPool,
       setSpend,
       setBonusPool,
-      ability: ability && getLiveItem(weaponActor, ability),
+      ability: attackAbility,
       weapon: item,
       extraSpends: liveExtraSpends,
       resetExtraSpends: () => setExtraSpendsByName({}),
@@ -420,11 +438,36 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
       calledShot: calledShot?.shot ?? null,
       clearCalledShot: () => setCalledShotPick(null),
       restoreCalledShot: () => setCalledShotPick(calledShotPick),
-    })({
+    };
+    const range = {
       rangeName: effectiveRange.name,
       rangeDamage: effectiveRange.damage,
       rangeSpend,
-      fireMode: effectiveFireMode,
+    };
+    if (!secondPistol) {
+      void performAttack(args)({ ...range, fireMode: effectiveFireMode });
+      return;
+    }
+    const liveSecond = weaponActor?.items.get(secondPistol._id ?? "");
+    if (!isWeaponItem(liveSecond) || secondRange === undefined) return;
+    void performTwoPistolAttack({
+      first: { args, range },
+      second: {
+        args: {
+          spend: secondSpend,
+          bonusPool,
+          setSpend: setSecondSpend,
+          setBonusPool,
+          ability: attackAbility,
+          weapon: liveSecond,
+        },
+        range: {
+          rangeName: secondRange.name,
+          rangeDamage: secondRange.damage,
+          rangeSpend: secondRange.spend,
+        },
+      },
+      harderTarget,
     });
   };
 
@@ -548,9 +591,50 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
     });
   }
 
+  if (secondPistol) {
+    const block = (key: string, problem: string, action?: ReactNode) =>
+      blockers.push({
+        key,
+        message: getTranslated("WeaponNameProblem", {
+          WeaponName: secondPistol.name,
+          Problem: problem,
+        }),
+        action,
+      });
+    const live = weaponActor?.items.get(secondPistol._id ?? "");
+    if (useJams && secondPistol.system.jammed) {
+      block("secondJammed", getTranslated("WeaponIsJammed"));
+    }
+    if (
+      !hasAmmoFor(
+        secondPistol.system,
+        "single",
+        false,
+        runsOutOnOne(secondPistol.system, settings),
+      )
+    ) {
+      block(
+        "secondAmmo",
+        getTranslated("Out of ammo"),
+        <Button
+          onClick={() => {
+            if (isWeaponItem(live)) void live.system.reload();
+          }}
+        >
+          <Translate>Reload</Translate>
+        </Button>,
+      );
+    }
+    if (secondRange === undefined) {
+      block("secondRange", getTranslated("WeaponHasNoRanges"));
+    }
+    if (rangeAffordable && !canAffordSecondPistol) {
+      block("secondPistol", getTranslated("NotEnoughPointsToSpend"));
+    }
+  }
+
   const attackTitle = blockers[0]?.message;
 
-  const targets = useUserTargets();
   // attacks only use targets when damage is applied to them
   const targetsLabel = settings.useDamageApplication
     ? getTargetsLabel(
@@ -558,8 +642,16 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
         isMultiTargetAttack({ fireMode: effectiveFireMode, marginAutofire }),
       )
     : null;
-  const attackLabel =
-    targetsLabel === null
+  const attackLabel = secondPistol
+    ? targetsLabel === null
+      ? getTranslated("FireBothPistols")
+      : targets.length > 1
+        ? getTranslated("FirePistolsAtTwoTargets", {
+            First: targets[0].name,
+            Second: targets[1].name,
+          })
+        : getTranslated("FireBothPistolsAtTarget", { Target: targetsLabel })
+    : targetsLabel === null
       ? getTranslated(isMeleeOnly ? "AttackWithWeaponName" : "FireWeaponName", {
           WeaponName: weapon.name,
         })
@@ -700,15 +792,7 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
               size={1}
               onChange={(index) => setRangeName(ranges[index].name)}
               selected={effectiveRange ? ranges.indexOf(effectiveRange) : -1}
-              options={ranges.map((range, index) => ({
-                label:
-                  range.spend > 0
-                    ? `${range.label} · ${range.spend}`
-                    : range.label,
-                hover: getRangeHover(range),
-                value: index,
-                enabled: true,
-              }))}
+              options={getRangeOptions(ranges)}
             />
           </GridField>
         )}
@@ -736,6 +820,26 @@ export const WeaponAttackPanel = memo(function WeaponAttackPanel({
               ))}
             </Select>
           </GridField>
+        )}
+        {fromActor.otherPistols.length > 0 && (
+          <SecondPistolFields
+            pistols={fromActor.otherPistols}
+            pistolId={secondPistol?._id ?? null}
+            onPick={setSecondPistolId}
+            spend={secondSpend}
+            onSpend={setSecondSpend}
+            spendOptions={getSpendOptions(secondAvailable)}
+            ranges={secondRanges}
+            range={secondRange}
+            onRange={setSecondRangeName}
+            harderTarget={harderTarget}
+            onHarderTarget={setHarderTarget}
+            targetNames={
+              settings.useDamageApplication
+                ? targets.map(({ name }) => name ?? "")
+                : null
+            }
+          />
         )}
         <GridFieldStacked>
           <Button

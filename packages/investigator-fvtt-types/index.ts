@@ -708,6 +708,13 @@ export interface PresetV1 {
    */
   useEmptyGuns?: boolean;
   /**
+   * Trail of Cthulhu 2e, optional (Pulp, PG p. 93): with a rating of 5, a point
+   * fires two pistols in one round. If they're at different targets, one has
+   * +2 Hit Threshold. Weapons have to be marked as pistols (`isPistol`).
+   * Defaults to off.
+   */
+  useTwoPistols?: boolean;
+  /**
    * Trail of Cthulhu 2e, optional (PG p. 94): pay 2 Stability (see
    * `stabilityAbility`), even below 0, instead of a point of the weapon's
    * ability to hit another target, or for "…And Stay Down!". Only applies with

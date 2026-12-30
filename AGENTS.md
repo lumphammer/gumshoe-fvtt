@@ -261,6 +261,9 @@ descriptive text.
   (`attacks/emptyGunRules.ts`), and `ammo` is left alone in case the rule is
   turned off. Ask `runsOutOnOne` which kind a weapon is. A 1 which already
   means something else (a jam, a damaging failure) doesn't find the gun empty.
+- Two pistols (`performTwoPistolAttack`) are two ordinary attacks with a card
+  each, one after the other. The second pays the extra point, so it's given back
+  if that attack can't be made. Who each one's at is settled before either rolls.
 - Running away from a fight (`module/fleeing`) is an ordinary test that knows
   how many foes there are (`fleeingFrom`). Foundry makes every new token
   hostile, PCs' too, so never take a PC's disposition at its word.
@@ -272,7 +275,7 @@ descriptive text.
   anything that depends on the requester (their targets, warnings) before
   sending, and re-check on the GM's side. Don't write the card any other
   way.
-- `performAttack` holds a per-weapon lock, re-checks pools and ammo, takes the
+- `performAttack` holds a per-attacker lock, re-checks pools and ammo, takes the
   points before rolling, and refunds (relatively) if anything throws.
 
 ## Commit style

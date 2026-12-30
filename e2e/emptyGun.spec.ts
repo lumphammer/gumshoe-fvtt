@@ -31,6 +31,13 @@ const getLoad = (page: Page, pcId: string, weaponId: string) =>
 test.describe("guns which run out on a 1", () => {
   test.use({ canvas: true });
 
+  test.afterEach(async ({ page }) => {
+    // (the page is shared)
+    await page.evaluate(() => {
+      delete document.body.dataset["blocked"];
+    });
+  });
+
   test.beforeEach(async ({ page }) => {
     await setSettings(page, { useEmptyGuns: true });
   });
@@ -136,6 +143,13 @@ test.describe("guns which run out on a 1", () => {
 test.describe("when something gets in the way of an attack", () => {
   test.use({ canvas: true });
 
+  test.afterEach(async ({ page }) => {
+    // (the page is shared)
+    await page.evaluate(() => {
+      delete document.body.dataset["blocked"];
+    });
+  });
+
   const setUp = async (page: Page) => {
     await setSettings(page, { useEmptyGuns: true });
     const { pcId, weaponId } = await setUpFight(page, {
@@ -170,8 +184,9 @@ test.describe("when something gets in the way of an attack", () => {
     const { pcId, weaponId, fire, expectNoAttack } = await setUp(page);
     await forceDice(page, 1);
     await page.evaluate((weaponId) => {
-      Hooks.on("preUpdateItem", (item) => {
+      const hook = Hooks.on("preUpdateItem", (item) => {
         if (item.id !== weaponId) return;
+        Hooks.off("preUpdateItem", hook);
         document.body.dataset["blocked"] = "true";
         return false;
       });

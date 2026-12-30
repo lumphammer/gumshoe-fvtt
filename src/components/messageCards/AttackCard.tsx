@@ -1,4 +1,5 @@
 import React from "react";
+import { getTranslated } from "../../functions/getTranslated";
 import { signed } from "../../functions/signed";
 
 import { openSheet } from "../../functions/openSheet";
@@ -70,6 +71,12 @@ export const AttackCard = React.memo(
       msg.system.oneIsDamagingFailure &&
       msg.system.hitDie === 1;
 
+    const secondPistolSpend = isAttackMessage(msg)
+      ? msg.system.secondPistolSpend
+      : 0;
+    const secondTargetModifier = isAttackMessage(msg)
+      ? msg.system.secondTargetHitThresholdModifier
+      : 0;
     const gunFoundEmpty = isAttackMessage(msg) && msg.system.gunFoundEmpty;
 
     // older attack messages don't have targets at all
@@ -202,6 +209,31 @@ export const AttackCard = React.memo(
             <Translate>Called shot</Translate>
             {": "}
             <b>{calledShot.name}</b> ({calledShotEffects(calledShot)})
+          </div>
+        )}
+        {(secondPistolSpend > 0 || secondTargetModifier !== 0) && (
+          <div
+            data-testid="two-pistols"
+            className={css({ marginTop: "0.3em" })}
+          >
+            <Translate>Two pistols</Translate>
+            {": "}
+            {[
+              ...(secondPistolSpend > 0
+                ? [
+                    getTranslated("NSpentToFireBoth", {
+                      N: String(secondPistolSpend),
+                    }),
+                  ]
+                : []),
+              ...(secondTargetModifier !== 0
+                ? [
+                    getTranslated("ZeroRatedHitThresholdN", {
+                      N: signed(secondTargetModifier),
+                    }),
+                  ]
+                : []),
+            ].join(", ")}
           </div>
         )}
         {zeroRatedHitThresholdModifier !== 0 && (
