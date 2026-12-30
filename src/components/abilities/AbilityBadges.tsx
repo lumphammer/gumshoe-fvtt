@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { memo } from "react";
 
 import * as c from "../../constants";
+import { getTranslated } from "../../functions/getTranslated";
 import { useActiveSituationalModifiers } from "../../hooks/useActiveSituationalModifiers";
 import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useRatingCap } from "../../hooks/useRatingCaps";
@@ -10,6 +11,7 @@ import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import {
   findHealthAbilityIn,
+  getNamedPoolPointsIn,
   getStabilityAbilityIn,
   getStabilityStateIn,
 } from "../../module/actors/pcDerived";
@@ -86,6 +88,9 @@ export const AbilityBadges = memo(function AbilityBadges({
       actor !== null &&
       getDiesBelowZero(getBelowZeroRuleIn(actor), settings.npcsDieBelowZero),
   }));
+  const extraPoints = useActorAndSettings(item.actor, (actor) =>
+    actor === null ? 0 : getNamedPoolPointsIn(actor.items, ability.name),
+  );
   const { stabilityState } = fromActor;
   const stabilityStateName = useStabilityStateName(stabilityState);
   // the owner's wound state, if this is their Health and the statuses are in
@@ -143,6 +148,21 @@ export const AbilityBadges = memo(function AbilityBadges({
           )}
         >
           {stabilityStateName}
+        </span>
+      )}
+
+      {/* extra points, in dedicated pools */}
+      {extraPoints > 0 && (
+        <span
+          data-testid="extra-points-badge"
+          className={cx(badge({ size }), spaced)}
+        >
+          <Translate
+            values={{ N: String(extraPoints) }}
+            title={getTranslated("ExtraPointsHint")}
+          >
+            {extraPoints === 1 ? "ExtraPoint" : "ExtraPoints"}
+          </Translate>
         </span>
       )}
 

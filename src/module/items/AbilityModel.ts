@@ -9,7 +9,6 @@ import { nanoid } from "nanoid";
 
 import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
-import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import { getTranslated } from "../../functions/getTranslated";
 import { maybeNotesObjectToString } from "../../functions/maybeNotesObjectToString";
 import { migrateValue } from "../../functions/migrateValue";
@@ -31,7 +30,6 @@ import type {
 import type { PCModel } from "../actors/pc";
 import { getCappedRating, getRefreshedPool } from "../bonds/adaptation";
 import type { StabilityState } from "../stability/states";
-import { isShakenOrWorse } from "../stability/states";
 import { isRevelationAbility } from "../stability/settings";
 import { postRevelation } from "../revelations/revelations";
 import { isExhausted } from "../exhaustion/isExhausted";
@@ -60,6 +58,10 @@ import {
   refundSpends,
   takeDraws,
 } from "../abilityTests/refundSpends";
+import type { PoolSpend } from "../dedicatedPools/rules";
+import { getPoolDraws } from "../dedicatedPools/rules";
+import { serializeBondSpends } from "../bonds/bondSpends";
+import { confirmSpendInState } from "./confirmSpendInState";
 import { getPoweringAbilityIn } from "./findGeneralAbility";
 import type { BondItem } from "./bond";
 import type { AbilitySchema } from "./createAbilitySchema";
@@ -76,9 +78,9 @@ import { resizeSpecialities } from "./resizeSpecialities";
 /** Say which pool can't give what a test asked of it */
 function warnOverdrawn(draw: Draw): void {
   ui.notifications?.warn(
-    draw.kind === "ability"
-      ? getTranslated("NotEnoughPoolPoints", { PoolName: draw.name })
-      : getTranslated("BondCantSpareThatMany", { BondName: draw.name }),
+    draw.kind === "bond"
+      ? getTranslated("BondCantSpareThatMany", { BondName: draw.name })
+      : getTranslated("NotEnoughPoolPoints", { PoolName: draw.name }),
   );
 }
 
@@ -87,6 +89,8 @@ type TestOptions = {
   bondSpends?: { bond: BondItem; spend: number }[];
   /** points from the powering ability's pool, on the roll */
   poweringSpend?: number;
+  /** points from dedicated pools (see `dedicatedPools/rules.ts`) */
+  poolSpends?: readonly PoolSpend[];
   /** buy an extra die (Mastery: Trail of Cthulhu 2e, PG p. 85) */
   extraDie?: boolean;
   /** the continuing challenge it counts towards (see `challenges/rules.ts`) */
@@ -162,6 +166,7 @@ export abstract class AbilityModel<
     {
       bondSpends = [],
       poweringSpend = 0,
+      poolSpends = [],
       extraDie = false,
       challengeId = "",
       contestId = "",
@@ -225,6 +230,7 @@ export abstract class AbilityModel<
         addsToRoll: true,
       })),
       ...this.getPoweringDraws(actor, poweringSpend),
+      ...getPoolDraws(poolSpends),
     ].filter((draw) => draw.spend > 0);
     // the sheet only offers what each pool can spare, but it may be out of
     // date (and a missing powering ability can't spare anything)
@@ -238,6 +244,9 @@ export abstract class AbilityModel<
     );
     const poweringToRoll = getDrawsToRoll(
       draws.filter(({ kind }) => kind === "ability"),
+    );
+    const poolsToRoll = getDrawsToRoll(
+      draws.filter(({ kind }) => kind === "dedicated"),
     );
     const assists = getAssists(helpers);
     const assistsToRoll = getAssistsToRoll(assists);
@@ -282,6 +291,11 @@ export abstract class AbilityModel<
     if (poweringToRoll > 0) {
       rollExpression += " + @powering";
       rollValues["powering"] = poweringToRoll;
+    }
+    if (poolsToRoll > 0) {
+      // as good as the ability's own
+      rollExpression += " + @pools";
+      rollValues["pools"] = poolsToRoll * rollPerPoint;
     }
     if (assistsToRoll > 0) {
       rollExpression += " + @assists";
@@ -497,36 +511,21 @@ export abstract class AbilityModel<
   }
 
   /**
-   * Spend, but ask first if it's an Investigative ability and the owner is
-   * Shaken (or worse) or Hurt (or worse): they can't spend Investigative
-   * points (Fall of DELTA GREEN, p. 113; Trail of Cthulhu 2e, PG p. 90),
-   * though the GM may allow it. Resolves to whether it spent.
+   * Spend, but ask first if it's an Investigative ability and the owner is in
+   * no state to (see `confirmSpendInState`). Resolves to whether it spent.
    */
-  confirmSpendAbility = async (spend: number): Promise<boolean> => {
-    const state = this.getOwnerStabilityState();
+  confirmSpendAbility = async (
+    spend: number,
+    poolSpends: readonly PoolSpend[] = [],
+  ): Promise<boolean> => {
     if (
-      spend > 0 &&
+      (spend > 0 || getPoolDraws(poolSpends).length > 0) &&
       this.parent.type === constants.investigativeAbility &&
-      ((state !== null && isShakenOrWorse(state)) ||
-        hasHurtPenalties(this.parent.actor))
+      !(await confirmSpendInState(this.parent.actor, this.parent.name ?? ""))
     ) {
-      const yes = await confirmADoodleDo({
-        message: "SpendWhileShakenConfirm",
-        confirmText: "Spend",
-        cancelText: "Cancel",
-        confirmIconClass: "fa-check",
-        resolveFalseOnCancel: true,
-        values: {
-          ActorName: this.parent.actor?.name ?? "",
-          AbilityName: this.parent.name ?? "",
-        },
-      });
-      if (!yes) {
-        return false;
-      }
+      return false;
     }
-    await this.spendAbility(spend);
-    return true;
+    return this.spendAbility(spend, poolSpends);
   };
 
   /**
@@ -543,40 +542,71 @@ export abstract class AbilityModel<
 
   /**
    * gumshoe spend - no dice, just spend a number of points in exchange for some
-   * goodies
+   * goodies. Some can come from dedicated pools. Resolves to whether it spent:
+   * it doesn't if a pool can't give what was asked of it.
    */
-  async spendAbility(spend: number): Promise<void> {
-    if (this.parent.parent === null) {
-      return;
+  async spendAbility(
+    spend: number,
+    poolSpends: readonly PoolSpend[] = [],
+  ): Promise<boolean> {
+    const actor = this.parent.parent;
+    if (actor === null) {
+      return false;
     }
-    const boost = settings.useBoost.get() && this.boost ? 1 : 0;
+    const points = Number(spend) || 0;
+    const draws = getPoolDraws(poolSpends);
+    // (nothing spent, nothing for a Boost to give back)
+    const boost =
+      settings.useBoost.get() && this.boost && (points > 0 || !draws.length)
+        ? 1
+        : 0;
     if (this.isRevelation()) {
-      const points = Number(spend) || 0;
-      // (nothing spent, nothing for a Boost to give back)
-      await postRevelation(
+      const refused = await postRevelation(
         this.parent as AbilityItem,
         points,
         points > 0 ? points - boost : 0,
+        draws,
       );
-      return;
+      if (refused) warnOverdrawn(refused);
+      return !refused;
     }
-    const roll = new Roll("@spend", { spend });
-    await roll.evaluate();
-    await roll.toMessage({
-      speaker: ChatMessage.getSpeaker({
-        actor: this.parent.actor as Actor.Stored,
-      }),
-      content: buildAbilityCardContent({
-        [constants.htmlDataItemId]: this.parent.id,
-        [constants.htmlDataActorId]: this.parent.parent?.id,
-        [constants.htmlDataMode]: constants.htmlDataModeSpend,
-        [constants.htmlDataName]: this.parent.name,
-        [constants.htmlDataImageUrl]: this.parent.img,
-        [constants.htmlDataTokenId]: this.parent.parent?.token?.id,
-      }),
-    });
-    const pool = this.pool - (Number(spend) || 0) + boost;
-    await this.parent.update({ system: { pool } });
+    const refused = await takeDraws(this.parent, draws);
+    if (refused) {
+      warnOverdrawn(refused);
+      return false;
+    }
+    let posted: ChatMessage | undefined;
+    try {
+      const roll = new Roll(draws.length > 0 ? "@spend + @pools" : "@spend", {
+        spend,
+        pools: getDrawsToRoll(draws),
+      });
+      await roll.evaluate();
+      posted = await roll.toMessage({
+        speaker: ChatMessage.getSpeaker({
+          actor: this.parent.actor as Actor.Stored,
+        }),
+        content: buildAbilityCardContent({
+          [constants.htmlDataItemId]: this.parent.id,
+          [constants.htmlDataActorId]: actor.id,
+          [constants.htmlDataMode]: constants.htmlDataModeSpend,
+          [constants.htmlDataName]: this.parent.name,
+          [constants.htmlDataImageUrl]: this.parent.img,
+          [constants.htmlDataTokenId]: actor.token?.id,
+          [constants.htmlDataPoolSpends]: serializeBondSpends(
+            draws.map(({ name, spend }) => ({ name, spend })),
+          ),
+        }),
+      });
+    } finally {
+      // no card, so nothing's spent
+      if (!posted) {
+        await refundSpends({ ability: this.parent, spend: 0, draws });
+      }
+    }
+    if (!posted) return false;
+    await this.parent.update({ system: { pool: this.pool - points + boost } });
+    return true;
   }
 
   /**

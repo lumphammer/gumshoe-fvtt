@@ -17,6 +17,7 @@ import { assertActiveCharacterActor } from "../../module/actors/types";
 import { AbilitySlugEdit } from "./AbilitySlugEdit";
 import { AbilitySlugEditQuickShockInvestigative } from "./AbilitySlugEditQuickShockInvestigative";
 import { BuildPointsBar } from "./BuildPointsBar";
+import { DedicatedPoolsEdit } from "../dedicatedPools/DedicatedPoolsEdit";
 import { AbilityRowsSection } from "./AbilityRowsSection";
 import { Callout } from "../Callout";
 import { Translate } from "../Translate";
@@ -220,6 +221,13 @@ export const AbilitiesAreaEdit = memo(function AbilitiesAreaEdit({
         {first}
         {first && second && <div className={sectionSpacer} />}
         {second}
+        {/* Moribund World's tests don't use them */}
+        {!mwMode && (
+          <>
+            <div className={sectionSpacer} />
+            <DedicatedPoolsEdit />
+          </>
+        )}
       </div>
     </>
   );

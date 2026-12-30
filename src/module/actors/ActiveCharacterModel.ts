@@ -1,4 +1,5 @@
 import { getFullAutoPoolRefreshes } from "../items/fullAutoPools";
+import * as constants from "../../constants";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import {
   getTranslated,
@@ -18,6 +19,7 @@ import {
   getPushPoolIn,
   getPushPoolWarningKeysIn,
 } from "./abilitiesDerived";
+import { getDedicatedPoolsIn } from "./pcDerived";
 
 function isAbilityItem(x: unknown): x is AbilityItem {
   return (
@@ -139,18 +141,49 @@ export class ActiveCharacterModel<
     await this.afterFullRefresh();
   };
 
-  /** Anything else a full refresh resets */
+  /** Dedicated pools (Trail of Cthulhu 2e, PG p. 81), by name */
+  getDedicatedPools(): Item[] {
+    return getDedicatedPoolsIn(this.parent.items.contents);
+  }
+
+  createDedicatedPool = async (): Promise<void> => {
+    await this.parent.createEmbeddedDocuments(
+      "Item",
+      [
+        {
+          type: constants.dedicatedPool,
+          name: getTranslated("New dedicated pool"),
+        },
+      ],
+      { renderSheet: true },
+    );
+  };
+
+  /**
+   * Anything else a full refresh resets: dedicated pools go, as they don't
+   * refresh, and don't outlast the scenario
+   */
   protected async afterFullRefresh(): Promise<void> {
-    // nothing, unless a subclass has more to reset
+    const ids = this.getDedicatedPools().map(({ id }) => id ?? "");
+    if (ids.length > 0) {
+      await this.parent.deleteEmbeddedDocuments("Item", ids);
+    }
   }
 
   confirmRefresh = async (): Promise<void> => {
+    const pools = this.getDedicatedPools().map(({ name }) => name ?? "");
     const yes = await confirmADoodleDo({
-      message: "Refresh all of (actor name)'s abilities?",
+      message:
+        pools.length > 0
+          ? "RefreshAllAndDeletePools"
+          : "Refresh all of (actor name)'s abilities?",
       confirmText: "Refresh",
       cancelText: "Cancel",
       confirmIconClass: "fa-sync",
-      values: { ActorName: this.parent.name ?? "" },
+      values: {
+        ActorName: this.parent.name ?? "",
+        PoolNames: new Intl.ListFormat(game.i18n?.lang).format(pools),
+      },
     });
     if (yes) {
       await this.refresh();

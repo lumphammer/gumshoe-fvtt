@@ -8,7 +8,12 @@ import { getDifficultyModifierName } from "./difficultyModifierName";
 import type { AbilityTestMessage } from "./AbilityTestMessageModel";
 import { summariseDraws } from "./draws";
 import { editAbilityTest } from "./editAbilityTest";
-import { formatAbilityDraw, formatAssists, formatSpend } from "./formatDraws";
+import {
+  formatAbilityDraw,
+  formatAssists,
+  formatPoolSpend,
+  formatSpend,
+} from "./formatDraws";
 import {
   difficultyChoices,
   fromStoredDifficultyModifiers,
@@ -40,7 +45,7 @@ function buildContent(message: AbilityTestMessage): string {
     assists,
     difficultyModifiers,
   } = message.system;
-  const { bonds, abilities } = summariseDraws(draws);
+  const { bonds, abilities, pools } = summariseDraws(draws);
   const wrapper = element("div");
   wrapper.append(
     element(
@@ -60,6 +65,9 @@ function buildContent(message: AbilityTestMessage): string {
   );
   for (const ability of abilities) {
     wrapper.append(element("p", formatAbilityDraw(ability)));
+  }
+  for (const pool of pools) {
+    wrapper.append(element("p", formatPoolSpend(pool, rollPerPoint)));
   }
   if (assists.length > 0) {
     wrapper.append(element("p", formatAssists(assists)));

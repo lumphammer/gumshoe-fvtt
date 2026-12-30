@@ -21,6 +21,14 @@ export const revelationMessageSchema = {
   /** the ability they used, and what they spent */
   abilityName: new StringField({ nullable: false, required: true }),
   spend: new NumberField({ nullable: false, required: true, initial: 0 }),
+  /** what they spent from dedicated pools */
+  pools: new ArrayField(
+    new SchemaField({
+      name: new StringField({ nullable: false, required: true }),
+      spend: new NumberField({ nullable: false, required: true }),
+    }),
+    { nullable: false, required: true, initial: () => [] },
+  ),
   /** what the GM said it revealed, once they have */
   revealed: new StringField({ nullable: false, required: true, initial: "" }),
   /** what that cost */

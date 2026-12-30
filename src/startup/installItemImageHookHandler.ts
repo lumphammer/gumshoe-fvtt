@@ -1,5 +1,6 @@
 import {
   bondIcon,
+  dedicatedPoolIcon,
   networkContactIcon,
   cardIcon,
   equipmentIcon,
@@ -15,6 +16,7 @@ import { isNullOrEmptyString } from "../functions/utilities";
 import { isBondItem } from "../module/items/bond";
 import { isNetworkContactItem } from "../module/items/networkContact";
 import { isCardItem } from "../module/items/card";
+import { isDedicatedPoolItem } from "../module/items/dedicatedPool";
 import { isEquipmentItem } from "../module/items/equipment";
 import { isGeneralAbilityItem } from "../module/items/generalAbility";
 import { isPersonalDetailItem } from "../module/items/personalDetail";
@@ -49,11 +51,13 @@ export const installItemImageHookHandler = () => {
                       ? bondIcon
                       : isNetworkContactItem(item)
                         ? networkContactIcon
-                        : isPillarOfSanityItem(item)
-                          ? pillarOfSanityIcon
-                          : isSourceOfStabilityItem(item)
-                            ? sourceOfStabilityIcon
-                            : investigativeAbilityIcon,
+                        : isDedicatedPoolItem(item)
+                          ? dedicatedPoolIcon
+                          : isPillarOfSanityItem(item)
+                            ? pillarOfSanityIcon
+                            : isSourceOfStabilityItem(item)
+                              ? sourceOfStabilityIcon
+                              : investigativeAbilityIcon,
         });
       }
     },

@@ -1,11 +1,11 @@
 // Points a test draws from other pools on the tester's actor: Bonds (Fall of
 // DELTA GREEN, p. 120), and the ability powering the one tested (e.g. Trail
-// of Cthulhu 2e's Psi, PG p. 64). Pure functions: keep Foundry out of this
-// file.
+// of Cthulhu 2e's Psi, PG p. 64), and dedicated pools (PG p. 81). Pure
+// functions: keep Foundry out of this file.
 
 import { clampBondPoints, getMaxBondSpend } from "../bonds/rules";
 
-export const drawKinds = ["bond", "ability"] as const;
+export const drawKinds = ["bond", "ability", "dedicated"] as const;
 
 export type DrawKind = (typeof drawKinds)[number];
 
@@ -26,7 +26,7 @@ export type DrawSource = {
   kind: DrawKind;
   id: string;
   name: string;
-  /** a Bond's points, or an ability's pool */
+  /** a Bond's points, or an ability's or a dedicated pool */
   points: number;
 };
 
@@ -120,12 +120,17 @@ export type AbilityDrawSummary = {
   spend: number;
 };
 
-/** Draws as a card shows them: Bonds, and each ability's cost and spend */
+/**
+ * Draws as a card shows them: Bonds, each ability's cost and spend, and
+ * dedicated pools
+ */
 export function summariseDraws(draws: readonly Draw[]): {
   bonds: { name: string; spend: number }[];
   abilities: AbilityDrawSummary[];
+  pools: { name: string; spend: number }[];
 } {
   const bonds: { name: string; spend: number }[] = [];
+  const pools: { name: string; spend: number }[] = [];
   const abilities = new Map<string, AbilityDrawSummary>();
   for (const { kind, id, name, spend, addsToRoll } of draws) {
     if (spend <= 0) continue;
@@ -133,10 +138,14 @@ export function summariseDraws(draws: readonly Draw[]): {
       bonds.push({ name, spend });
       continue;
     }
+    if (kind === "dedicated") {
+      pools.push({ name, spend });
+      continue;
+    }
     const summary = abilities.get(id) ?? { name, activation: 0, spend: 0 };
     if (addsToRoll) summary.spend += spend;
     else summary.activation += spend;
     abilities.set(id, summary);
   }
-  return { bonds, abilities: [...abilities.values()] };
+  return { bonds, abilities: [...abilities.values()], pools };
 }

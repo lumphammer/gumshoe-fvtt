@@ -32,7 +32,7 @@ import { liveCardClass } from "../components/native/liveCardClass";
 import * as constants from "../constants";
 import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
-import type { Draw } from "../module/abilityTests/draws";
+import type { Draw, DrawKind } from "../module/abilityTests/draws";
 import { parseBondSpends } from "../module/bonds/bondSpends";
 import { parseStabilityState } from "../module/stability/states";
 import { parseTraumaTestRecord } from "../module/stability/trauma";
@@ -101,6 +101,20 @@ function renderCardNow(el: HTMLElement, content: ReactNode) {
   });
   cardRoots.track(el, root);
 }
+
+/** The points a card says came from Bonds, or from dedicated pools */
+const parseDraws = (
+  el: HTMLElement,
+  kind: DrawKind,
+  attribute: string,
+): Draw[] =>
+  parseBondSpends(el.getAttribute(attribute)).map(({ name, spend }) => ({
+    kind,
+    id: "",
+    name,
+    spend,
+    addsToRoll: true,
+  }));
 
 /** Whether a card's for something that's still going on, so should stand out */
 function isLive(message: ChatMessage): boolean {
@@ -511,6 +525,21 @@ export const installAbilityCardChatWrangler = () => {
         return;
       }
 
+      // points spent straight from a dedicated pool, which may be gone
+      if (mode === constants.htmlDataModePoolSpend) {
+        renderCardNow(
+          el,
+          <AbilityTestCard
+            msg={chatMessage}
+            ability={undefined}
+            mode={constants.htmlDataModeSpend}
+            name={name}
+            imageUrl={imageUrl}
+          />,
+        );
+        return;
+      }
+
       // a Network contact's card carries its whole record too
       if (mode === constants.htmlDataModeNetworkContact) {
         const record = parseContactRecord(
@@ -637,15 +666,10 @@ export const installAbilityCardChatWrangler = () => {
               mode={mode}
               imageUrl={imageUrl}
               name={name}
-              draws={parseBondSpends(
-                el.getAttribute(constants.htmlDataBondSpends),
-              ).map(({ name, spend }): Draw => ({
-                kind: "bond",
-                id: "",
-                name,
-                spend,
-                addsToRoll: true,
-              }))}
+              draws={[
+                ...parseDraws(el, "bond", constants.htmlDataBondSpends),
+                ...parseDraws(el, "dedicated", constants.htmlDataPoolSpends),
+              ]}
               // older cards only noted the state, for a General test when
               // Shaken or worse
               difficultyModifiers={getGeneralTestDifficultyModifiers(

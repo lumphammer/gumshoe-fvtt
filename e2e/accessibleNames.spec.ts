@@ -29,6 +29,11 @@ async function unnamedControls(part: Locator) {
 
 test("a PC sheet's controls all have names", async ({ page }) => {
   const actorId = await createActor(page, { name: "Named PC", type: "pc" });
+  await createOwnedItem(page, actorId, {
+    name: "New England",
+    type: "dedicatedPool",
+    system: { abilities: ["Athletics", ""] },
+  });
   const sheet = await openSheet(page, `Actor.${actorId}`);
   const content = sheet.locator(".window-content");
   for (const tab of ["Abilities", "Combat", "Equipment", "Notes"]) {
@@ -47,6 +52,21 @@ test("a PC sheet's controls all have names", async ({ page }) => {
     content.getByRole("spinbutton", { name: "Athletics rating" }),
   ).toBeVisible();
   expect(await unnamedControls(content), "in edit mode").toEqual([]);
+
+  // and a dedicated pool's sheet and config, opened from its row
+  await content.getByRole("button", { name: "New England" }).click();
+  const poolId = await page.evaluate(
+    (actorId) => game.actors.get(actorId)!.items.getName("New England")!.id,
+    actorId,
+  );
+  const poolSheet = await openSheet(page, `Actor.${actorId}.Item.${poolId}`);
+  const poolContent = poolSheet.locator(".window-content");
+  expect(await unnamedControls(poolContent)).toEqual([]);
+  await poolSheet
+    .locator('.window-header [data-action="toggleSheetSettings"]')
+    .click();
+  await expect(poolContent.getByTestId("pool-ability")).toHaveCount(2);
+  expect(await unnamedControls(poolContent), "in its config").toEqual([]);
 });
 
 test("an NPC sheet's and a weapon sheet's controls all have names", async ({

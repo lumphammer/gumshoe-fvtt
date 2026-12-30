@@ -5,6 +5,7 @@ import { useSheetPermissions } from "../hooks/useSheetPermissions";
 import { SheetPermissionsContext } from "../hooks/useIsEditable";
 import { isBondItem } from "../module/items/bond";
 import { isNetworkContactItem } from "../module/items/networkContact";
+import { isDedicatedPoolItem } from "../module/items/dedicatedPool";
 import { isCardItem } from "../module/items/card";
 import { isEquipmentItem } from "../module/items/equipment";
 import { isAbilityItem } from "../module/items/exports";
@@ -16,6 +17,7 @@ import { BondSheet } from "./bonds/BondSheet";
 import { NetworkContactSheet } from "./contacts/NetworkContactSheet";
 import { CardSheet } from "./cards/CardSheet";
 import { CSSReset } from "./CSSReset";
+import { DedicatedPoolSheet } from "./dedicatedPools/DedicatedPoolSheet";
 import { EquipmentSheet } from "./equipment/EquipmentSheet";
 import { MwItemSheet } from "./equipment/MwItemSheet";
 import { WeaponSheet } from "./equipment/WeaponSheet";
@@ -63,6 +65,8 @@ export const ItemSheet = () => {
             <BondSheet />
           ) : isNetworkContactItem(item) ? (
             <NetworkContactSheet />
+          ) : isDedicatedPoolItem(item) ? (
+            <DedicatedPoolSheet />
           ) : isSupportItem(item) ? (
             <SupportSheet />
           ) : (

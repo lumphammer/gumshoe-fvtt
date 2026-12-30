@@ -16,7 +16,8 @@ export type AbilityCardMode =
   | typeof constants.htmlDataModeStabilityTest
   | typeof constants.htmlDataModeConsciousnessCall
   | typeof constants.htmlDataModeConsciousnessTest
-  | typeof constants.htmlDataModeNetworkContact;
+  | typeof constants.htmlDataModeNetworkContact
+  | typeof constants.htmlDataModePoolSpend;
 
 export const isAbilityCardMode = (
   candidate: string,
@@ -37,7 +38,8 @@ export const isAbilityCardMode = (
     candidate === constants.htmlDataModeStabilityTest ||
     candidate === constants.htmlDataModeConsciousnessCall ||
     candidate === constants.htmlDataModeConsciousnessTest ||
-    candidate === constants.htmlDataModeNetworkContact
+    candidate === constants.htmlDataModeNetworkContact ||
+    candidate === constants.htmlDataModePoolSpend
   );
 };
 

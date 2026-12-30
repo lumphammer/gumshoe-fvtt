@@ -39,6 +39,7 @@ import { InvestigatorJournalSheet } from "./module/InvestigatorJournalSheet";
 import { InvestigatorToken } from "./module/InvestigatorToken";
 import { InvestigatorTokenDocument } from "./module/InvestigatorTokenDocument";
 import { BondModel } from "./module/items/bond";
+import { DedicatedPoolModel } from "./module/items/dedicatedPool";
 import { NetworkContactModel } from "./module/items/networkContact";
 import { PillarOfSanityModel } from "./module/items/pillarOfSanity";
 import { SourceOfStabilityModel } from "./module/items/sourceOfStability";
@@ -148,6 +149,7 @@ declare module "fvtt-types/configuration" {
       card: typeof CardModel;
       bond: typeof BondModel;
       networkContact: typeof NetworkContactModel;
+      dedicatedPool: typeof DedicatedPoolModel;
       pillarOfSanity: typeof PillarOfSanityModel;
       sourceOfStability: typeof SourceOfStabilityModel;
     };
@@ -261,6 +263,7 @@ Hooks.once("init", function () {
   CONFIG.Item.dataModels.card = CardModel;
   CONFIG.Item.dataModels.bond = BondModel;
   CONFIG.Item.dataModels.networkContact = NetworkContactModel;
+  CONFIG.Item.dataModels.dedicatedPool = DedicatedPoolModel;
   CONFIG.Item.dataModels.pillarOfSanity = PillarOfSanityModel;
   CONFIG.Item.dataModels.sourceOfStability = SourceOfStabilityModel;
 
@@ -311,6 +314,7 @@ Hooks.once("init", function () {
       constants.card,
       constants.bond,
       constants.networkContact,
+      constants.dedicatedPool,
       constants.pillarOfSanity,
       constants.sourceOfStability,
     ],
