@@ -252,6 +252,7 @@ const itemTypes = [
   "mwItem",
   "personalDetail",
   "card",
+  "dedicatedPool",
 ] as const;
 
 for (const type of itemTypes) {
@@ -283,6 +284,7 @@ const followedFields = {
   personalDetail: { notes: "<p>Changed notes</p>" },
   bond: { notes: "<p>Changed notes</p>" },
   networkContact: { notes: "<p>Changed notes</p>" },
+  dedicatedPool: { notes: "<p>Changed notes</p>" },
   pillarOfSanity: { notes: "<p>Changed notes</p>" },
   sourceOfStability: { notes: "<p>Changed notes</p>" },
   card: { description: "<p>Changed notes</p>" },

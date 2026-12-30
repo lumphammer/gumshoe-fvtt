@@ -74,8 +74,8 @@ export const abilityTestMessageSchema = {
   }),
   /**
    * points taken from other items on the same actor as the ability: Bonds
-   * (Fall of DELTA GREEN, p. 120), and the ability powering it (Trail of
-   * Cthulhu 2e, PG p. 64). See `draws.ts`.
+   * (Fall of DELTA GREEN, p. 120), the ability powering it (Trail of
+   * Cthulhu 2e, PG p. 64), and dedicated pools (PG p. 81). See `draws.ts`.
    */
   draws: new ArrayField(
     new SchemaField({

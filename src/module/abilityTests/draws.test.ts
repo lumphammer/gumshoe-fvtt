@@ -101,10 +101,17 @@ describe("totals", () => {
   const draws: Draw[] = [
     ...getPoweringDraws({ id: "psi", name: "Psi" }, 2, 1),
     { ...bond, spend: 3, addsToRoll: true },
+    {
+      kind: "dedicated",
+      id: "d1",
+      name: "New England",
+      spend: 2,
+      addsToRoll: true,
+    },
   ];
 
   it("adds to the roll only what isn't a cost", () => {
-    expect(getDrawsToRoll(draws)).toBe(4);
+    expect(getDrawsToRoll(draws)).toBe(6);
   });
 
   it("totals each source", () => {
@@ -112,6 +119,7 @@ describe("totals", () => {
       new Map([
         ["psi", 3],
         ["b1", 3],
+        ["d1", 2],
       ]),
     );
   });
@@ -120,6 +128,7 @@ describe("totals", () => {
     expect(summariseDraws(draws)).toEqual({
       bonds: [{ name: "Ana", spend: 3 }],
       abilities: [{ name: "Psi", activation: 2, spend: 1 }],
+      pools: [{ name: "New England", spend: 2 }],
     });
   });
 });

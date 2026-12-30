@@ -13,6 +13,7 @@ import {
 import { assertActiveCharacterActor } from "../../module/actors/types";
 import { AbilitySlugPlayNormal } from "./AbilitySlugPlayNormal";
 import { AbilitySlugPlayQuickShockInvestigative } from "./AbilitySlugPlayQuickShockInvestigative";
+import { DedicatedPoolsPlay } from "../dedicatedPools/DedicatedPoolsPlay";
 import { AbilityRowsSection } from "./AbilityRowsSection";
 import { columnRule, sectionHeading } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
@@ -120,6 +121,7 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
               );
             }}
           />
+          <DedicatedPoolsPlay />
         </div>
         <div
           className={css({

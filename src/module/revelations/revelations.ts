@@ -8,6 +8,13 @@ import { changeTogether, poolUpdate } from "../../functions/changeTogether";
 import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
+import type { Draw } from "../abilityTests/draws";
+import { findOverdrawn } from "../abilityTests/draws";
+import {
+  getDrawSources,
+  getDrawOperations,
+  runWithDrawsHeld,
+} from "../abilityTests/refundSpends";
 import type { PCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
 import { isAbilityItem } from "../items/exports";
@@ -40,17 +47,23 @@ async function spendAndPost(
   ability: AbilityItem,
   spend: number,
   cost: number,
-): Promise<void> {
+  draws: readonly Draw[],
+): Promise<Draw | undefined> {
   assertGame(game);
   const { actor } = ability;
-  if (actor === null) return;
+  if (actor === null) return undefined;
   // they may have been spent since they were picked, on another sheet say
   if (spend > 0 && spend > ability.system.pool) {
-    ui.notifications?.warn(
-      getTranslated("NotEnoughPoolPoints", { PoolName: ability.name ?? "" }),
-    );
-    return;
+    return {
+      kind: "ability",
+      id: ability.id ?? "",
+      name: ability.name ?? "",
+      spend,
+      addsToRoll: true,
+    };
   }
+  const overdrawn = findOverdrawn(draws, getDrawSources(actor, draws));
+  if (overdrawn) return overdrawn;
   const message = new ChatMessage.implementation({
     type: "revelation",
     speaker: ChatMessage.getSpeaker({ actor: actor as Actor.Stored }),
@@ -62,6 +75,7 @@ async function spendAndPost(
       img: ability.img ?? "",
       abilityName: ability.name ?? "",
       spend,
+      pools: draws.map(({ name, spend }) => ({ name, spend })),
     },
   });
   // the GM has to see it, to settle it, and whoever posted it has to see what
@@ -71,26 +85,32 @@ async function spendAndPost(
   await changeTogether([
     // an update which changes nothing would count as cancelled
     ...(cost === 0 ? [] : [poolUpdate(ability, ability.system.pool - cost)]),
+    ...getDrawOperations(actor, draws),
     {
       action: "create",
       documentName: "ChatMessage",
       data: [message.toObject()],
     },
   ]);
+  return undefined;
 }
 
 /**
  * Spend points (`cost`, which a Boost can make less than `spend`) from an
- * ability like Cthulhu Mythos, if any, with a card for the GM to say what that
- * costs
+ * ability like Cthulhu Mythos, if any, and from dedicated pools, with a card
+ * for the GM to say what that costs. Resolves to a spend which can't be made,
+ * if there is one: then none are.
  */
 export function postRevelation(
   ability: AbilityItem,
   spend: number,
   cost: number,
-): Promise<void> {
-  return runExclusive(ability.actor?.uuid ?? "", () =>
-    spendAndPost(ability, spend, cost),
+  draws: readonly Draw[],
+): Promise<Draw | undefined> {
+  const { actor } = ability;
+  if (actor === null) return Promise.resolve(undefined);
+  return runExclusive(actor.uuid ?? "", () =>
+    runWithDrawsHeld(actor, () => spendAndPost(ability, spend, cost, draws)),
   );
 }
 

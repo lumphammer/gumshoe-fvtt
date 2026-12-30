@@ -4,6 +4,7 @@ import type { Draw } from "../../module/abilityTests/draws";
 import { summariseDraws } from "../../module/abilityTests/draws";
 import {
   formatAbilityDraw,
+  formatPoolSpend,
   formatAssists,
   formatSpend,
 } from "../../module/abilityTests/formatDraws";
@@ -87,7 +88,12 @@ export const AbilityTestCard = React.memo(
       useAbilityCardHeader(ability);
     // plain text if it's gone (Foundry gives every <a> a pointer)
     const AbilityName = onClickAbilityName ? "a" : "span";
-    const { bonds, abilities } = summariseDraws(draws);
+    const { bonds, abilities, pools } = summariseDraws(draws);
+    const poolLines = pools.map((pool, i) => (
+      <div key={i} data-testid="pool-draw">
+        {formatPoolSpend(pool, rollPerPoint)}
+      </div>
+    ));
 
     return (
       <div
@@ -142,7 +148,12 @@ export const AbilityTestCard = React.memo(
             gridArea: "terms",
           })}
         >
-          {mode === "spend" && <Translate>PointSpend</Translate>}
+          {mode === "spend" && (
+            <>
+              <Translate>PointSpend</Translate>
+              {poolLines}
+            </>
+          )}
           {mode === "test" && (
             <>
               <Translate>AbilityTest</Translate>
@@ -175,6 +186,7 @@ export const AbilityTestCard = React.memo(
                   {formatAbilityDraw(ability)}
                 </div>
               ))}
+              {poolLines}
               {bonds.length > 0 && (
                 <div data-testid="bond-spends">
                   <Translate>Bonds</Translate>

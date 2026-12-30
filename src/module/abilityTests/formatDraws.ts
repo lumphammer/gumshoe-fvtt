@@ -29,6 +29,12 @@ export function formatAbilityDraw({
   return `${name}: ${parts.join(", ")}`;
 }
 
+/** Points from a dedicated pool, e.g. "New England: 2" */
+export const formatPoolSpend = (
+  { name, spend }: { name: string; spend: number },
+  rollPerPoint = 1,
+): string => `${name}: ${formatSpend(spend, rollPerPoint)}`;
+
 /** Who assisted, e.g. "Assisted by Letitia +2, Martin +1" */
 export function formatAssists(assists: readonly Assist[]): string {
   return getTranslated("AssistedByNames", {

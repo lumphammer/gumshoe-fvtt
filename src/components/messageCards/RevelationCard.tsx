@@ -5,6 +5,7 @@ import { signed } from "../../functions/signed";
 import { systemLogger } from "../../functions/utilities";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
+import { formatPoolSpend } from "../../module/abilityTests/formatDraws";
 import { canUser } from "../../module/permissions";
 import type { RevelationMessage } from "../../module/revelations/RevelationMessageModel";
 import type { RevelationRuling } from "../../module/revelations/revelations";
@@ -133,8 +134,18 @@ export const RevelationCard = ({
   revelation,
   actor,
 }: RevelationCardProps) => {
-  const { status, actorName, img, abilityName, spend, revealed, changes } =
-    revelation;
+  const {
+    status,
+    actorName,
+    img,
+    abilityName,
+    spend,
+    pools,
+    revealed,
+    changes,
+  } = revelation;
+  // what the ability and any dedicated pools gave
+  const totalSpend = pools.reduce((total, { spend }) => total + spend, spend);
   // how many points they have is theirs (and the GM's) to know
   const { canSeePoints, canRule } = useActorSnapshot(actor, (snapshot) => ({
     canSeePoints: snapshot !== null && canUser(actor, "OBSERVER"),
@@ -162,9 +173,9 @@ export const RevelationCard = ({
   return (
     <CardFrame testId="revelation-card" imageUrl={img} headline={actorName}>
       <div>
-        {spend > 0 ? (
+        {totalSpend > 0 ? (
           <Translate
-            values={{ AbilityName: abilityName, Points: String(spend) }}
+            values={{ AbilityName: abilityName, Points: String(totalSpend) }}
           >
             SpentPointsOfAbilityName
           </Translate>
@@ -174,6 +185,11 @@ export const RevelationCard = ({
           </Translate>
         )}
       </div>
+      {pools.map((pool, i) => (
+        <div key={i} data-testid="pool-draw">
+          {formatPoolSpend(pool)}
+        </div>
+      ))}
       {status === "waiting" &&
         (canRule ? (
           <RulingForm

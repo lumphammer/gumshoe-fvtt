@@ -34,6 +34,7 @@ export const personalDetail = "personalDetail";
 export const card = "card";
 export const bond = "bond";
 export const networkContact = "networkContact";
+export const dedicatedPool = "dedicatedPool";
 export const pillarOfSanity = "pillarOfSanity";
 export const sourceOfStability = "sourceOfStability";
 
@@ -50,6 +51,7 @@ export const personalDetailIcon = `/systems/${systemId}/assets/icons/notebook.we
 export const cardIcon = `/systems/${systemId}/assets/icons/card.webp`;
 export const bondIcon = `/systems/${systemId}/assets/icons/transfuse.webp`;
 export const networkContactIcon = `/systems/${systemId}/assets/icons/rotary-phone.webp`;
+export const dedicatedPoolIcon = `/systems/${systemId}/assets/icons/magnifying-glass.webp`;
 export const pillarOfSanityIcon = `/systems/${systemId}/assets/icons/ionic-column.webp`;
 export const sourceOfStabilityIcon = `/systems/${systemId}/assets/icons/anchor.webp`;
 export const challengeIcon = `/systems/${systemId}/assets/icons/peaks.webp`;
@@ -116,8 +118,11 @@ export const htmlDataModeStabilityTest = "stability-test";
 export const htmlDataModeConsciousnessCall = "consciousness-call";
 export const htmlDataModeConsciousnessTest = "consciousness-test";
 export const htmlDataModeNetworkContact = "network-contact";
+export const htmlDataModePoolSpend = "pool-spend";
 export const htmlDataRange = "data-range";
 export const htmlDataBondSpends = "data-bond-spends";
+/** points from dedicated pools on a spend */
+export const htmlDataPoolSpends = "data-pool-spends";
 export const htmlDataBondRebuild = "data-bond-rebuild";
 export const htmlDataSourceTest = "data-source-test";
 export const htmlDataBondEstablish = "data-bond-establish";

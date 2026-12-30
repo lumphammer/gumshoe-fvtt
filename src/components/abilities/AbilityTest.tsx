@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useState } from "react";
 import { FaHeartCrack } from "react-icons/fa6";
 
 import * as c from "../../constants";
@@ -11,6 +11,7 @@ import { isPCActor } from "../../module/actors/pc";
 import {
   getBondPointsOf,
   getBondsIn,
+  getPoolsForAbilityIn,
   getSpendConditionsIn,
   getStabilityAbilityIn,
   getTestConditionsIn,
@@ -130,6 +131,8 @@ export const AbilityTest = memo(function AbilityTest({
   const [bondSpends, setBondSpends] = useState<Record<string, number>>({});
   // points from the powering ability's pool, on the roll
   const [poweringSpend, setPoweringSpend] = useState(0);
+  // points to spend from each dedicated pool, by id
+  const [poolSpends, setPoolSpends] = useState<Record<string, number>>({});
   // a Stability test against trauma, or an ordinary test
   // by trauma type id
   // undefined: the first type, until another's picked
@@ -237,6 +240,15 @@ export const AbilityTest = memo(function AbilityTest({
               ...getBondPointsOf(bond),
             }))
           : [],
+      // dedicated pools with points for it (Trail of Cthulhu 2e, PG p. 81)
+      pools:
+        snapshot === null
+          ? []
+          : getPoolsForAbilityIn(snapshot.items, ability).map((pool) => ({
+              id: pool._id ?? "",
+              name: pool.name,
+              points: pool.system.pool,
+            })),
       traumaDifficulty:
         isStability && pickedTrauma !== undefined
           ? getTraumaTestDifficultyIn(snapshot, pickedTrauma, settings)
@@ -252,6 +264,15 @@ export const AbilityTest = memo(function AbilityTest({
     !isFromCard && isStability && isPCActor(actor) && traumaTypes.length > 0;
   const trauma = canTestTrauma ? pickedTrauma : undefined;
   const traumaDifficulty = canTestTrauma ? fromActor.traumaDifficulty : null;
+  // (nor does a trauma test use the ability)
+  const pools = trauma === undefined ? fromActor.pools : [];
+  // (a pool may have dropped since it was picked)
+  const usedPoolSpends = pools.map(({ id, name, points }) => ({
+    id,
+    name,
+    spend: Math.min(poolSpends[id] ?? 0, points),
+  }));
+  const spendsFromPools = usedPoolSpends.some(({ spend }) => spend > 0);
   const foesInFight = useSnapshotSelector(getFightersStore(), (fighters) =>
     countFoes(fighters, actor?.uuid ?? ""),
   );
@@ -354,6 +375,7 @@ export const AbilityTest = memo(function AbilityTest({
         {
           bondSpends: spends,
           poweringSpend: usedPoweringSpend,
+          poolSpends: usedPoolSpends,
           extraDie,
           groupTestId: group?.messageId,
           challengeId: challenge?.messageId,
@@ -367,6 +389,7 @@ export const AbilityTest = memo(function AbilityTest({
     setSpend(0);
     setBondSpends({});
     setPoweringSpend(0);
+    setPoolSpends({});
     setExtraDieWanted(false);
     setPickedDifficulty(undefined);
     setRaise(false);
@@ -376,20 +399,21 @@ export const AbilityTest = memo(function AbilityTest({
   };
 
   const { confirmSpendAbility } = methods;
-  const handleClickSpend = useCallback(async () => {
+  const handleClickSpend = async () => {
     setSpending(true);
     try {
       // a cancelled confirmation (spending while Shaken) keeps the spend, and
       // the popover open
-      if (!(await confirmSpendAbility(spend))) {
+      if (!(await confirmSpendAbility(spend, usedPoolSpends))) {
         return;
       }
     } finally {
       setSpending(false);
     }
     setSpend(0);
+    setPoolSpends({});
     onDone?.();
-  }, [confirmSpendAbility, spend, onDone]);
+  };
 
   const handleClickTogether = () => {
     setSpending(true);
@@ -407,10 +431,12 @@ export const AbilityTest = memo(function AbilityTest({
     onDone?.();
   };
 
-  // alongside Bonds or a powering ability, name the ability being spent (as
+  // alongside Bonds, dedicated pools or a powering ability, name the ability being spent (as
   // the weapon sheet does)
   const spendLabel =
-    bonds.length > 0 || powered !== null ? ability.name : undefined;
+    bonds.length > 0 || pools.length > 0 || powered !== null
+      ? ability.name
+      : undefined;
 
   return (
     <Panel className={cx(inputGridClassName, css({ marginBottom: "0.5em" }))}>
@@ -547,6 +573,23 @@ export const AbilityTest = memo(function AbilityTest({
           overflowToMax
         />
       </GridField>
+      {pools.map(({ id, name, points }, i) => (
+        <GridField
+          key={id}
+          label={<EmbeddedItemSheetLink actor={actor} id={id} name={name} />}
+          // a label would pass clicks on the link to the buttons
+          noLabel
+        >
+          <SpendButtons
+            value={usedPoolSpends[i]?.spend ?? 0}
+            onChange={(poolSpend) =>
+              setPoolSpends((current) => ({ ...current, [id]: poolSpend }))
+            }
+            max={points}
+            overflowToMax
+          />
+        </GridField>
+      ))}
       {fromActor.offersExtraDie && (
         <MasteryField
           checked={extraDie}
@@ -642,13 +685,16 @@ export const AbilityTest = memo(function AbilityTest({
           {!isFromCard && (
             <Button
               className={css({ flex: "[1]" })}
-              disabled={(spend === 0 && reveals === null) || spending}
+              disabled={
+                (spend === 0 && !spendsFromPools && reveals === null) ||
+                spending
+              }
               onClick={handleClickSpend}
             >
               <Translate>
                 {isGeneral
                   ? "Simple Spend"
-                  : reveals !== null && spend === 0
+                  : reveals !== null && spend === 0 && !spendsFromPools
                     ? "UseWithoutSpending"
                     : "Spend"}
               </Translate>

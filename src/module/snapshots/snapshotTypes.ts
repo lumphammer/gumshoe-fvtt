@@ -11,6 +11,7 @@ import type { partySchema } from "../actors/party";
 import type { PCSystemData } from "../actors/pc";
 import type { cardSchema } from "../items/card";
 import type { BondSystemData } from "../items/bond";
+import type { DedicatedPoolSystemData } from "../items/dedicatedPool";
 import type { EquipmentSystemData } from "../items/equipment";
 import type { GeneralAbilitySystemData } from "../items/generalAbility";
 import type { InvestigativeAbilitySystemData } from "../items/investigativeAbility";
@@ -33,6 +34,7 @@ export type ItemSystems = {
   card: SourceData<typeof cardSchema>;
   bond: BondSystemData;
   networkContact: NetworkContactSystemData;
+  dedicatedPool: DedicatedPoolSystemData;
   pillarOfSanity: PillarOfSanitySystemData;
   sourceOfStability: SourceOfStabilitySystemData;
 };

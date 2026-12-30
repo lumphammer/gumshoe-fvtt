@@ -1,4 +1,5 @@
 import { getFullAutoPoolRefreshes } from "../items/fullAutoPools";
+import * as constants from "../../constants";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import {
   getTranslated,
@@ -18,6 +19,7 @@ import {
   getPushPoolIn,
   getPushPoolWarningKeysIn,
 } from "./abilitiesDerived";
+import { getDedicatedPoolsIn } from "./pcDerived";
 
 function isAbilityItem(x: unknown): x is AbilityItem {
   return (
@@ -110,7 +112,17 @@ export class ActiveCharacterModel<
     await ChatMessage.create(chatData, {});
   };
 
-  refresh = async (): Promise<void> => {
+  /**
+   * A full refresh. Dedicated pools are deleted, as they don't refresh, and
+   * don't outlast the scenario.
+   *
+   * @param poolIds the ones to delete, if not all of them
+   */
+  refresh = async (
+    poolIds: readonly string[] = this.getDedicatedPools().map(
+      ({ id }) => id ?? "",
+    ),
+  ): Promise<void> => {
     const updates = Array.from(this.parent.items).flatMap((item) => {
       if (
         isAbilityItem(item) &&
@@ -136,7 +148,30 @@ export class ActiveCharacterModel<
       ...updates,
       ...getFullAutoPoolRefreshes(this.parent),
     ]);
+    // (one may have gone since)
+    const doomed = poolIds.filter((id) => this.parent.items.has(id));
+    if (doomed.length > 0) {
+      await this.parent.deleteEmbeddedDocuments("Item", doomed);
+    }
     await this.afterFullRefresh();
+  };
+
+  /** Dedicated pools (Trail of Cthulhu 2e, PG p. 81), by name */
+  getDedicatedPools(): Item[] {
+    return getDedicatedPoolsIn(this.parent.items.contents);
+  }
+
+  createDedicatedPool = async (): Promise<void> => {
+    await this.parent.createEmbeddedDocuments(
+      "Item",
+      [
+        {
+          type: constants.dedicatedPool,
+          name: getTranslated("New dedicated pool"),
+        },
+      ],
+      { renderSheet: true },
+    );
   };
 
   /** Anything else a full refresh resets */
@@ -145,15 +180,25 @@ export class ActiveCharacterModel<
   }
 
   confirmRefresh = async (): Promise<void> => {
+    const pools = this.getDedicatedPools();
     const yes = await confirmADoodleDo({
-      message: "Refresh all of (actor name)'s abilities?",
+      message:
+        pools.length > 0
+          ? "RefreshAllAndDeletePools"
+          : "Refresh all of (actor name)'s abilities?",
       confirmText: "Refresh",
       cancelText: "Cancel",
       confirmIconClass: "fa-sync",
-      values: { ActorName: this.parent.name ?? "" },
+      values: {
+        ActorName: this.parent.name ?? "",
+        PoolNames: new Intl.ListFormat(game.i18n?.lang).format(
+          pools.map(({ name }) => name ?? ""),
+        ),
+      },
     });
     if (yes) {
-      await this.refresh();
+      // only the ones it named
+      await this.refresh(pools.map(({ id }) => id ?? ""));
     }
   };
 

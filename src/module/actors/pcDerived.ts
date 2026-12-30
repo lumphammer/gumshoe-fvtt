@@ -24,6 +24,7 @@ import {
 import { crisisDifficulty } from "../bonds/crisis";
 import { compareBonds, isBondBroken } from "../bonds/rules";
 import { getNetworkRefreshPool } from "../contacts/rules";
+import { isNamedIn, worksFor } from "../dedicatedPools/rules";
 import { compareSupports } from "../pillars/rules";
 import { exhaustedStatusId } from "../exhaustion/rules";
 import { surprisedStatusId } from "../surprise/rules";
@@ -70,6 +71,10 @@ type RuleSystems = {
   bond: Pick<ItemSystems["bond"], "points" | "isDeltaGreen">;
   personalDetail: Pick<ItemSystems["personalDetail"], "slotIndex">;
   networkContact: Pick<ItemSystems["networkContact"], "pool">;
+  dedicatedPool: Pick<
+    ItemSystems["dedicatedPool"],
+    "pool" | "abilities" | "anyInvestigative"
+  >;
   pillarOfSanity: Pick<ItemSystems["pillarOfSanity"], "isLost">;
   sourceOfStability: Pick<ItemSystems["sourceOfStability"], "isLost">;
 };
@@ -623,6 +628,49 @@ export function getNetworkContactsIn<T extends ItemView>(
       typeof c.networkContact
     >[]
   ).toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Dedicated pools (Trail of Cthulhu 2e, PG p. 81), by name */
+export function getDedicatedPoolsIn<T extends ItemView>(
+  items: readonly T[],
+): OfType<T, typeof c.dedicatedPool>[] {
+  return (
+    items.filter((item) => item.type === c.dedicatedPool) as OfType<
+      T,
+      typeof c.dedicatedPool
+    >[]
+  ).toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+type PoolView = OfType<ItemView, typeof c.dedicatedPool>;
+
+const getScope = (pool: PoolView) => ({
+  abilities: pool.system.abilities ?? [],
+  anyInvestigative: pool.system.anyInvestigative ?? false,
+});
+
+/** The dedicated pools with points left which work for an ability */
+export function getPoolsForAbilityIn<T extends ItemView>(
+  items: readonly T[],
+  ability: { readonly name: string; readonly type: string },
+): OfType<T, typeof c.dedicatedPool>[] {
+  return getDedicatedPoolsIn(items).filter((item) => {
+    const pool = item as PoolView;
+    return (pool.system.pool ?? 0) > 0 && worksFor(getScope(pool), ability);
+  });
+}
+
+/**
+ * The extra points an ability has from dedicated pools which name it. (Not the
+ * ones for any Investigative ability: marking every one says nothing.)
+ */
+export function getNamedPoolPointsIn(
+  items: readonly ItemView[],
+  abilityName: string,
+): number {
+  return getDedicatedPoolsIn(items)
+    .filter((pool) => isNamedIn(getScope(pool), abilityName))
+    .reduce((total, pool) => total + (pool.system.pool ?? 0), 0);
 }
 
 /**
