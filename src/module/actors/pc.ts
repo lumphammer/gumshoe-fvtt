@@ -591,7 +591,6 @@ export class PCModel extends ActiveCharacterModel<
    * for burning a Bond to undo the last loss
    */
   protected override async afterFullRefresh(): Promise<void> {
-    await super.afterFullRefresh();
     if (this.shockSanityLoss !== 0 || this.lastTraumaTest !== null) {
       await this.parent.update({
         system: { shockSanityLoss: 0, lastTraumaTest: null },

@@ -12,7 +12,7 @@ import type { Draw } from "../abilityTests/draws";
 import { findOverdrawn } from "../abilityTests/draws";
 import {
   getDrawSources,
-  getDrawUpdates,
+  getDrawOperations,
   runWithDrawsHeld,
 } from "../abilityTests/refundSpends";
 import type { PCActor } from "../actors/pc";
@@ -82,20 +82,10 @@ async function spendAndPost(
   // it cost them
   const mode = game.settings.get("core", "messageMode") as ChatMessage.Mode;
   message.applyMode(mode === "blind" || mode === "self" ? "gm" : mode);
-  const drawUpdates = getDrawUpdates(actor, draws, 1);
   await changeTogether([
     // an update which changes nothing would count as cancelled
     ...(cost === 0 ? [] : [poolUpdate(ability, ability.system.pool - cost)]),
-    ...(drawUpdates.length === 0
-      ? []
-      : [
-          {
-            action: "update" as const,
-            documentName: "Item" as const,
-            updates: drawUpdates,
-            parent: actor,
-          },
-        ]),
+    ...getDrawOperations(actor, draws),
     {
       action: "create",
       documentName: "ChatMessage",

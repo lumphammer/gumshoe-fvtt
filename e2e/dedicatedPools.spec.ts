@@ -334,3 +334,180 @@ test("Full Refresh deletes the pools, saying which; the 24h refresh keeps them",
     .toEqual({ Athletics: 4, Kingsport: null, Arkham: null });
   await expect(sheet).not.toContainText("Dedicated pools");
 });
+
+/** Stop updates to an item, until the page's next test */
+const withVeto = <T>(
+  page: Page,
+  itemName: string,
+  actorId: string,
+  body: () => Promise<T>,
+) =>
+  page
+    .evaluate(
+      ({ actorId, itemName }) => {
+        const id = Hooks.on("preUpdateItem", (item) =>
+          item.name === itemName && item.parent?.id === actorId
+            ? false
+            : undefined,
+        );
+        document.body.dataset["veto"] = String(id);
+      },
+      { actorId, itemName },
+    )
+    .then(body)
+    .finally(() =>
+      page.evaluate(() => {
+        Hooks.off("preUpdateItem", Number(document.body.dataset["veto"]));
+        delete document.body.dataset["veto"];
+      }),
+    );
+
+/** Use an ability with points from two pools, straight from its model */
+const useWithPools = (
+  page: Page,
+  actorId: string,
+  abilityName: string,
+  method: "spendAbility" | "testAbility",
+) =>
+  page.evaluate(
+    async ({ actorId, abilityName, method }) => {
+      const { items } = game.actors.get(actorId)!;
+      const poolSpends = ["Ledgers", "Library"].map((name) => ({
+        id: items.getName(name)!.id,
+        name,
+        spend: 1,
+      }));
+      const ability = items.getName(abilityName)!.system as unknown as Record<
+        "spendAbility" | "testAbility",
+        (spend: number, options: unknown) => Promise<unknown>
+      >;
+      const before = game.messages.size;
+      const error = await ability[method](
+        1,
+        method === "spendAbility" ? poolSpends : { poolSpends },
+      ).then(
+        () => false,
+        () => true,
+      );
+      return { error, posted: game.messages.size - before };
+    },
+    { actorId, abilityName, method },
+  );
+
+for (const { what, abilityName, method } of [
+  { what: "spend", abilityName: investigative, method: "spendAbility" },
+  { what: "test", abilityName: "Athletics", method: "testAbility" },
+  {
+    what: "revelation",
+    abilityName: "Cthulhu Mythos",
+    method: "spendAbility",
+  },
+] as const) {
+  test(`if something stops one pool being spent, a ${what} takes nothing`, async ({
+    page,
+  }) => {
+    await setSettings(page, {
+      ...stabilityRulesOn,
+      useSanityRules: true,
+      sanityAbility: "Sanity",
+      sanityCapAbility: "Cthulhu Mythos",
+      useRevelationLosses: true,
+    });
+    const actorId = await createScholar(page, `Vetoed ${what}`);
+    await updateAbility(page, actorId, abilityName, { rating: 2, pool: 2 });
+    await createPool(page, actorId, "Ledgers", { abilities: [abilityName] });
+    await createPool(page, actorId, "Library", { abilities: [abilityName] });
+    await withVeto(page, "Library", actorId, async () => {
+      expect(await useWithPools(page, actorId, abilityName, method)).toEqual({
+        error: true,
+        posted: 0,
+      });
+    });
+    const names = [abilityName, "Ledgers", "Library"];
+    expect(await getPools(page, actorId, names)).toEqual({
+      [abilityName]: 2,
+      Ledgers: 3,
+      Library: 3,
+    });
+    expect(await useWithPools(page, actorId, abilityName, method)).toEqual({
+      error: false,
+      posted: 1,
+    });
+    expect(await getPools(page, actorId, names)).toEqual({
+      [abilityName]: 1,
+      Ledgers: 2,
+      Library: 2,
+    });
+  });
+}
+
+test("two spends at once each pay the ability's own points", async ({
+  page,
+}) => {
+  const actorId = await createScholar(page, "Pooled Hurry");
+  await createPool(page, actorId, "Ledgers", { abilities: [investigative] });
+  await createPool(page, actorId, "Library", { abilities: [investigative] });
+  await Promise.all([
+    useWithPools(page, actorId, investigative, "spendAbility"),
+    useWithPools(page, actorId, investigative, "spendAbility"),
+  ]);
+  expect(
+    await getPools(page, actorId, [investigative, "Ledgers", "Library"]),
+  ).toEqual({ [investigative]: 0, Ledgers: 1, Library: 1 });
+});
+
+test("Full Refresh leaves a pool made after it asked", async ({ page }) => {
+  const actorId = await createScholar(page, "Late Pool");
+  await createPool(page, actorId, "Kingsport", {});
+  const sheet = await openSheet(page, `Actor.${actorId}`);
+  const dialog = page.locator(".application.dialog");
+  await sheet.getByRole("button", { name: "Full Refresh" }).click();
+  await expect(dialog).toContainText("dedicated pools: Kingsport.");
+  await createPool(page, actorId, "Arkham", {});
+  await dialog.getByRole("button", { name: "Refresh" }).click();
+  await expect
+    .poll(() => getPools(page, actorId, ["Kingsport", "Arkham"]))
+    .toEqual({ Kingsport: null, Arkham: 3 });
+});
+
+test("spending while Shaken asks first, and closing that spends nothing", async ({
+  page,
+}) => {
+  await setSettings(page, { ...stabilityRulesOn, useStabilityStates: true });
+  const actorId = await createScholar(page, "Pooled Wreck");
+  await updateAbility(page, actorId, "Stability", { rating: 8, pool: -2 });
+  await createPool(page, actorId, "Ledgers", {});
+  const sheet = await openOwnedSheet(page, actorId, "Ledgers");
+  const dialog = page.locator(".application.dialog");
+  const spend = sheet.getByRole("button", { name: "Spend", exact: true });
+  await pick(sheet, "Spend", 1);
+  await spend.click();
+  await expect(dialog).toContainText("Spend from Ledgers anyway?");
+  await expect(spend).toBeDisabled();
+  await dialog.locator('[data-action="close"]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(spend).toBeEnabled();
+  await spend.click();
+  await dialog.getByRole("button", { name: "Spend" }).click();
+  await expect
+    .poll(() => getPools(page, actorId, ["Ledgers"]))
+    .toEqual({ Ledgers: 2 });
+});
+
+test("removing an ability from a pool leaves the next one's own name showing", async ({
+  page,
+}) => {
+  const actorId = await createScholar(page, "Pool Pruner");
+  const poolId = await createPool(page, actorId, "Ledgers", {
+    abilities: [investigative, "Basket Weaving"],
+  });
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${poolId}`);
+  await sheet
+    .locator('.window-header [data-action="toggleSheetSettings"]')
+    .click();
+  await sheet.getByRole("button", { name: "Remove" }).first().click();
+  await expect(sheet.getByTestId("pool-ability")).toHaveCount(1);
+  await expect(sheet.getByRole("textbox", { name: "Ability 1" })).toHaveValue(
+    "Basket Weaving",
+  );
+});

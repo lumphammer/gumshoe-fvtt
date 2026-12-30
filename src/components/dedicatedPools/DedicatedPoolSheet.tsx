@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
 import { useActorSnapshot } from "../../hooks/useActorSnapshot";
@@ -88,6 +88,9 @@ const DedicatedPoolConfig = ({ item, system }: PartProps) => {
       )
       .map(({ name }) => name),
   );
+  // so the rows after a removed one start afresh (each remembers whether
+  // it's showing a name of your own)
+  const [removals, setRemovals] = useState(0);
   const names = getKnownAbilityNames(actorNames);
 
   return (
@@ -122,7 +125,7 @@ const DedicatedPoolConfig = ({ item, system }: PartProps) => {
         >
           {system.abilities.map((name, i) => (
             <div
-              key={i}
+              key={`${removals}-${i}`}
               data-testid="pool-ability"
               className={css({ display: "flex", gap: "0.3em" })}
             >
@@ -137,7 +140,11 @@ const DedicatedPoolConfig = ({ item, system }: PartProps) => {
                 label={getTranslated("Remove")}
                 icon="fa-trash"
                 disabled={!isEditable}
-                onClick={() => void methods.removeAbility(i)}
+                onClick={() => {
+                  void methods
+                    .removeAbility(i)
+                    .then(() => setRemovals((n) => n + 1));
+                }}
               />
             </div>
           ))}

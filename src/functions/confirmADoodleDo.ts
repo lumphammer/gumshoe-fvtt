@@ -78,6 +78,8 @@ export const confirmADoodleDo = ({
         },
       ],
     });
+    // closed without choosing
+    d.addEventListener("close", onCancel);
     void d.render({ force: true });
   });
   return promise;

@@ -1,5 +1,6 @@
 import * as constants from "../../constants";
 import { buildAbilityCardContent } from "../../functions/buildAbilityCardContent";
+import { createKeyedQueue } from "../../functions/createKeyedQueue";
 import { getTranslated } from "../../functions/getTranslated";
 import type { SourceData } from "../../fvtt-exports";
 import {
@@ -9,10 +10,13 @@ import {
   StringField,
   TypeDataModel,
 } from "../../fvtt-exports";
-import { refundSpends, takeDraws } from "../abilityTests/refundSpends";
+import { refundSpends, takeSpends } from "../abilityTests/refundSpends";
 import { getPoolDraws } from "../dedicatedPools/rules";
 import { confirmSpendInState } from "./confirmSpendInState";
 import { InvestigatorItem } from "./InvestigatorItem";
+
+// each change to the list of abilities replaces it all
+const runExclusive = createKeyedQueue();
 
 const points = () =>
   new NumberField({
@@ -63,25 +67,30 @@ export class DedicatedPoolModel extends TypeDataModel<
     await this.parent.update({ system: { pool: Math.max(0, pool) } });
   };
 
-  addAbility = async (): Promise<void> => {
-    await this.parent.update({
-      system: { abilities: [...this.abilities, ""] },
+  /** Change the abilities, one change at a time, so none is lost */
+  private changeAbilities(
+    change: (abilities: readonly string[]) => string[],
+  ): Promise<void> {
+    const { parent } = this;
+    return runExclusive(parent.uuid ?? "", async () => {
+      await parent.update({
+        system: { abilities: change(parent.system.abilities) },
+      });
     });
-  };
+  }
 
-  setAbility = async (index: number, name: string): Promise<void> => {
-    await this.parent.update({
-      system: {
-        abilities: this.abilities.map((old, i) => (i === index ? name : old)),
-      },
-    });
-  };
+  addAbility = (): Promise<void> =>
+    this.changeAbilities((abilities) => [...abilities, ""]);
 
-  removeAbility = async (index: number): Promise<void> => {
-    await this.parent.update({
-      system: { abilities: this.abilities.filter((_, i) => i !== index) },
-    });
-  };
+  setAbility = (index: number, name: string): Promise<void> =>
+    this.changeAbilities((abilities) =>
+      abilities.map((old, i) => (i === index ? name : old)),
+    );
+
+  removeAbility = (index: number): Promise<void> =>
+    this.changeAbilities((abilities) =>
+      abilities.filter((_, i) => i !== index),
+    );
 
   setAnyInvestigative = async (anyInvestigative: boolean): Promise<void> => {
     await this.parent.update({ system: { anyInvestigative } });
@@ -101,7 +110,7 @@ export class DedicatedPoolModel extends TypeDataModel<
     if (!(await confirmSpendInState(actor, name ?? ""))) return false;
     const draws = getPoolDraws([{ id: id ?? "", name: name ?? "", spend }]);
     // checked as they're taken, in case they've been spent since
-    if (await takeDraws(this.parent, draws)) {
+    if (await takeSpends(this.parent, { spend: 0, draws })) {
       ui.notifications?.warn(
         getTranslated("NotEnoughPoolPoints", { PoolName: name ?? "" }),
       );

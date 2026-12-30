@@ -112,7 +112,17 @@ export class ActiveCharacterModel<
     await ChatMessage.create(chatData, {});
   };
 
-  refresh = async (): Promise<void> => {
+  /**
+   * A full refresh. Dedicated pools are deleted, as they don't refresh, and
+   * don't outlast the scenario.
+   *
+   * @param poolIds the ones to delete, if not all of them
+   */
+  refresh = async (
+    poolIds: readonly string[] = this.getDedicatedPools().map(
+      ({ id }) => id ?? "",
+    ),
+  ): Promise<void> => {
     const updates = Array.from(this.parent.items).flatMap((item) => {
       if (
         isAbilityItem(item) &&
@@ -138,6 +148,11 @@ export class ActiveCharacterModel<
       ...updates,
       ...getFullAutoPoolRefreshes(this.parent),
     ]);
+    // (one may have gone since)
+    const doomed = poolIds.filter((id) => this.parent.items.has(id));
+    if (doomed.length > 0) {
+      await this.parent.deleteEmbeddedDocuments("Item", doomed);
+    }
     await this.afterFullRefresh();
   };
 
@@ -159,19 +174,13 @@ export class ActiveCharacterModel<
     );
   };
 
-  /**
-   * Anything else a full refresh resets: dedicated pools go, as they don't
-   * refresh, and don't outlast the scenario
-   */
+  /** Anything else a full refresh resets */
   protected async afterFullRefresh(): Promise<void> {
-    const ids = this.getDedicatedPools().map(({ id }) => id ?? "");
-    if (ids.length > 0) {
-      await this.parent.deleteEmbeddedDocuments("Item", ids);
-    }
+    // nothing, unless a subclass has more to reset
   }
 
   confirmRefresh = async (): Promise<void> => {
-    const pools = this.getDedicatedPools().map(({ name }) => name ?? "");
+    const pools = this.getDedicatedPools();
     const yes = await confirmADoodleDo({
       message:
         pools.length > 0
@@ -182,11 +191,14 @@ export class ActiveCharacterModel<
       confirmIconClass: "fa-sync",
       values: {
         ActorName: this.parent.name ?? "",
-        PoolNames: new Intl.ListFormat(game.i18n?.lang).format(pools),
+        PoolNames: new Intl.ListFormat(game.i18n?.lang).format(
+          pools.map(({ name }) => name ?? ""),
+        ),
       },
     });
     if (yes) {
-      await this.refresh();
+      // only the ones it named
+      await this.refresh(pools.map(({ id }) => id ?? ""));
     }
   };
 

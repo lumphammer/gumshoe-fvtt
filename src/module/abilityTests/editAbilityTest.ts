@@ -158,7 +158,11 @@ async function performAbilityTestEditNow(
     case "cancel": {
       if (status !== "requested") return;
       // mark it first, so the points can't come back twice
-      await message.update({ system: { status: "cancelled" } });
+      const cancelled = await message.update({
+        system: { status: "cancelled" },
+      });
+      // (a hook can stop it)
+      if (!cancelled) return;
       await refundRequest(message);
       return;
     }

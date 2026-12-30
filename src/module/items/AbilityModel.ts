@@ -56,7 +56,7 @@ import {
 import {
   getDrawSources,
   refundSpends,
-  takeDraws,
+  takeSpends,
 } from "../abilityTests/refundSpends";
 import type { PoolSpend } from "../dedicatedPools/rules";
 import { getPoolDraws } from "../dedicatedPools/rules";
@@ -374,15 +374,15 @@ export abstract class AbilityModel<
     };
     try {
       // checked again as they're taken, in case another test took them since
-      const refused = await takeDraws(this.parent, draws);
+      const refused = await takeSpends(this.parent, {
+        spend: poolSpend,
+        draws,
+      });
       if (refused) {
         warnOverdrawn(refused);
         return false;
       }
       taken.draws = draws;
-      await this.parent.update({
-        system: { pool: this.pool - poolSpend },
-      });
       taken.spend = poolSpend;
       if (base === null) {
         // nothing's rolled until the GM has set the Difficulty
@@ -570,7 +570,12 @@ export abstract class AbilityModel<
       if (refused) warnOverdrawn(refused);
       return !refused;
     }
-    const refused = await takeDraws(this.parent, draws);
+    const cost = points - boost;
+    const refused = await takeSpends(this.parent, {
+      spend: points,
+      cost,
+      draws,
+    });
     if (refused) {
       warnOverdrawn(refused);
       return false;
@@ -601,12 +606,10 @@ export abstract class AbilityModel<
     } finally {
       // no card, so nothing's spent
       if (!posted) {
-        await refundSpends({ ability: this.parent, spend: 0, draws });
+        await refundSpends({ ability: this.parent, spend: cost, draws });
       }
     }
-    if (!posted) return false;
-    await this.parent.update({ system: { pool: this.pool - points + boost } });
-    return true;
+    return posted !== undefined;
   }
 
   /**
