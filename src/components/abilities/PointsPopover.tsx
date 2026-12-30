@@ -113,7 +113,13 @@ export const PointsPopover = (props: PointsPopoverProps) => {
         id,
         className: cx(
           button({ kind: "default" }),
-          css({ width: "100%", flex: "1", lineHeight: "inherit" }),
+          css({
+            width: "100%",
+            flex: "1",
+            // about as tall as an input, whatever the theme's line height (the
+            // refresh button beside it stretches to match)
+            minHeight: "1.875em",
+          }),
         ),
         title: getTranslated(setLabels[kind]),
         "aria-label": `${getTranslated(kind)}: ${value}`,

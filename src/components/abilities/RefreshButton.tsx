@@ -127,7 +127,7 @@ export const RefreshButton = (props: RefreshProps) => {
       triggerProps={{
         className: cx(
           button({ kind: "default" }),
-          css({ width: "auto", whiteSpace: "nowrap", lineHeight: "inherit" }),
+          css({ width: "auto", whiteSpace: "nowrap" }),
         ),
         // full: there's nothing to refresh
         disabled: props.refreshed === props.pool && props.missing <= 0,
