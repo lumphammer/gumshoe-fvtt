@@ -275,7 +275,7 @@ descriptive text.
   anything that depends on the requester (their targets, warnings) before
   sending, and re-check on the GM's side. Don't write the card any other
   way.
-- `performAttack` holds a per-weapon lock, re-checks pools and ammo, takes the
+- `performAttack` holds a per-attacker lock, re-checks pools and ammo, takes the
   points before rolling, and refunds (relatively) if anything throws.
 
 ## Commit style

@@ -41,6 +41,13 @@ const openWeapon = (page: Page, pcId: string, weaponId: string) =>
 test.describe("firing two pistols", () => {
   test.use({ canvas: true });
 
+  test.afterEach(async ({ page }) => {
+    // (the page is shared)
+    await page.evaluate(() => {
+      delete document.body.dataset["blocked"];
+    });
+  });
+
   test("at two targets, one of them's harder to hit", async ({ page }) => {
     const { pcId, weaponId, npcTokenIds } = await setUp(page);
     await targetTokens(page, npcTokenIds);
@@ -121,17 +128,70 @@ test.describe("firing two pistols", () => {
     await targetTokens(page, npcTokenIds.slice(0, 1));
     const sheet = await openWeapon(page, pcId, weaponId);
     await sheet.getByLabel("Second pistol").selectOption({ index: 1 });
+    // the first takes one of these, and the second the other
+    const bonusPool = sheet.getByLabel("Bonus pool");
+    await bonusPool.fill("2");
+    await bonusPool.press("Enter");
+    await sheet.locator("label", { hasText: /^1$/ }).first().click();
     await page.evaluate(() => {
-      Hooks.on("preCreateChatMessage", () => {
+      const hook = Hooks.on("preCreateChatMessage", () => {
         if (game.messages.size === 0) return;
+        Hooks.off("preCreateChatMessage", hook);
         document.body.dataset["blocked"] = "true";
         return false;
       });
     });
     await sheet.getByRole("button", { name: "Fire both pistols" }).click();
     await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
-    await expect.poll(() => getPool(page, pcId)).toBe(6);
+    await expect(bonusPool).toHaveValue("1");
+    expect(await getPool(page, pcId)).toBe(6);
     await expect(page.locator("#chat .chat-message")).toHaveCount(1);
+  });
+
+  test("the second one isn't fired if its point can't be taken", async ({
+    page,
+  }) => {
+    const { pcId, weaponId } = await setUp(page);
+    const sheet = await openWeapon(page, pcId, weaponId);
+    await sheet.getByLabel("Second pistol").selectOption({ index: 1 });
+    await page.evaluate(() => {
+      const hook = Hooks.on("preUpdateItem", (item) => {
+        if (item.name !== "Firearms") return;
+        Hooks.off("preUpdateItem", hook);
+        document.body.dataset["blocked"] = "true";
+        return false;
+      });
+    });
+    // (the first one's free)
+    await sheet.getByRole("button", { name: "Fire both pistols" }).click();
+    await expect(page.locator('body[data-blocked="true"]')).toHaveCount(1);
+    expect(await getPool(page, pcId)).toBe(6);
+    await expect(page.locator("#chat .chat-message")).toHaveCount(1);
+  });
+
+  test("they can't be fired from both sheets at once", async ({ page }) => {
+    const { pcId, weaponId, secondId } = await setUp(page);
+    const sheets = [
+      await openWeapon(page, pcId, weaponId),
+      await openWeapon(page, pcId, secondId),
+    ];
+    for (const sheet of sheets) {
+      await sheet.getByLabel("Second pistol").selectOption({ index: 1 });
+    }
+    await page.evaluate(() => {
+      const buttons = Array.from(document.querySelectorAll("button")).filter(
+        (button) => button.textContent === "Fire both pistols",
+      );
+      document.body.dataset["blocked"] = String(buttons.length);
+      for (const button of buttons) button.click();
+    });
+    await expect(page.locator('body[data-blocked="2"]')).toHaveCount(1);
+    await expect(page.locator("#chat .chat-message")).toHaveCount(2);
+    expect(await getPool(page, pcId)).toBe(5);
+    // and they can again, once that's done
+    await sheets[1].getByRole("button", { name: "Fire both pistols" }).click();
+    await expect(page.locator("#chat .chat-message")).toHaveCount(4);
+    expect(await getPool(page, pcId)).toBe(4);
   });
 
   test("it takes a rating of 5, and pistols", async ({ page }) => {

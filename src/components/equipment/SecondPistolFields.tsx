@@ -10,7 +10,7 @@ import { GridField } from "../inputs/GridField";
 import { Select } from "../inputs/Select";
 import type { HarderTarget } from "./performTwoPistolAttack";
 import type { WeaponRangeOption } from "./weaponRanges";
-import { getRangeOptions } from "./weaponRanges";
+import { getRangeHover, getRangeOptions } from "./weaponRanges";
 
 type SecondPistolFieldsProps = {
   pistols: readonly { _id: string | null; name: string }[];
@@ -83,6 +83,9 @@ export const SecondPistolFields = ({
               options={spendOptions}
             />
           </GridField>
+          {ranges.length === 1 && (
+            <GridField label="Its range">{getRangeHover(ranges[0])}</GridField>
+          )}
           {ranges.length > 1 && (
             <GridField label="Its range" noLabel>
               <CheckButtons

@@ -52,6 +52,13 @@ async function chooseSpend(sheet: Locator, spend: number) {
 test.describe("attacks", () => {
   test.use({ canvas: true });
 
+  test.afterEach(async ({ page }) => {
+    // (the page is shared)
+    await page.evaluate(() => {
+      delete document.body.dataset["blocked"];
+    });
+  });
+
   test.beforeEach(async ({ page }) => {
     await setSettings(page, {
       useMarginAutofire: true,

@@ -8,7 +8,7 @@ import {
 import { isAbilityItem } from "../../module/items/exports";
 import { settings } from "../../settings/settings";
 import type { PerformAttackArgs1, PerformAttackArgs2 } from "./performAttack";
-import { performAttack } from "./performAttack";
+import { actorsAttacking, performAttack } from "./performAttack";
 
 /** Whose Hit Threshold goes up, if there are two of them */
 export type HarderTarget = "none" | "first" | "second";
@@ -17,9 +17,6 @@ type Shot = {
   args: PerformAttackArgs1;
   range: Omit<PerformAttackArgs2, "fireMode" | "token" | "twoPistols">;
 };
-
-/** first pistols with both being fired */
-const firing = new WeakSet<object>();
 
 /**
  * Fire two pistols: two attacks, one after the other, each with its own card.
@@ -37,15 +34,18 @@ export async function performTwoPistolAttack({
   harderTarget: HarderTarget;
 }): Promise<void> {
   const { ability, weapon } = first.args;
-  if (
-    !isAbilityItem(ability) ||
-    !canFireTwoPistols(ability.system.rating, {
+  const attacker = weapon.actor;
+  const canFire = () =>
+    isAbilityItem(ability) &&
+    canFireTwoPistols(ability.system.rating, {
       useTwoPistols: settings.useTwoPistols.get(),
-    }) ||
-    weapon === second.args.weapon ||
-    !isPairOfPistols(weapon.system, second.args.weapon.system) ||
-    firing.has(weapon)
-  ) {
+    }) &&
+    weapon !== second.args.weapon &&
+    // (it could have been taken off them)
+    attacker?.items.get(second.args.weapon.id ?? "") === second.args.weapon &&
+    second.args.weapon.system.ability === ability.name &&
+    isPairOfPistols(weapon.system, second.args.weapon.system);
+  if (attacker === null || !canFire() || actorsAttacking.has(attacker)) {
     return;
   }
   const tokens = settings.useDamageApplication.get()
@@ -53,7 +53,7 @@ export async function performTwoPistolAttack({
     : [];
   const modifierFor = (target: HarderTarget) =>
     harderTarget === target ? twoTargetsHitThresholdModifier : 0;
-  firing.add(weapon);
+  actorsAttacking.add(attacker);
   try {
     // the first can use up the bonus pool
     let { bonusPool } = first.args;
@@ -69,7 +69,8 @@ export async function performTwoPistolAttack({
       token: tokens.at(0) ?? null,
       twoPistols: { spend: 0, hitThresholdModifier: modifierFor("first") },
     });
-    if (!fired) return;
+    // the second one can have changed in the meantime
+    if (!fired || !canFire()) return;
     await performAttack({ ...second.args, bonusPool })({
       ...second.range,
       fireMode: "single",
@@ -80,6 +81,6 @@ export async function performTwoPistolAttack({
       },
     });
   } finally {
-    firing.delete(weapon);
+    actorsAttacking.delete(attacker);
   }
 }
