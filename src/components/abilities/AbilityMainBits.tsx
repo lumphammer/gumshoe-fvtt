@@ -1,22 +1,13 @@
 import { memo, useCallback } from "react";
 
-import {
-  useActorAndSettings,
-  useActorSnapshot,
-} from "../../hooks/useActorSnapshot";
+import { useActorSnapshot } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import * as c from "../../constants";
-import { useRatingCap } from "../../hooks/useRatingCaps";
-import { getRefreshTargetIn } from "../../module/actors/pcDerived";
 import { isActiveCharacterActor } from "../../module/actors/types";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
-import {
-  getSpecialitiesOf,
-  isInvestigativeAbilitySnapshot,
-} from "../../module/items/abilitySnapshots";
+import { getSpecialitiesOf } from "../../module/items/abilitySnapshots";
 import type { AbilityItem } from "../../module/items/exports";
-import { getPoolAfterRefreshIn } from "../../module/refreshes/rules";
 import { ToolbarButton } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
@@ -24,9 +15,6 @@ import { InputGrid } from "../inputs/InputGrid";
 import { RichTextEditor } from "../inputs/RichTextEditor";
 import { Toggle } from "../inputs/Toggle";
 import { Translate } from "../Translate";
-import { AbilityBadges } from "./AbilityBadges";
-import { PointsPopover } from "./PointsPopover";
-import { RefreshButton } from "./RefreshButton";
 import { SpecialityList } from "./SpecialityList";
 import { css } from "../../styled-system/css";
 
@@ -44,7 +32,6 @@ export const AbilityMainBits = memo(function AbilityMainBits({
   const methods = useSystemMethods(item);
   const settings = useSettings((s) => ({
     combatAbilities: s.combatAbilities,
-    useMwStyleAbilities: s.useMwStyleAbilities,
     useBoost: s.useBoost,
   }));
   const itemActor = item.actor;
@@ -53,8 +40,6 @@ export const AbilityMainBits = memo(function AbilityMainBits({
       ? actor.system.initiativeAbility
       : undefined,
   );
-  // rating caps come from a PC's adaptations, or Sanity's cap
-  const ratingCap = useRatingCap(item).cap;
 
   // only a character's ability can be their initiative ability
   const isCombatAbility =
@@ -72,94 +57,15 @@ export const AbilityMainBits = memo(function AbilityMainBits({
     });
   }, [itemActor, itemName]);
 
-  const maxPool = settings.useMwStyleAbilities
-    ? null
-    : system.allowPoolToExceedRating
-      ? system.max
-      : "rating";
-
-  const isQuickShock =
-    isInvestigativeAbilitySnapshot(ability) && ability.system.isQuickShock;
-
-  const { setRatingAndRefreshPool } = methods;
-  const handleQuickShockToggle = useCallback(
-    (checked: boolean) => {
-      void setRatingAndRefreshPool(checked ? 1 : 0);
-    },
-    [setRatingAndRefreshPool],
-  );
-
-  // what a full refresh makes it, and the most it can have back: the rating,
-  // less any points Network contacts hold. (One that isn't a character's has
-  // nothing to refresh.)
-  const refresh = useActorAndSettings(itemActor, (actor, s) =>
-    actor?.type === c.pc || actor?.type === c.npc
-      ? {
-          refreshed: getPoolAfterRefreshIn(actor, ability, s),
-          target:
-            actor.type === c.pc
-              ? getRefreshTargetIn(actor, ability, s)
-              : system.rating,
-        }
-      : null,
-  );
-
-  // the quick shock toggle, or the pool and rating; initiative
-  const fieldRows = 1 + (isCombatAbility ? 1 : 0);
-
   return (
     <InputGrid
       className={css({ flex: "[1]", rowGap: "0.3em" })}
-      // the fields' rows fit them (the ability's badges), and the notes fill
-      // the rest (a runtime value: Panda can't build every combination of a
-      // template)
-      style={{ gridTemplateRows: `repeat(${fieldRows}, auto) [notes] 1fr` }}
+      // the notes fill what the other rows leave (a runtime value: Panda can't
+      // build every combination of a template)
+      style={{
+        gridTemplateRows: `${isCombatAbility ? "auto " : ""}[notes] 1fr`,
+      }}
     >
-      {isQuickShock && (
-        <GridField label="Enabled">
-          <Toggle
-            checked={system.rating > 0}
-            onChange={handleQuickShockToggle}
-          />
-        </GridField>
-      )}
-      {!isQuickShock && (
-        <GridField label="Pool/rating">
-          <div
-            className={css({
-              display: "flex",
-              gap: "0.3em",
-              alignItems: "center",
-            })}
-          >
-            <PointsPopover
-              item={item}
-              pool={system.pool}
-              rating={system.rating}
-              minPool={system.min}
-              maxPool={maxPool}
-              maxRating={ratingCap ?? undefined}
-            />
-            {refresh !== null && (
-              <RefreshButton
-                item={item}
-                pool={system.pool}
-                refreshed={refresh.refreshed}
-                missing={refresh.target - system.pool}
-              />
-            )}
-          </div>
-          <AbilityBadges
-            className={css({
-              justifyContent: "start",
-              marginTop: "0.2em",
-              // only when there are badges, to keep them off what's below
-              "&:not(:empty)": { marginBottom: "0.5em" },
-            })}
-            ability={item}
-          />
-        </GridField>
-      )}
       {isCombatAbility && (
         <GridField label="Initiative">
           {isAbilityUsed ? (

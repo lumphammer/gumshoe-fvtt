@@ -310,9 +310,7 @@ test("an open ability sheet follows the Boost setting", async ({ page }) => {
   await expect(sheet.getByText("Boost?")).toBeVisible();
 });
 
-test("an ability sheet's pool and rating row grows to fit its badges", async ({
-  page,
-}) => {
+test("an ability sheet makes room for its badges", async ({ page }) => {
   await setSettings(page, { useBoost: true });
   const actorId = await createActor(page, { name: "Booster", type: "pc" });
   await updateAbility(page, actorId, "Athletics", { boost: true });
@@ -321,14 +319,18 @@ test("an ability sheet's pool and rating row grows to fit its badges", async ({
   const badge = sheet.getByText("Boosted", { exact: true });
   await expect(badge).toBeVisible();
 
-  // top to bottom, without overlapping: the pool and rating, the badges, the
-  // notes
+  // top to bottom, without overlapping: the pool and rating, the test
+  // panel, the badges, the notes
   const box = async (locator: ReturnType<Page["locator"]>) =>
     (await locator.boundingBox())!;
   const points = await box(pointsButton(sheet));
+  const testBox = await box(
+    sheet.getByRole("button", { name: "Test", exact: true }),
+  );
   const badgeBox = await box(badge);
   const notes = await box(sheet.locator("prose-mirror").first());
-  expect(badgeBox.y).toBeGreaterThanOrEqual(points.y + points.height);
+  expect(testBox.y).toBeGreaterThanOrEqual(points.y + points.height);
+  expect(badgeBox.y).toBeGreaterThanOrEqual(testBox.y + testBox.height);
   expect(notes.y).toBeGreaterThanOrEqual(badgeBox.y + badgeBox.height);
 });
 
