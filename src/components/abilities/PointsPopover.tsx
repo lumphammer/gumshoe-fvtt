@@ -33,7 +33,7 @@ const setLabels = { Pool: "SetPool", Rating: "SetRating" } as const;
  * outside, its sheet closing), unless it's cancelled, with the button or
  * Escape.
  */
-const PointsPanel = ({
+export const PointsPanel = ({
   item,
   kind,
   value,
@@ -77,6 +77,8 @@ const PointsPanel = ({
   };
 
   useEffect(() => {
+    // strict mode unmounts it and mounts it again to begin with
+    closedRef.current = false;
     const popover = ref.current?.closest("[popover]");
     const view = popover?.ownerDocument.defaultView;
     // before the click that closed it does anything else, such as a test
