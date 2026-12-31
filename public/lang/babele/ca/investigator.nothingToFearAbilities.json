@@ -1,6 +1,10 @@
 {
     "label": "Fear Itself Abilities",
     "entries": {
+        "Aberrance": {
+            "name": "Aberrance",
+            "category": "Generals"
+        },
         "Athletics": {
             "name": "Atlètiques",
             "category": "Generals"
@@ -172,6 +176,10 @@
         "Shrink": {
             "name": "Psicoanàlisi",
             "category": "Generals"
+        },
+        "Social Sciences": {
+            "name": "Social Sciences",
+            "category": "Acadèmiques"
         },
         "Stability": {
             "name": "Estabilitat",

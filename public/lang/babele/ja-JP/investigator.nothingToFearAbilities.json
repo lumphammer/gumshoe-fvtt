@@ -1,6 +1,10 @@
 {
     "label": "Fear Itself Abilities",
     "entries": {
+        "Aberrance": {
+            "name": "Aberrance",
+            "category": "一般"
+        },
         "Athletics": {
             "name": "運動",
             "category": "一般"
@@ -172,6 +176,10 @@
         "Shrink": {
             "name": "Shrink",
             "category": "一般"
+        },
+        "Social Sciences": {
+            "name": "Social Sciences",
+            "category": "学術系探索技能"
         },
         "Stability": {
             "name": "安定度",

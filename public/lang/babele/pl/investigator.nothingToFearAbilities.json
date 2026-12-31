@@ -1,6 +1,10 @@
 {
     "label": "Umiejętność Fear Itself",
     "entries": {
+        "Aberrance": {
+            "name": "Aberrance",
+            "category": "Ogólne"
+        },
         "Athletics": {
             "name": "Wysportowanie",
             "category": "Ogólne"
@@ -172,6 +176,10 @@
         "Shrink": {
             "name": "Psychoanaliza",
             "category": "Ogólne"
+        },
+        "Social Sciences": {
+            "name": "Social Sciences",
+            "category": "Naukowe"
         },
         "Stability": {
             "name": "Stabilność",

@@ -1,6 +1,10 @@
 {
     "label": "Compétences Terreurs",
     "entries": {
+        "Aberrance": {
+            "name": "Aberrance",
+            "category": "Générale"
+        },
         "Athletics": {
             "name": "Athl\u00e9tisme",
             "category": "G\u00e9n\u00e9rale"
@@ -172,6 +176,10 @@
         "Shrink": {
             "name": "Psychoth\u00e9rapie",
             "category": "G\u00e9n\u00e9rale"
+        },
+        "Social Sciences": {
+            "name": "Social Sciences",
+            "category": "Académique"
         },
         "Stability": {
             "name": "Equilibre mental",

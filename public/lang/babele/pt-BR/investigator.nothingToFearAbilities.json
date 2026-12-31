@@ -1,6 +1,10 @@
 {
     "label": "Habilidades Nothing to Fear",
     "entries": {
+        "Aberrance": {
+            "name": "Aberrance",
+            "category": "Geral"
+        },
         "Athletics": {
             "name": "Atletismo",
             "category": "Geral"
@@ -172,6 +176,10 @@
         "Shrink": {
             "name": "Ombro Amigo",
             "category": "Geral"
+        },
+        "Social Sciences": {
+            "name": "Social Sciences",
+            "category": "Acadêmica"
         },
         "Stability": {
             "name": "Estabilidade",

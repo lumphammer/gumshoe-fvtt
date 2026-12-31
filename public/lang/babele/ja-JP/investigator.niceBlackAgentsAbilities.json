@@ -97,6 +97,10 @@
             "name": "Flirting",
             "category": "交渉系探索技能"
         },
+        "Forensic Pathology": {
+            "name": "Forensic Pathology",
+            "category": "技術系探索技能"
+        },
         "Forgery": {
             "name": "Forgery",
             "category": "技術系探索技能"
