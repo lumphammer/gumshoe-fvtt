@@ -134,7 +134,7 @@ export const RefreshButton = (props: RefreshProps) => {
       trigger={<Translate>Refresh…</Translate>}
       triggerProps={{
         className: cx(
-          button({ kind: "default" }),
+          button({ kind: "cta" }),
           css({ width: "auto", flex: "1", whiteSpace: "nowrap" }),
         ),
         // full: there's nothing to refresh
