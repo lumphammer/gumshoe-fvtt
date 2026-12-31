@@ -1,5 +1,5 @@
 [main]
-host     = https://www.transifex.com
+host     = https://app.transifex.com
 lang_map = pt_BR: pt-BR, ja_JP: ja-JP, pt_PT: pt-PT
 
 [o:investigator-system:p:investigator-system:r:casting-the-runes-abilities]
