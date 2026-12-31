@@ -401,7 +401,7 @@ test.describe("with the canvas", () => {
       "Running away from 2 foes",
     );
     await expect(chat.getByTestId("fleeing-failed")).toContainText(
-      "They still get away",
+      "They get away, but take damage",
     );
     // and it's only for that test
     await expect(toggle).not.toBeChecked();

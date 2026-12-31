@@ -1003,12 +1003,12 @@ test("the Team Crisis panel follows changes made elsewhere", async ({
 
   const panel = await openTeamCrisisPanel(page, actorId);
   await pickTeammate(panel, "Fran");
-  await expect(panel).toContainText("test at Difficulty 4");
+  await expect(panel).toContainText("test Stability at Difficulty 4");
   await expect(panelRow(panel, "Mom")).toHaveCount(2);
 
   // the panel reads the actor's snapshot itself. Shaken: +1 Difficulty
   await updateAbility(page, actorId, "Stability", { pool: 0 });
-  await expect(panel).toContainText("test at Difficulty 5");
+  await expect(panel).toContainText("test Stability at Difficulty 5");
   await page.evaluate(
     async ({ actorId, momId }) => {
       await game.actors
