@@ -51,7 +51,11 @@ export const RefreshCard = ({ msg, refresh, actor }: RefreshCardProps) => {
         {kind === "haven" ? (
           <Translate>RefreshedInHaven</Translate>
         ) : (
-          reason || <Translate>Points regained</Translate>
+          reason || (
+            <Translate>
+              {kind === "full" ? "Full Refresh" : "Points regained"}
+            </Translate>
+          )
         )}
       </div>
       {die !== null && (

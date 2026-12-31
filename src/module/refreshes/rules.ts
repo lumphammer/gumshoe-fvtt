@@ -15,11 +15,12 @@ import { getRefreshedPool } from "../bonds/adaptation";
 
 /**
  * - haven: a few abilities, in a safe haven
+ * - full: all of one ability
  * - points: a few points of one ability
  * - drive: Stability, lost or gained for resisting or obeying a Drive (see
  *   `drives/rules.ts`)
  */
-export const refreshKinds = ["haven", "points", "drive"] as const;
+export const refreshKinds = ["haven", "full", "points", "drive"] as const;
 
 export type RefreshKind = (typeof refreshKinds)[number];
 

@@ -764,20 +764,21 @@ export abstract class AbilityModel<
    * a few in a safe haven (Trail of Cthulhu 2e, PG pp. 101, 115); this doesn't
    * clear Exhausted.
    */
-  async refreshPool(): Promise<void> {
-    await this.parent.update({
-      system: {
-        pool: getRefreshedPool({
-          pool: this.pool,
-          rating: this.getRefreshTarget(),
-          refreshPenalty:
-            this.getPCSystem()?.getAdaptationEffects().refreshPenalty ?? 0,
-          halved:
-            this.parent.type === constants.generalAbility &&
-            isExhausted(this.parent.actor),
-        }),
-      },
+  /** What a full refresh makes the pool */
+  getPoolAfterRefresh(): number {
+    return getRefreshedPool({
+      pool: this.pool,
+      rating: this.getRefreshTarget(),
+      refreshPenalty:
+        this.getPCSystem()?.getAdaptationEffects().refreshPenalty ?? 0,
+      halved:
+        this.parent.type === constants.generalAbility &&
+        isExhausted(this.parent.actor),
     });
+  }
+
+  async refreshPool(): Promise<void> {
+    await this.parent.update({ system: { pool: this.getPoolAfterRefresh() } });
   }
 
   setCategoryId = async (categoryId: string): Promise<void> => {

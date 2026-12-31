@@ -224,9 +224,16 @@ test("a full refresh says what it'll do first", async ({ page }) => {
   await updateAbility(page, actorId, "Athletics", { rating: 8, pool: 3 });
   const sheet = await openAbilitySheet(page, actorId, "Athletics");
   await sheet.getByRole("button", { name: "Refresh…" }).click();
+  await sheet.getByRole("textbox", { name: "Reason" }).fill("A long rest");
   await sheet.getByRole("button", { name: "Full Refresh (3 → 8)" }).click();
   await expect(sheet.getByTestId("refresh-panel")).toHaveCount(0);
   await expect.poll(() => poolOf(page, actorId, "Athletics")).toBe(8);
+  // and says so in chat
+  const card = lastChatMessage(page).getByTestId("refresh-card");
+  await expect(card).toContainText("A long rest");
+  await expect(card.getByTestId("refreshed-pools")).toHaveText(
+    "Athletics +5 (3 → 8)",
+  );
   await expect(sheet.getByRole("button", { name: "Refresh…" })).toBeDisabled();
 });
 

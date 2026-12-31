@@ -77,6 +77,8 @@ type SpendButtonsProps = {
   onChange: (value: number) => void;
   /** the most that can be spent; higher buttons are disabled */
   max: number;
+  /** the first button to show, when it's never nothing */
+  lowest?: number;
   /** the last button to show, when there's never a reason to spend more */
   highest?: number;
   /** disable every button, 0 included */
@@ -96,13 +98,14 @@ export const SpendButtons = ({
   value,
   onChange,
   max,
+  lowest = 0,
   highest = top,
   disabled = false,
   overflowToMax = false,
 }: SpendButtonsProps) => {
   const isEditable = useIsEditable();
   const overflow = overflowToMax && max > top;
-  const values = buttonValues.slice(0, overflow ? top : highest + 1);
+  const values = buttonValues.slice(lowest, overflow ? top : highest + 1);
 
   return (
     <CheckButtons

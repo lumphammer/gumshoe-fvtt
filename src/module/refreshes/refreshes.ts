@@ -7,6 +7,7 @@ import { changeTogether, poolUpdate } from "../../functions/changeTogether";
 import { assertGame } from "../../functions/isGame";
 import { settings } from "../../settings/settings";
 import type { PCActor } from "../actors/pc";
+import { isPCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
 import { isAbilityItem } from "../items/exports";
 import { getUsedFullAutoPools } from "../items/fullAutoPools";
@@ -74,8 +75,11 @@ async function applyRefresh(
       fullAutoPools,
     },
   });
+  // an NPC's are only the GMs' business
   message.applyMode(
-    game.settings.get("core", "messageMode") as ChatMessage.Mode,
+    isPCActor(actor)
+      ? (game.settings.get("core", "messageMode") as ChatMessage.Mode)
+      : "gm",
   );
   await changeTogether([
     ...options.flatMap(({ id, before, after }) => {
@@ -109,24 +113,14 @@ export async function refreshInHaven(
   );
 }
 
-/**
- * Give an ability some points back, up to its rating. It's exactly what's
- * asked for: whatever gives a set number of points doesn't say that being
- * Exhausted (say) halves it.
- */
-export async function regainPoints(
+/** Change one ability's pool, and post a card about it */
+async function applyAbilityRefresh(
   ability: AbilityItem,
-  points: number,
-  reason: string,
-  roll: Roll | null = null,
+  after: number,
+  about: { kind: RefreshKind; reason: string; roll?: Roll | null },
 ): Promise<void> {
   const { actor } = ability;
   const { pool } = ability.system;
-  const after = getPoolWithPoints(
-    pool,
-    points,
-    ability.system.getRefreshTarget(),
-  );
   if (actor === null || after === pool) return;
   await applyRefresh(
     actor,
@@ -138,7 +132,40 @@ export async function regainPoints(
         after,
       },
     ],
-    { kind: "points", reason, img: ability.img, roll },
+    { ...about, img: ability.img },
+  );
+}
+
+/** Refresh all of an ability (or as much as a refresh gives it) */
+export async function refreshFully(
+  ability: AbilityItem,
+  reason: string,
+): Promise<void> {
+  await applyAbilityRefresh(ability, ability.system.getPoolAfterRefresh(), {
+    kind: "full",
+    reason,
+  });
+}
+
+/**
+ * Give an ability some points back, up to its rating. It's exactly what's
+ * asked for: whatever gives a set number of points doesn't say that being
+ * Exhausted (say) halves it.
+ */
+export async function regainPoints(
+  ability: AbilityItem,
+  points: number,
+  reason: string,
+  roll: Roll | null = null,
+): Promise<void> {
+  await applyAbilityRefresh(
+    ability,
+    getPoolWithPoints(
+      ability.system.pool,
+      points,
+      ability.system.getRefreshTarget(),
+    ),
+    { kind: "points", reason, roll },
   );
 }
 
