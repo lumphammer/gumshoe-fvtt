@@ -675,16 +675,23 @@ export const AbilityTest = memo(function AbilityTest({
           />
         </GridField>
       ))}
-      <GridFieldStacked>
-        <div
-          className={css({
-            display: "flex",
-            flexDirection: "row",
-          })}
-        >
-          {!isFromCard && (
+      {isGeneral && (
+        <GridFieldStacked>
+          <Button
+            kind="cta"
+            className={css({ width: "100%", margin: "0" })}
+            onClick={handleClickTest}
+            disabled={!canTest}
+          >
+            <Translate>Test</Translate> <i className="fa fa-dice" />
+          </Button>
+        </GridFieldStacked>
+      )}
+      {!isFromCard && (
+        <GridFieldStacked>
+          <div className={css({ display: "flex", gap: "0.3em" })}>
             <Button
-              className={css({ flex: "[1]" })}
+              className={css({ flex: "[1]", margin: "0" })}
               disabled={
                 (spend === 0 && !spendsFromPools && reveals === null) ||
                 spending
@@ -699,29 +706,18 @@ export const AbilityTest = memo(function AbilityTest({
                     : "Spend"}
               </Translate>
             </Button>
-          )}
-          {isGeneral && (
-            <Button
-              kind="cta"
-              className={css({ flex: "[1]" })}
-              onClick={handleClickTest}
-              disabled={!canTest}
-            >
-              <Translate>Test</Translate> <i className="fa fa-dice" />
-            </Button>
-          )}
-        </div>
-      </GridFieldStacked>
-      {isGeneral && trauma === undefined && !isFromCard && (
-        <GridFieldStacked>
-          <Button
-            disabled={needsRating || spending}
-            onClick={handleClickTogether}
-            title={getTranslated("TestTogetherHint")}
-            className={css({ width: "100%", margin: "0" })}
-          >
-            <Translate>TestTogether</Translate> <i className="fa fa-users" />
-          </Button>
+            {isGeneral && trauma === undefined && (
+              <Button
+                className={css({ flex: "[1]", margin: "0" })}
+                disabled={needsRating || spending}
+                onClick={handleClickTogether}
+                title={getTranslated("TestTogetherHint")}
+              >
+                <Translate>TestTogether</Translate>{" "}
+                <i className="fa fa-users" />
+              </Button>
+            )}
+          </div>
         </GridFieldStacked>
       )}
       {isGeneral &&

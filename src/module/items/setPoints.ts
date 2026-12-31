@@ -7,30 +7,46 @@ import { runWithDrawsHeld } from "../abilityTests/refundSpends";
 import { isPCActor } from "../actors/pc";
 import type { AbilityItem } from "./exports";
 
-/** An ability's points that people can change by hand */
-export type PointsKind = "Pool" | "Rating";
+/** An ability's points, which people can change by hand. Either, or both. */
+export interface NewPoints {
+  pool?: number;
+  rating?: number;
+}
+
+type Points = Required<NewPoints>;
+
+/** What it says was set, from what to what */
+function describeChange(before: Points, after: Points) {
+  if (after.rating === before.rating) {
+    return { text: "PoolWasSet", before: before.pool, after: after.pool };
+  }
+  if (after.pool === before.pool) {
+    return { text: "RatingWasSet", before: before.rating, after: after.rating };
+  }
+  return {
+    text: "PoolAndRatingWereSet",
+    before: `${before.pool}/${before.rating}`,
+    after: `${after.pool}/${after.rating}`,
+  };
+}
 
 /** The line in chat. Only the GMs see it for an NPC's ability. */
 function createPointsMessage(
   actor: Actor.Implementation,
   ability: AbilityItem,
-  kind: PointsKind,
-  before: number,
-  after: number,
+  before: Points,
+  after: Points,
 ) {
   assertGame(game);
+  const change = describeChange(before, after);
   const message = new ChatMessage.implementation({
     speaker: ChatMessage.getSpeaker({ alias: game.user.name }),
-    content: getTranslatedHtml(
-      kind === "Pool" ? "PoolWasSet" : "RatingWasSet",
-      {
-        ActorName:
-          (actor.isToken ? actor.token?.name : null) ?? actor.name ?? "",
-        AbilityName: ability.name ?? "",
-        Before: String(before),
-        After: String(after),
-      },
-    ),
+    content: getTranslatedHtml(change.text, {
+      ActorName: (actor.isToken ? actor.token?.name : null) ?? actor.name ?? "",
+      AbilityName: ability.name ?? "",
+      Before: String(change.before),
+      After: String(change.after),
+    }),
   });
   const mode = game.settings.get("core", "messageMode") as ChatMessage.Mode;
   message.applyMode(
@@ -40,30 +56,32 @@ function createPointsMessage(
 }
 
 /**
- * Set an ability's pool or rating to what someone's typed in, and post a line
- * in chat to say so, if it's a character's.
+ * Set an ability's pool, rating or both to what someone's typed in, and post a
+ * line in chat to say so, if it's a character's.
  */
 export async function setPoints(
   ability: AbilityItem,
-  kind: PointsKind,
-  value: number,
+  { pool, rating }: NewPoints,
 ): Promise<void> {
   const { actor } = ability;
-  const getUpdate = () =>
-    kind === "Pool" ? { pool: value } : ability.system.getRatingUpdate(value);
+  const getUpdate = () => ({
+    ...(rating !== undefined && ability.system.getRatingUpdate(rating)),
+    ...(pool !== undefined && { pool }),
+  });
   if (actor === null || actor.pack) {
     await ability.update({ system: getUpdate() });
     return;
   }
-  // clicking away sets it, and what's clicked may be a test, which should
+  // clicking away sets them, and what's clicked may be a test, which should
   // spend from the new pool
   await runWithDrawsHeld(actor, async () => {
     const system = getUpdate();
-    const { before, after } =
-      "pool" in system
-        ? { before: ability.system.pool, after: system.pool }
-        : { before: ability.system.rating, after: system.rating };
-    if (after === before) return;
+    const before = {
+      pool: ability.system.pool,
+      rating: ability.system.rating,
+    };
+    const after = { ...before, ...system };
+    if (after.pool === before.pool && after.rating === before.rating) return;
     await changeTogether([
       {
         action: "update",
@@ -74,9 +92,7 @@ export async function setPoints(
       {
         action: "create",
         documentName: "ChatMessage",
-        data: [
-          createPointsMessage(actor, ability, kind, before, after).toObject(),
-        ],
+        data: [createPointsMessage(actor, ability, before, after).toObject()],
       },
     ]);
   });

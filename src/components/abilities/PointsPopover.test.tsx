@@ -32,18 +32,25 @@ const open = () => {
   const view = render(
     <StrictMode>
       <div popover="auto" data-testid="popover">
-        <PointsPanel item={item} kind="Pool" value={7} max={8} close={close} />
+        <PointsPanel
+          item={item}
+          pool={7}
+          rating={8}
+          maxPool="rating"
+          close={close}
+        />
       </div>
     </StrictMode>,
   );
-  const type = (value: string) =>
-    fireEvent.change(view.getByRole("spinbutton"), { target: { value } });
+  const [pool, rating] = view.getAllByRole("spinbutton");
+  const type = (value: string, input = pool) =>
+    fireEvent.change(input, { target: { value } });
   const beginClosing = () => {
     const event = new Event("beforetoggle");
     Object.assign(event, { newState: "closed" });
     view.getByTestId("popover").dispatchEvent(event);
   };
-  return { ...view, type, beginClosing, close };
+  return { ...view, pool, rating, type, beginClosing, close };
 };
 
 it("sets the points once when its popover closes", () => {
@@ -51,7 +58,7 @@ it("sets the points once when its popover closes", () => {
   type("4");
   expect(setPoints).not.toHaveBeenCalled();
   beginClosing();
-  expect(setPoints).toHaveBeenCalledExactlyOnceWith(item, "Pool", 4);
+  expect(setPoints).toHaveBeenCalledExactlyOnceWith(item, { pool: 4 });
   unmount();
   expect(setPoints).toHaveBeenCalledOnce();
 });
@@ -60,7 +67,7 @@ it("sets the points if it's unmounted, when its sheet closes", () => {
   const { type, unmount } = open();
   type("4");
   unmount();
-  expect(setPoints).toHaveBeenCalledExactlyOnceWith(item, "Pool", 4);
+  expect(setPoints).toHaveBeenCalledExactlyOnceWith(item, { pool: 4 });
 });
 
 it("sets nothing if it's cancelled, or nothing was changed", () => {
@@ -73,7 +80,7 @@ it("sets nothing if it's cancelled, or nothing was changed", () => {
 
   const escaped = open();
   escaped.type("4");
-  fireEvent.keyDown(escaped.getByRole("spinbutton"), { key: "Escape" });
+  fireEvent.keyDown(escaped.pool, { key: "Escape" });
   escaped.beginClosing();
   escaped.unmount();
 
@@ -81,4 +88,22 @@ it("sets nothing if it's cancelled, or nothing was changed", () => {
   unchanged.beginClosing();
   unchanged.unmount();
   expect(setPoints).not.toHaveBeenCalled();
+});
+
+it("sets both together, with the pool up to the new rating", () => {
+  const { type, rating, unmount } = open();
+  type("10");
+  type("10", rating);
+  unmount();
+  expect(setPoints).toHaveBeenCalledExactlyOnceWith(item, {
+    pool: 10,
+    rating: 10,
+  });
+});
+
+it("sets a rating below a pool that's left alone", () => {
+  const { type, rating, unmount } = open();
+  type("3", rating);
+  unmount();
+  expect(setPoints).toHaveBeenCalledExactlyOnceWith(item, { rating: 3 });
 });

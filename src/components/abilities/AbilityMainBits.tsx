@@ -72,11 +72,11 @@ export const AbilityMainBits = memo(function AbilityMainBits({
     });
   }, [itemActor, itemName]);
 
-  const poolMax = settings.useMwStyleAbilities
-    ? undefined
+  const maxPool = settings.useMwStyleAbilities
+    ? null
     : system.allowPoolToExceedRating
       ? system.max
-      : system.rating;
+      : "rating";
 
   const isQuickShock =
     isInvestigativeAbilitySnapshot(ability) && ability.system.isQuickShock;
@@ -105,12 +105,12 @@ export const AbilityMainBits = memo(function AbilityMainBits({
   );
 
   // the quick shock toggle, or the pool and rating; initiative
-  const fieldRows = (isQuickShock ? 1 : 2) + (isCombatAbility ? 1 : 0);
+  const fieldRows = 1 + (isCombatAbility ? 1 : 0);
 
   return (
     <InputGrid
       className={css({ flex: "[1]", rowGap: "0.3em" })}
-      // the fields' rows fit them (the rating's badges), and the notes fill
+      // the fields' rows fit them (the ability's badges), and the notes fill
       // the rest (a runtime value: Panda can't build every combination of a
       // template)
       style={{ gridTemplateRows: `repeat(${fieldRows}, auto) [notes] 1fr` }}
@@ -124,45 +124,41 @@ export const AbilityMainBits = memo(function AbilityMainBits({
         </GridField>
       )}
       {!isQuickShock && (
-        <>
-          <GridField label="Pool">
-            <div className={css({ display: "flex", gap: "0.3em" })}>
-              <PointsPopover
-                item={item}
-                kind="Pool"
-                value={system.pool}
-                min={system.min}
-                max={poolMax}
-              />
-              {refresh !== null && (
-                <RefreshButton
-                  item={item}
-                  pool={system.pool}
-                  refreshed={refresh.refreshed}
-                  missing={refresh.target - system.pool}
-                />
-              )}
-            </div>
-          </GridField>
-          <GridField label="Rating">
+        <GridField label="Pool/rating">
+          <div
+            className={css({
+              display: "flex",
+              gap: "0.3em",
+              alignItems: "center",
+            })}
+          >
             <PointsPopover
               item={item}
-              kind="Rating"
-              value={system.rating}
-              min={0}
-              max={ratingCap ?? undefined}
+              pool={system.pool}
+              rating={system.rating}
+              minPool={system.min}
+              maxPool={maxPool}
+              maxRating={ratingCap ?? undefined}
             />
-            <AbilityBadges
-              className={css({
-                justifyContent: "start",
-                marginTop: "0.2em",
-                // only when there are badges, to keep them off what's below
-                "&:not(:empty)": { marginBottom: "0.5em" },
-              })}
-              ability={item}
-            />
-          </GridField>
-        </>
+            {refresh !== null && (
+              <RefreshButton
+                item={item}
+                pool={system.pool}
+                refreshed={refresh.refreshed}
+                missing={refresh.target - system.pool}
+              />
+            )}
+          </div>
+          <AbilityBadges
+            className={css({
+              justifyContent: "start",
+              marginTop: "0.2em",
+              // only when there are badges, to keep them off what's below
+              "&:not(:empty)": { marginBottom: "0.5em" },
+            })}
+            ability={item}
+          />
+        </GridField>
       )}
       {isCombatAbility && (
         <GridField label="Initiative">

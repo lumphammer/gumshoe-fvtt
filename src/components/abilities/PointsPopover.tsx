@@ -4,10 +4,9 @@ import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 import { useIsEditable } from "../../hooks/useIsEditable";
 import type { AbilityItem } from "../../module/items/exports";
-import type { PointsKind } from "../../module/items/setPoints";
 import { setPoints } from "../../module/items/setPoints";
 import { css, cx } from "../../styled-system/css";
-import { button } from "../../styled-system/recipes";
+import { row } from "../../styled-system/recipes";
 import { RollPopover } from "../characters/RollPopover";
 import { IdContext } from "../IdContext";
 import { Button } from "../inputs/Button";
@@ -19,50 +18,88 @@ import { Translate } from "../Translate";
 type PointsPopoverProps = {
   /** Only to write through */
   item: AbilityItem;
-  /** which points they are */
-  kind: PointsKind;
-  value: number;
-  min?: number;
-  max?: number;
+  pool: number;
+  rating: number;
+  minPool?: number;
+  /** the most the pool can be: a number, its rating, or anything */
+  maxPool: number | "rating" | null;
+  maxRating?: number;
 };
 
-const setLabels = { Pool: "SetPool", Rating: "SetRating" } as const;
+/** An input for some points, which knows if they've been changed */
+const usePointsField = (value: number) => {
+  // it may change elsewhere while this is open, so if this one's left alone,
+  // it isn't set
+  const [opened] = useState(String(value));
+  const [display, setDisplay] = useState(opened);
+  return {
+    display,
+    setDisplay,
+    isBlank: display.trim() === "",
+    isChanged: display.trim() !== "" && display !== opened,
+  };
+};
 
 /**
- * It's set when the popover closes, however that happens (Done, a click
+ * They're set when the popover closes, however that happens (Done, a click
  * outside, its sheet closing), unless it's cancelled, with the button or
  * Escape.
  */
 export const PointsPanel = ({
   item,
-  kind,
-  value,
-  min,
-  max,
+  pool,
+  rating,
+  minPool,
+  maxPool,
+  maxRating,
   close,
 }: PointsPopoverProps & { close: () => void }) => {
-  const [opened] = useState(String(value));
-  const [display, setDisplay] = useState(opened);
+  const poolField = usePointsField(pool);
+  const ratingField = usePointsField(rating);
   const ref = useRef<HTMLDivElement>(null);
   // it closes once: what comes after that (being unmounted, say) is nothing new
   const closedRef = useRef(false);
-  const validation = validateNumber(display, { min, max });
-  const isBlank = display.trim() === "";
-  const canSet = validation.state === "succeeded" && !isBlank;
+
+  const ratingLimits = { min: 0, max: maxRating };
+  const ratingValidation = validateNumber(ratingField.display, ratingLimits);
+  const newRating =
+    ratingField.isChanged && ratingValidation.state === "succeeded"
+      ? ratingValidation.value
+      : rating;
+  const poolLimits = {
+    min: minPool,
+    max: maxPool === "rating" ? newRating : (maxPool ?? undefined),
+  };
+  // one that's left alone is fine as it is, even if it's over its limit
+  const poolValidation = validateNumber(
+    poolField.display,
+    poolField.isChanged ? poolLimits : {},
+  );
+  const isValid =
+    poolValidation.state === "succeeded" &&
+    ratingValidation.state === "succeeded";
+  const canSet = isValid && !poolField.isBlank && !ratingField.isBlank;
 
   const apply = () => {
     if (closedRef.current) return;
     closedRef.current = true;
-    // it may have changed elsewhere since, so leave it if they did
-    if (isBlank || display === opened) return;
-    if (validation.state === "failed") {
+    if (!poolField.isChanged && !ratingField.isChanged) return;
+    if (!isValid) {
       ui.notifications?.warn(
-        getTranslated("PointsNotSet", { Entered: display }),
+        getTranslated("PointsNotSet", {
+          Entered:
+            ratingValidation.state === "failed"
+              ? ratingField.display
+              : poolField.display,
+        }),
       );
       return;
     }
-    setPoints(item, kind, validation.value).catch((error: unknown) => {
-      systemLogger.error(`Failed to set the ${kind}`, error);
+    setPoints(item, {
+      ...(poolField.isChanged && { pool: poolValidation.value }),
+      ...(ratingField.isChanged && { rating: ratingValidation.value }),
+    }).catch((error: unknown) => {
+      systemLogger.error("Failed to set the pool or rating", error);
       ui.notifications?.error(getTranslated("SetPointsFailed"));
     });
   };
@@ -70,6 +107,10 @@ export const PointsPanel = ({
   useEffect(() => {
     applyRef.current = apply;
   });
+
+  const onEnter = () => {
+    if (canSet) close();
+  };
 
   const cancel = () => {
     closedRef.current = true;
@@ -108,16 +149,22 @@ export const PointsPanel = ({
   return (
     <div ref={ref} data-testid="points-panel">
       <InputGrid>
-        <GridField label={kind}>
+        <GridField label="Pool">
           <NumberInput
-            display={display}
-            validation={validation}
-            onChange={setDisplay}
-            onEnter={() => {
-              if (canSet) close();
-            }}
-            min={min}
-            max={max}
+            display={poolField.display}
+            validation={poolValidation}
+            onChange={poolField.setDisplay}
+            onEnter={onEnter}
+            {...poolLimits}
+          />
+        </GridField>
+        <GridField label="Rating">
+          <NumberInput
+            display={ratingField.display}
+            validation={ratingValidation}
+            onChange={ratingField.setDisplay}
+            onEnter={onEnter}
+            {...ratingLimits}
           />
         </GridField>
       </InputGrid>
@@ -140,45 +187,58 @@ export const PointsPanel = ({
 };
 
 /**
- * An ability's pool or rating, which opens a popover to change it: rules
+ * An ability's pool and rating, which open a popover to change them: rules
  * change these most of the time, so it takes a moment more to do by hand. Just
- * the number, for someone who can't change it.
+ * the numbers, for someone who can't change them.
  */
 export const PointsPopover = (props: PointsPopoverProps) => {
   const isEditable = useIsEditable();
   // for the field's label to open it
   const id = useContext(IdContext);
-  const { kind, value } = props;
-  if (!isEditable) {
-    return (
-      <span
-        data-testid={`${kind.toLowerCase()}-value`}
-        className={css({ display: "inline-block", paddingTop: "0.2em" })}
-      >
-        {value}
-      </span>
-    );
-  }
+  const { pool, rating } = props;
+  const points = (
+    <>
+      <span data-testid="pool-value">{pool}</span>/
+      <span data-testid="rating-value">{rating}</span>
+    </>
+  );
+  // figures rather than a button, to stand out from the buttons around them
+  const look = css({
+    fontSize: "1.3em",
+    lineHeight: "1.2",
+    padding: "0.1em 0.4em",
+    whiteSpace: "nowrap",
+  });
+  if (!isEditable) return <span className={look}>{points}</span>;
   return (
     <RollPopover
-      trigger={value}
+      trigger={points}
       triggerProps={{
         id,
         className: cx(
-          button({ kind: "default" }),
+          row({ interactive: true }),
+          look,
           css({
-            width: "100%",
-            flex: "1",
-            // about as tall as an input, whatever the theme's line height (the
-            // refresh button beside it stretches to match)
-            minHeight: "1.875em",
+            width: "auto",
+            height: "auto",
+            minHeight: "0",
+            margin: "0",
+            border: "none",
+            borderRadius: "standard",
+            backgroundColor: "transparent",
+            fontFamily: "inherit",
+            boxShadow: "none",
           }),
         ),
-        title: getTranslated(setLabels[kind]),
-        "aria-label": `${getTranslated(kind)}: ${value}`,
+        title: getTranslated("EditPoolAndRating"),
+        "aria-label": `${getTranslated("EditPoolAndRating")}: ${getTranslated(
+          "PoolOfRating",
+          { Pool: String(pool), Rating: String(rating) },
+        )}`,
       }}
-      label={getTranslated(setLabels[kind])}
+      label={getTranslated("EditPoolAndRating")}
       narrow
+      towards="end"
     >
       {(close) => <PointsPanel {...props} close={close} />}
     </RollPopover>
