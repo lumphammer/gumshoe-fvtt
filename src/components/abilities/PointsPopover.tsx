@@ -75,22 +75,20 @@ export const PointsPanel = ({
     poolField.display,
     poolField.isChanged ? poolLimits : {},
   );
-  const isValid =
-    poolValidation.state === "succeeded" &&
-    ratingValidation.state === "succeeded";
-  const canSet = isValid && !poolField.isBlank && !ratingField.isBlank;
+  const isPoolValid =
+    poolValidation.state === "succeeded" && !poolField.isBlank;
+  const isRatingValid =
+    ratingValidation.state === "succeeded" && !ratingField.isBlank;
+  const canSet = isPoolValid && isRatingValid;
 
   const apply = () => {
     if (closedRef.current) return;
     closedRef.current = true;
     if (!poolField.isChanged && !ratingField.isChanged) return;
-    if (!isValid) {
+    if (!isPoolValid || !isRatingValid) {
       ui.notifications?.warn(
         getTranslated("PointsNotSet", {
-          Entered:
-            ratingValidation.state === "failed"
-              ? ratingField.display
-              : poolField.display,
+          Entered: isRatingValid ? poolField.display : ratingField.display,
         }),
       );
       return;

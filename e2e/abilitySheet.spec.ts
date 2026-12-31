@@ -133,7 +133,15 @@ test("setting a pool or rating by hand says so in chat", async ({ page }) => {
     page.evaluate(() =>
       game.messages.contents.map((message) => ({
         content: message.content,
-        isPrivate: message.whisper.length > 0,
+        // who can see it, if it isn't everyone
+        to:
+          message.whisper.length === 0
+            ? "all"
+            : message.whisper.every(
+                  (id) => game.users.get(String(id))?.isGM ?? false,
+                )
+              ? "GMs"
+              : "players",
       })),
     );
   const before = (await messages()).length;
@@ -171,23 +179,33 @@ test("setting a pool or rating by hand says so in chat", async ({ page }) => {
   await expect(sheet.getByTestId("rating-value")).toHaveText("10");
   // only the GMs hear about an NPC's
   await set("npc", "Ghoul");
+  // or about anyone's, in a mode that hides things
+  await page.evaluate(() => game.settings.set("core", "messageMode", "blind"));
+  try {
+    await set("pc", "Hidden");
+  } finally {
+    await page.evaluate(() =>
+      game.settings.set("core", "messageMode", "public"),
+    );
+  }
 
   expect((await messages()).slice(before)).toEqual([
     {
       content: "Fred &lt;b&gt;Bloggs&lt;/b&gt;: Boating pool set to 4 (was 7)",
-      isPrivate: false,
+      to: "all",
     },
     {
       content:
         "Fred &lt;b&gt;Bloggs&lt;/b&gt;: Boating rating set to 9 (was 8)",
-      isPrivate: false,
+      to: "all",
     },
     {
       content:
         "Fred &lt;b&gt;Bloggs&lt;/b&gt;: Boating pool/rating set to 10/10 (was 4/9)",
-      isPrivate: false,
+      to: "all",
     },
-    { content: "Ghoul: Boating pool set to 4 (was 7)", isPrivate: true },
+    { content: "Ghoul: Boating pool set to 4 (was 7)", to: "GMs" },
+    { content: "Hidden: Boating pool set to 4 (was 7)", to: "GMs" },
   ]);
 });
 
@@ -209,6 +227,33 @@ test("a spend clicked straight after typing a pool comes out of the new one", as
     .fill("8");
   await sheet.getByRole("button", { name: "Simple spend" }).click();
   await expect(sheet.getByTestId("pool-value")).toHaveText("6");
+});
+
+test("so do Moribund World's Negate, and a refresh", async ({ page }) => {
+  await setSettings(page, { useMwStyleAbilities: true });
+  const actorId = await createActor(page, { name: "Rialto", type: "pc" });
+  await updateAbility(page, actorId, "Athletics", { rating: 9, pool: 3 });
+  const id = await getAbilityId(page, actorId, "Athletics");
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
+  const typePool = async (pool: string) => {
+    await pointsButton(sheet).click();
+    await sheet
+      .getByTestId("points-panel")
+      .getByRole("spinbutton", { name: "Pool" })
+      .fill(pool);
+  };
+  await typePool("8");
+  await sheet.getByRole("button", { name: "Negate" }).click();
+  await expect(sheet.getByTestId("pool-value")).toHaveText("5");
+
+  await typePool("6");
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
+  const refresh = sheet.getByTestId("refresh-panel");
+  await expect(
+    refresh.getByRole("radiogroup", { name: "Points" }),
+  ).toBeVisible();
+  await refresh.getByRole("button", { name: /^Regain/ }).click();
+  await expect(sheet.getByTestId("pool-value")).toHaveText("7");
 });
 
 test("a Stability sheet lists Bonds added and changed elsewhere", async ({

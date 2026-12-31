@@ -15,6 +15,8 @@ type CheckButtonsProps = {
   }>;
   selected: number;
   size?: number;
+  /** its name, if it isn't the field's it's in */
+  label?: string;
   onChange: (newValue: number) => void;
   /** more controls at the end of the row (a dropdown for the rarer values) */
   children?: React.ReactNode;
@@ -24,6 +26,7 @@ export const CheckButtons = ({
   options,
   selected,
   size = 1.4,
+  label: groupLabel,
   onChange: onChangeOrig,
   children,
 }: CheckButtonsProps) => {
@@ -43,7 +46,10 @@ export const CheckButtons = ({
     <div
       role="radiogroup"
       // named by the field it's in (a `GridField`'s label)
-      aria-labelledby={fieldId ? labelIdFor(fieldId) : undefined}
+      aria-label={groupLabel}
+      aria-labelledby={
+        fieldId && groupLabel === undefined ? labelIdFor(fieldId) : undefined
+      }
       className={css({
         display: "flex",
         flexDirection: "row",

@@ -90,6 +90,20 @@ it("sets nothing if it's cancelled, or nothing was changed", () => {
   expect(setPoints).not.toHaveBeenCalled();
 });
 
+it("sets neither if one's blank, or not allowed", () => {
+  const warn = vi.fn();
+  vi.stubGlobal("ui", { notifications: { warn } });
+  for (const pool of ["", "11"]) {
+    const { type, rating, unmount } = open();
+    type(pool);
+    type("10", rating);
+    unmount();
+  }
+  expect(setPoints).not.toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledTimes(2);
+  vi.unstubAllGlobals();
+});
+
 it("sets both together, with the pool up to the new rating", () => {
   const { type, rating, unmount } = open();
   type("10");

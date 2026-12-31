@@ -56,6 +56,7 @@ import {
 import {
   getDrawSources,
   refundSpends,
+  runWithDrawsHeld,
   takeSpends,
 } from "../abilityTests/refundSpends";
 import type { PoolSpend } from "../dedicatedPools/rules";
@@ -151,17 +152,33 @@ export abstract class AbilityModel<
     } = {},
     difficulty?: number | null,
   ): Promise<void> {
+    // a new pool or rating may still be on its way (see `setPoints`)
+    const system = await this.holdingPools((current) =>
+      Promise.resolve(current),
+    );
     if (groupTestId === "") {
-      await this.makeTest(spend, options, difficulty);
+      await system.makeTest(spend, options, difficulty);
       return;
     }
     await testForGroup(groupTestId, this.parent, (helpers) =>
-      this.makeTest(spend, options, difficulty, { groupTestId, helpers }),
+      system.makeTest(spend, options, difficulty, { groupTestId, helpers }),
     );
   }
 
+  /**
+   * Do something which reads and changes this pool once any other changes to
+   * the owner's pools are done, with nothing else changing them meanwhile (see
+   * `runWithDrawsHeld`: so it can't take spends itself). It's given this as it
+   * is by then, since an update replaces an item's `system`.
+   */
+  protected holdingPools<T>(job: (system: this) => Promise<T>): Promise<T> {
+    const run = () => job(this.parent.system as unknown as this);
+    const { actor } = this.parent;
+    return actor ? runWithDrawsHeld(actor, run) : run();
+  }
+
   /** Make a test (see `testAbility`), if it can be. Resolves to whether it was. */
-  private async makeTest(
+  protected async makeTest(
     spend: number,
     {
       bondSpends = [],
@@ -616,10 +633,20 @@ export abstract class AbilityModel<
    * DERPG/"Moribund World" style roll - d6 +/- a difficulty modifier, with an
    * additional boon or levy on the pool. can be re-rolled for one extra point.
    */
-  async mwTestAbility(
+  mwTestAbility(
     difficulty: MWDifficulty,
     boonLevy: number,
     reRoll: number | null = null,
+  ): Promise<void> {
+    return this.holdingPools((system) =>
+      system.makeMwTest(difficulty, boonLevy, reRoll),
+    );
+  }
+
+  protected async makeMwTest(
+    difficulty: MWDifficulty,
+    boonLevy: number,
+    reRoll: number | null,
   ): Promise<void> {
     if (this.parent.parent === null) {
       return;
@@ -679,7 +706,11 @@ export abstract class AbilityModel<
     await this.parent.update({ system: { pool: newPool } });
   }
 
-  async mWNegateIllustrious(): Promise<void> {
+  mWNegateIllustrious(): Promise<void> {
+    return this.holdingPools((system) => system.negateNow());
+  }
+
+  protected async negateNow(): Promise<void> {
     const newPool = Math.max(0, this.pool - constants.mwNegateCost);
     await ChatMessage.create({
       content: buildAbilityCardContent({
@@ -692,7 +723,11 @@ export abstract class AbilityModel<
     await this.parent.update({ system: { pool: newPool } });
   }
 
-  async mWWallop(): Promise<void> {
+  mWWallop(): Promise<void> {
+    return this.holdingPools((system) => system.wallopNow());
+  }
+
+  protected async wallopNow(): Promise<void> {
     const newPool = Math.max(0, this.pool - constants.mwWallopCost);
     await ChatMessage.create({
       content: buildAbilityCardContent({

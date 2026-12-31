@@ -77,15 +77,14 @@ const RefreshPanel = ({
       </InputGrid>
       {missing > 0 && (
         <>
-          <div role="group" aria-label={getTranslated("Points")}>
-            <SpendButtons
-              value={points}
-              onChange={setPicked}
-              lowest={1}
-              max={missing}
-              overflowToMax
-            />
-          </div>
+          <SpendButtons
+            label={getTranslated("Points")}
+            value={points}
+            onChange={setPicked}
+            lowest={1}
+            max={missing}
+            overflowToMax
+          />
           <Button
             className={css({ width: "auto", margin: "0" })}
             disabled={busy || points === 0}

@@ -6,6 +6,7 @@ import type { BatchOperation } from "../../functions/changeTogether";
 import { changeTogether, poolUpdate } from "../../functions/changeTogether";
 import { assertGame } from "../../functions/isGame";
 import { settings } from "../../settings/settings";
+import { runWithDrawsHeld } from "../abilityTests/refundSpends";
 import type { PCActor } from "../actors/pc";
 import { isPCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
@@ -113,27 +114,39 @@ export async function refreshInHaven(
   );
 }
 
-/** Change one ability's pool, and post a card about it */
+/**
+ * Change one ability's pool, and post a card about it. Any other changes to the
+ * owner's pools are done first, then `getAfter` works out what it goes to.
+ */
 async function applyAbilityRefresh(
   ability: AbilityItem,
-  after: number,
+  getAfter: () => number,
   about: { kind: RefreshKind; reason: string; roll?: Roll | null },
 ): Promise<void> {
   const { actor } = ability;
-  const { pool } = ability.system;
-  if (actor === null || after === pool) return;
-  await applyRefresh(
-    actor,
-    [
-      {
-        id: ability.id ?? "",
-        name: ability.name ?? "",
-        before: pool,
-        after,
-      },
-    ],
-    { ...about, img: ability.img },
-  );
+  if (actor === null) return;
+  await runWithDrawsHeld(actor, async () => {
+    const { pool } = ability.system;
+    const after = getAfter();
+    if (after === pool) return;
+    // one in a compendium isn't in the game
+    if (actor.pack) {
+      await ability.update({ system: { pool: after } });
+      return;
+    }
+    await applyRefresh(
+      actor,
+      [
+        {
+          id: ability.id ?? "",
+          name: ability.name ?? "",
+          before: pool,
+          after,
+        },
+      ],
+      { ...about, img: ability.img },
+    );
+  });
 }
 
 /** Refresh all of an ability (or as much as a refresh gives it) */
@@ -141,10 +154,11 @@ export async function refreshFully(
   ability: AbilityItem,
   reason: string,
 ): Promise<void> {
-  await applyAbilityRefresh(ability, ability.system.getPoolAfterRefresh(), {
-    kind: "full",
-    reason,
-  });
+  await applyAbilityRefresh(
+    ability,
+    () => ability.system.getPoolAfterRefresh(),
+    { kind: "full", reason },
+  );
 }
 
 /**
@@ -160,11 +174,12 @@ export async function regainPoints(
 ): Promise<void> {
   await applyAbilityRefresh(
     ability,
-    getPoolWithPoints(
-      ability.system.pool,
-      points,
-      ability.system.getRefreshTarget(),
-    ),
+    () =>
+      getPoolWithPoints(
+        ability.system.pool,
+        points,
+        ability.system.getRefreshTarget(),
+      ),
     { kind: "points", reason, roll },
   );
 }

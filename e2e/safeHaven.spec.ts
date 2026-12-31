@@ -248,3 +248,43 @@ test("regaining points on an ability with few of them", async ({ page }) => {
   await expect.poll(() => poolOf(page, actorId, "Firearms")).toBe(11);
   await expect(lastChatMessage(page)).toContainText("Points regained");
 });
+
+test("only the GMs hear about an NPC's refresh, and nobody about one in a compendium", async ({
+  page,
+}) => {
+  const actorId = await createActor(page, { name: "Lurker", type: "npc" });
+  await updateAbility(page, actorId, "Health", { rating: 6, pool: 1 });
+  const sheet = await openAbilitySheet(page, actorId, "Health");
+  await sheet.getByRole("button", { name: "Refresh…" }).click();
+  await sheet.getByRole("button", { name: /^Full Refresh/ }).click();
+  await expect.poll(() => poolOf(page, actorId, "Health")).toBe(6);
+  const state = await page.evaluate(() => {
+    const message = game.messages.contents.at(-1)!;
+    return {
+      count: game.messages.size,
+      toGMs:
+        message.whisper.length > 0 &&
+        message.whisper.every((id) => game.users.get(String(id))?.isGM),
+    };
+  });
+  expect(state.toGMs).toBe(true);
+
+  const uuid = await page.evaluate(async (actorId) => {
+    const pack =
+      await foundry.documents.collections.CompendiumCollection.createCompendium(
+        { type: "Actor", label: "Lurkers" },
+      );
+    const source = game.actors.get(actorId)!.toObject();
+    const actor = await Actor.create(source, {
+      pack: pack.collection,
+    });
+    const health = (actor as unknown as Actor).items.getName("Health")!;
+    await health.update({ system: { pool: 2 } });
+    return health.uuid;
+  }, actorId);
+  const packed = await openSheet(page, uuid);
+  await packed.getByRole("button", { name: "Refresh…" }).click();
+  await packed.getByRole("button", { name: /^Full Refresh/ }).click();
+  await expect(packed.getByTestId("pool-value")).toHaveText("6");
+  expect(await page.evaluate(() => game.messages.size)).toBe(state.count);
+});
