@@ -2,6 +2,68 @@
 
 (Skipped version numbers are testing releases.)
 
+## 10.XXX (2027-XX-XX)
+
+The "automate all the things" release.
+
+Historically, INVESTIGATOR has taken the approach that you, as players, need to know all the rules you want to use, so I stayed away from adding lots of individual automations. But in readiness for _Trail_ 2e, I started adding a few... and then found that it wasn't so bad, so I added some more... and some more... and here we are.
+
+The second edition of _Trail of Cthulhu_ has a lot of rules that INVESTIGATOR didn't know about, so this one is mostly me fixing that. Lots of them turn out to be in other GUMSHOE games too, so nearly everything here is a setting you can mix and match.
+
+**If you're already running a game, the new optional rules are off until you turn them on.** Have a look through the system settings. The built-in presets now turn on whichever rules are in their respective books, but that only affects new worlds. (You can get them in an old one by switching to another preset and back again, but that resets your other settings, so watch out!)
+
+### Abilities
+
+- **A tidier ability sheet (#1676).** Pool and rating are now on one line at the top, and you click them to edit them. The new Refresh button gives you options for refreshing pool points. Of course you could always do this by editing the pool; this just automates it.
+- **Rules for not having the ability (#1594).** You can now decide what happens when someone tests or attacks with a General ability they have no rating in: forbid it, make it harder, or make it hurt. Individual abilities can have their own rules.
+- **ToC 2e-style abilities in one big list (#1604).** If you don't like abilities being split up by category, you can have them in a single alphabetical list, with an icon for each category, like the ToC 2e sheet.
+- **Dedicated pools (#1663).** For when you get "3 points of History, but only for 16th century New England". It's a new item type. The points get offered whenever you use an ability it applies to. This replaces the old "Bonus pool" box on attacks.
+- **Healing (#1653).** Abilities like First Aid can now be set up to spend points to heal somebody else's pool in another ability.
+- **"Safe haven" refreshes (#1654).** Refresh a few General abilities once you've found somewhere to hide.
+- **Abilities powered by other abilities (#1607).** For example, psychic powers which cost Psi points to use.
+- **Points worth more than 1 (#1670).** An ability can now add more than 1 to the roll for each point spent (e.g. Fleeing, which gives +2 per point spent.)
+- **Mastery (#1652).** With a rating of 8 or more, you can spend a point to roll an extra die and keep the higher one.
+- **Always-secret Difficulties (#1671).** You can hide the Difficulty for particular abilities, even if you normally show them.
+
+### Tests
+
+- **Testing together (#1657).** Piggybacking and cooperation now work from a chat card. Everyone joins in, then the leader rolls.
+- **Continuing challenges (#1658).** The GM can start a challenge with a running total, and everyone chips away at it over several tests.
+- **Contests and chases (#1659).** Two sides take turns testing until somebody fails, with raises. You can also start one by running away from a fight, which in this genre is usually the right call.
+
+### Combat
+
+- **Called shots (#1660).** Aim for the head, the tail rotor, or whatever.
+- **Surprise and darkness (#1655).** "Surprised" is a new status, and the GM can say how dark a scene is. Both affect Hit Thresholds.
+- **Hurt penalties (#1648) and consciousness tests (#1649).** Being Hurt can now make things harder, and characters whose Health goes below 0 can be asked to test to stay conscious, including straining to do it.
+- **Trail of Cthulhu's automatic fire (#1662).** There's now a choice between this and Fall of DELTA GREEN's version.
+- **More of Trail of Cthulhu's combat options (#1661).** "...And Stay Down!", empty guns, firing two pistols, and A Killing Fever.
+- **Hit Threshold from an ability (#1650).** Characters with Athletics 8 or more (or whichever ability you pick) can be harder to hit.
+- **Initiative by pool, then rating (#1651).** It's still rating first unless you change it.
+- **NPCs can die below 0 Health (#1656).** No more waiting around for a cultist to get to -12. You can override it for individual NPCs who are too important for that sort of thing.
+- **The Exhausted condition (#1608).** Everything's harder and you don't refresh as well. We've all been there.
+
+### Stability and Sanity
+
+- **There's a new "Psyche" tab.** Bonds have moved here (if you were using them), along with these new things:
+- **Pillars of Sanity (#1668).** When your Sanity drops far enough, a chat card asks which one you've lost.
+- **Sources of Stability (#1668, #1669).** You can also spend time with one to get some Stability back, at the risk of driving them away.
+- **Using Cthulhu Mythos has a price (#1665).** The GM gets a chat card asking what it cost in Stability and Sanity.
+- **Drives (#1667).** Resisting your Drive costs Stability, and obeying it gives you some back.
+
+### Smaller changes
+
+- **Weapons only offer ranges they can actually shoot at (#1624).** If you've got "Extended range" turned off, ranges that cost points to use are now hidden, where before they were free. If you use the weapons from the Fall of DELTA GREEN pack with that setting off, you'll notice some of the long ranges have gone.
+- **The abilities list uses a single column when you're editing (#1617).**
+- **Challenges, contests, and group tests stand out in chat while they're still going on.**
+- **For theme homebrewers:** V2 themes can now style passages of text (#1642), combinations of states (#1637), and several variants at once (#1636).
+
+### Bugs fixed
+
+- **"Goes first in combat" works again (#1606).** It had somehow stopped doing anything, sorry about that. GMs can also toggle it for each combatant in the tracker.
+- **Ties in initiative are broken by pool again (#1606).** And sorting the combatants halfway through a round no longer hands the turn to somebody else.
+- **The range arrows on NPC weapons no longer skip point blank (#1625).**
+
 ## 10.133 (2026-11-29)
 
 The UX and aesthetics release.
