@@ -2,7 +2,7 @@
 
 (Skipped version numbers are testing releases.)
 
-## 10.XXX (2027-XX-XX)
+## 10.135 (2026-12-31)
 
 The "automate all the things" release.
 
@@ -56,6 +56,7 @@ The second edition of _Trail of Cthulhu_ has a lot of rules that INVESTIGATOR di
 - **Weapons only offer ranges they can actually shoot at (#1624).** If you've got "Extended range" turned off, ranges that cost points to use are now hidden, where before they were free. If you use the weapons from the Fall of DELTA GREEN pack with that setting off, you'll notice some of the long ranges have gone.
 - **The abilities list uses a single column when you're editing (#1617).**
 - **Challenges, contests, and group tests stand out in chat while they're still going on.**
+- **Much more of the system is now translated into Brazilian Portuguese.** Huge thanks to Diogoarakis on Transifex!
 - **For theme homebrewers:** V2 themes can now style passages of text (#1642), combinations of states (#1637), and several variants at once (#1636).
 
 ### Bugs fixed
