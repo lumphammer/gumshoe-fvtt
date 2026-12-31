@@ -29,8 +29,6 @@ type RefreshProps = {
   missing: number;
 };
 
-const buttonClassName = css({ width: "auto", margin: "0" });
-
 /** "or", in a line that fades out at both ends, like an `hr` */
 const OrDivider = () => (
   <div
@@ -96,25 +94,8 @@ const RefreshPanel = ({
           />
         </GridField>
       </InputGrid>
-      <Button
-        className={buttonClassName}
-        disabled={busy || refreshed === pool}
-        onClick={() => run(() => refreshFully(item, reason))}
-      >
-        <Translate>Full Refresh</Translate> ({pool} → {refreshed})
-      </Button>
       {missing > 0 && (
         <>
-          <OrDivider />
-          <Button
-            className={buttonClassName}
-            title={getTranslated("RegainDieTooltip")}
-            disabled={busy}
-            onClick={() => run(() => regainDie(item, reason))}
-          >
-            <i className="fa fa-dice" /> <Translate>Roll a die</Translate>
-          </Button>
-          <OrDivider />
           <div role="group" aria-label={getTranslated("Points")}>
             <SpendButtons
               value={points}
@@ -125,7 +106,7 @@ const RefreshPanel = ({
             />
           </div>
           <Button
-            className={buttonClassName}
+            className={css({ width: "auto", margin: "0" })}
             disabled={busy || points === 0}
             onClick={() => run(() => regainPoints(item, points, reason))}
           >
@@ -133,8 +114,28 @@ const RefreshPanel = ({
               RegainNPoints
             </Translate>
           </Button>
+          <OrDivider />
         </>
       )}
+      <div className={css({ display: "flex", gap: "0.3em" })}>
+        {missing > 0 && (
+          <Button
+            className={css({ flex: "1", margin: "0" })}
+            title={getTranslated("RegainDieTooltip")}
+            disabled={busy}
+            onClick={() => run(() => regainDie(item, reason))}
+          >
+            <i className="fa fa-dice" /> <Translate>Roll a die</Translate>
+          </Button>
+        )}
+        <Button
+          className={css({ flex: "1", margin: "0" })}
+          disabled={busy || refreshed === pool}
+          onClick={() => run(() => refreshFully(item, reason))}
+        >
+          <Translate>Full Refresh</Translate> ({pool} → {refreshed})
+        </Button>
+      </div>
     </div>
   );
 };
