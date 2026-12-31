@@ -11,6 +11,7 @@ import { assertAbilityItem } from "../../module/items/exports";
 import { ModeSelect } from "../ItemSheetFramework/ModeSelect";
 import { ItemSheetFramework } from "../ItemSheetFramework/SheetFramework";
 import { ItemSheetMode } from "../ItemSheetFramework/types";
+import { InitiativeBadge } from "./InitiativeBadge";
 import { css } from "../../styled-system/css";
 import { AbilityBadges } from "./AbilityBadges";
 import { AbilityConfig } from "./AbilityConfig";
@@ -54,7 +55,9 @@ export const AbilitySheet = memo(function AbilitySheet() {
                 "&:not(:empty)": { marginBottom: "0.5em" },
               })}
               ability={item}
-            />
+            >
+              <InitiativeBadge actor={item.actor} abilityName={ability.name} />
+            </AbilityBadges>
           )}
 
           {/* Other bits */}

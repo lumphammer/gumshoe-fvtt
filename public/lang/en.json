@@ -353,6 +353,8 @@
   "investigator.Toggle": "Toggle",
   "investigator.VisibleToLimitedUsers": "Visible to Limited users",
   "investigator.Initiative": "Initiative",
+  "investigator.UseForInitiative": "Use this for initiative",
+  "investigator.UsedForInitiative": "Used for initiative",
   "investigator.NotFound": "Not Found!",
   "investigator.Other": "Other",
   "investigator.LinkToResource": "Link to resource?",

@@ -17,6 +17,7 @@ import { GridField } from "../inputs/GridField";
 import { InputGrid } from "../inputs/InputGrid";
 import { SpendButtons } from "../inputs/SpendButtons";
 import { TextInput } from "../inputs/TextInput";
+import { OrDivider } from "../OrDivider";
 import { Translate } from "../Translate";
 
 type RefreshProps = {
@@ -28,26 +29,6 @@ type RefreshProps = {
   /** how many it's short of the most it can have back */
   missing: number;
 };
-
-/** "or", in a line that fades out at both ends, like an `hr` */
-const OrDivider = () => (
-  <div
-    className={css({
-      display: "flex",
-      alignItems: "center",
-      gap: "0.5em",
-      "&::before, &::after": {
-        content: '""',
-        flex: "1",
-        height: "1px",
-        background: "[linear-gradient(to right, transparent, {colors.line})]",
-      },
-      "&::after": { transform: "scaleX(-1)" },
-    })}
-  >
-    <Translate>or</Translate>
-  </div>
-);
 
 const RefreshPanel = ({
   item,

@@ -31,6 +31,7 @@ import { Button } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { GridFieldStacked } from "../inputs/GridFieldStacked";
 import { Select } from "../inputs/Select";
+import { OrDivider } from "../OrDivider";
 import { Translate } from "../Translate";
 
 type HealingPanelProps = {
@@ -125,6 +126,9 @@ export const HealingPanel = ({
 
   return (
     <>
+      <GridFieldStacked>
+        <OrDivider />
+      </GridFieldStacked>
       <GridField label="Patient">
         <Select
           value={patient?.uuid ?? ""}
@@ -142,10 +146,10 @@ export const HealingPanel = ({
         </Select>
       </GridField>
       <GridFieldStacked>
-        <div className={css({ display: "flex", flexDirection: "row" })}>
+        <div className={css({ display: "flex", gap: "0.3em" })}>
           {kinds.includes("steady") && (
             <Button
-              className={css({ flex: "[1]" })}
+              className={css({ flex: "[1]", margin: "0" })}
               disabled={
                 busy || patient === undefined || pool < config.steadyCost
               }
@@ -158,7 +162,7 @@ export const HealingPanel = ({
           )}
           {kinds.includes("heal") && (
             <Button
-              className={css({ flex: "[1]" })}
+              className={css({ flex: "[1]", margin: "0" })}
               disabled={
                 busy ||
                 offer === null ||

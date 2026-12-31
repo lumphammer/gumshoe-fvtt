@@ -310,6 +310,33 @@ test("an open ability sheet follows the Boost setting", async ({ page }) => {
   await expect(sheet.getByText("Boost?")).toBeVisible();
 });
 
+test("a combat ability's badge makes it the initiative ability", async ({
+  page,
+}) => {
+  await setSettings(page, { combatAbilities: ["Scuffling", "Firearms"] });
+  const actorId = await createActor(page, {
+    name: "Swift",
+    type: "pc",
+    system: { initiativeAbility: "Firearms" },
+  });
+  const open = async (name: string) =>
+    openSheet(
+      page,
+      `Actor.${actorId}.Item.${await getAbilityId(page, actorId, name)}`,
+    );
+  const badgeOf = (sheet: Awaited<ReturnType<typeof open>>) =>
+    sheet.getByRole("button", { name: "Initiative" });
+  const firearms = await open("Firearms");
+  await expect(badgeOf(firearms)).toHaveAttribute("aria-pressed", "true");
+  const scuffling = await open("Scuffling");
+  await expect(badgeOf(scuffling)).toHaveAttribute("aria-pressed", "false");
+  await badgeOf(scuffling).click();
+  await expect(badgeOf(scuffling)).toHaveAttribute("aria-pressed", "true");
+  await expect(badgeOf(firearms)).toHaveAttribute("aria-pressed", "false");
+  // not one for fighting with
+  await expect(badgeOf(await open("Athletics"))).toHaveCount(0);
+});
+
 test("an ability sheet makes room for its badges", async ({ page }) => {
   await setSettings(page, { useBoost: true });
   const actorId = await createActor(page, { name: "Booster", type: "pc" });
