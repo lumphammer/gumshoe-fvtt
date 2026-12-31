@@ -15,6 +15,8 @@ export interface RollPopoverProps {
   label: string;
   /** narrow, for one with only a little in it */
   narrow?: boolean;
+  /** which way it goes from its trigger: `end` for one at the row's start */
+  towards?: "start" | "end";
   /**
    * whose theme the popover has, when it's opened from outside a themed root
    * (a chat card): without one it would have no background
@@ -36,6 +38,7 @@ export function RollPopover({
   triggerProps,
   label,
   narrow = false,
+  towards = "start",
   themeActor,
   children,
 }: RollPopoverProps) {
@@ -77,7 +80,10 @@ export function RollPopover({
             inset: "auto",
             margin: "0",
             marginBlockStart: "0.25em",
-            positionArea: "block-end span-inline-start",
+            positionArea:
+              towards === "end"
+                ? "block-end span-inline-end"
+                : "block-end span-inline-start",
             positionTryFallbacks: "flip-block, flip-inline",
           },
         }),

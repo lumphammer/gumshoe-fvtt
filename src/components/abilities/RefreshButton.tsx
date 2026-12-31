@@ -4,7 +4,11 @@ import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 import { useIsEditable } from "../../hooks/useIsEditable";
 import type { AbilityItem } from "../../module/items/exports";
-import { regainDie, regainPoints } from "../../module/refreshes/refreshes";
+import {
+  refreshFully,
+  regainDie,
+  regainPoints,
+} from "../../module/refreshes/refreshes";
 import { css, cx } from "../../styled-system/css";
 import { button } from "../../styled-system/recipes";
 import { RollPopover } from "../characters/RollPopover";
@@ -13,6 +17,7 @@ import { GridField } from "../inputs/GridField";
 import { InputGrid } from "../inputs/InputGrid";
 import { SpendButtons } from "../inputs/SpendButtons";
 import { TextInput } from "../inputs/TextInput";
+import { OrDivider } from "../OrDivider";
 import { Translate } from "../Translate";
 
 type RefreshProps = {
@@ -61,53 +66,56 @@ const RefreshPanel = ({
         gap: "0.5em",
       })}
     >
-      <Button
-        className={css({ width: "auto", margin: "0" })}
-        disabled={busy || refreshed === pool}
-        onClick={() => run(() => item.system.refreshPool())}
-      >
-        <Translate>Full Refresh</Translate> ({pool} → {refreshed})
-      </Button>
+      <InputGrid>
+        <GridField label="Reason">
+          <TextInput
+            value={reason}
+            onChange={setReason}
+            placeholder={getTranslated("Optional")}
+          />
+        </GridField>
+      </InputGrid>
       {missing > 0 && (
         <>
-          <InputGrid>
-            <GridField label="Points" noLabel>
-              <SpendButtons
-                value={points}
-                onChange={setPicked}
-                max={missing}
-                overflowToMax
-              />
-            </GridField>
-            <GridField label="What for?">
-              <TextInput
-                value={reason}
-                onChange={setReason}
-                placeholder={getTranslated("Optional")}
-              />
-            </GridField>
-          </InputGrid>
-          <div className={css({ display: "flex", gap: "0.3em" })}>
-            <Button
-              className={css({ flex: "1" })}
-              disabled={busy || points === 0}
-              onClick={() => run(() => regainPoints(item, points, reason))}
-            >
-              <Translate values={{ Points: String(points) }}>
-                RegainNPoints
-              </Translate>
-            </Button>
-            <Button
-              className={css({ flex: "1" })}
-              title={getTranslated("RegainDieTooltip")}
-              disabled={busy}
-              onClick={() => run(() => regainDie(item, reason))}
-            >
-              <i className="fa fa-dice" /> <Translate>Roll a die</Translate>
-            </Button>
-          </div>
+          <SpendButtons
+            label={getTranslated("Points")}
+            value={points}
+            onChange={setPicked}
+            lowest={1}
+            max={missing}
+            overflowToMax
+          />
+          <Button
+            className={css({ width: "auto", margin: "0" })}
+            disabled={busy || points === 0}
+            onClick={() => run(() => regainPoints(item, points, reason))}
+          >
+            <Translate values={{ Points: String(points) }}>
+              RegainNPoints
+            </Translate>
+          </Button>
+          <OrDivider />
         </>
       )}
+      <div className={css({ display: "flex", gap: "0.3em" })}>
+        {missing > 0 && (
+          <Button
+            className={css({ flex: "1", margin: "0" })}
+            title={getTranslated("RegainDieTooltip")}
+            disabled={busy}
+            onClick={() => run(() => regainDie(item, reason))}
+          >
+            <i className="fa fa-dice" /> <Translate>Roll a die</Translate>
+          </Button>
+        )}
+        <Button
+          className={css({ flex: "1", margin: "0" })}
+          disabled={busy || refreshed === pool}
+          onClick={() => run(() => refreshFully(item, reason))}
+        >
+          <Translate>Full Refresh</Translate> ({pool} → {refreshed})
+        </Button>
+      </div>
     </div>
   );
 };
@@ -115,8 +123,7 @@ const RefreshPanel = ({
 /**
  * Refresh an ability: all of it, or a few points, or as many as a die says,
  * e.g. for following a Drive or a boost of confidence (Trail of Cthulhu 2e, PG
- * p. 116). The last two have a card in chat to say so (see
- * `module/refreshes`). Nothing for someone who can't change it.
+ * p. 116). They all have a card in chat to say so (see `module/refreshes`). Nothing for someone who can't change it.
  */
 export const RefreshButton = (props: RefreshProps) => {
   const isEditable = useIsEditable();
@@ -126,8 +133,8 @@ export const RefreshButton = (props: RefreshProps) => {
       trigger={<Translate>Refresh…</Translate>}
       triggerProps={{
         className: cx(
-          button({ kind: "default" }),
-          css({ width: "auto", whiteSpace: "nowrap", lineHeight: "inherit" }),
+          button({ kind: "cta" }),
+          css({ width: "auto", flex: "1", whiteSpace: "nowrap" }),
         ),
         // full: there's nothing to refresh
         disabled: props.refreshed === props.pool && props.missing <= 0,

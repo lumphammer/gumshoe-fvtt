@@ -174,7 +174,11 @@ export class GeneralAbilityModel extends AbilityModel<
     await this.pushPool();
   }
 
-  async pushPool(from?: InvestigativeAbilityItem): Promise<void> {
+  pushPool(from?: InvestigativeAbilityItem): Promise<void> {
+    return this.holdingPools((system) => system.pushNow(from));
+  }
+
+  protected async pushNow(from?: InvestigativeAbilityItem): Promise<void> {
     if (!this.isPushPool) {
       throw new Error(`This ability ${this.parent.name} is not a push pool`);
     }

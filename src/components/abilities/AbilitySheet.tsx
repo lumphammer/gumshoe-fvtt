@@ -3,13 +3,20 @@ import { memo } from "react";
 import { useItemSnapshot } from "../../hooks/useItemSnapshot";
 import { useSettings } from "../../hooks/useSettings";
 import { useItemSheetContext } from "../../hooks/useSheetContexts";
-import { isGeneralAbilitySnapshot } from "../../module/items/abilitySnapshots";
+import {
+  isGeneralAbilitySnapshot,
+  isInvestigativeAbilitySnapshot,
+} from "../../module/items/abilitySnapshots";
 import { assertAbilityItem } from "../../module/items/exports";
 import { ModeSelect } from "../ItemSheetFramework/ModeSelect";
 import { ItemSheetFramework } from "../ItemSheetFramework/SheetFramework";
 import { ItemSheetMode } from "../ItemSheetFramework/types";
+import { InitiativeBadge } from "./InitiativeBadge";
+import { css } from "../../styled-system/css";
+import { AbilityBadges } from "./AbilityBadges";
 import { AbilityConfig } from "./AbilityConfig";
 import { AbilityMainBits } from "./AbilityMainBits";
+import { AbilityPoints } from "./AbilityPoints";
 import { AbilityMwExtraFields } from "./AbilityMwExtraFields";
 import { AbilityRollControls } from "./AbilityRollControls";
 
@@ -28,6 +35,8 @@ export const AbilitySheet = memo(function AbilitySheet() {
   const useMwStyleAbilities = useSettings((s) => s.useMwStyleAbilities);
 
   const isGeneral = isGeneralAbilitySnapshot(ability);
+  const isQuickShock =
+    isInvestigativeAbilitySnapshot(ability) && ability.system.isQuickShock;
 
   return (
     <ItemSheetFramework>
@@ -36,7 +45,20 @@ export const AbilitySheet = memo(function AbilitySheet() {
       </ModeSelect>
       <ModeSelect mode={ItemSheetMode.Main}>
         <>
+          <AbilityPoints item={item} ability={ability} />
           <AbilityRollControls item={item} ability={ability} />
+          {!isQuickShock && (
+            <AbilityBadges
+              className={css({
+                justifyContent: "start",
+                // only when there are badges, to keep them off what's below
+                "&:not(:empty)": { marginBottom: "0.5em" },
+              })}
+              ability={item}
+            >
+              <InitiativeBadge actor={item.actor} abilityName={ability.name} />
+            </AbilityBadges>
+          )}
 
           {/* Other bits */}
           <AbilityMainBits item={item} ability={ability} />

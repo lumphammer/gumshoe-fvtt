@@ -25,7 +25,7 @@ test("a world ability's sheet offers no test, spend or initiative", async ({
     type: "generalAbility",
   });
   const sheet = await openSheet(page, `Item.${id}`);
-  await expect(pointsButton(sheet, "Rating")).toBeVisible();
+  await expect(pointsButton(sheet)).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Refresh…" })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: /Test/ })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: /Spend/ })).toHaveCount(0);
@@ -60,7 +60,7 @@ test("a world push pool's sheet has no Push button", async ({ page }) => {
     system: { isPushPool: true, rating: 2, pool: 2 },
   });
   const sheet = await openSheet(page, `Item.${id}`);
-  await expect(pointsButton(sheet, "Pool")).toHaveText("2");
+  await expect(sheet.getByTestId("pool-value")).toHaveText("2");
   await expect(sheet.getByRole("button", { name: /Push/ })).toHaveCount(0);
 });
 

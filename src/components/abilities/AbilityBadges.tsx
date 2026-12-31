@@ -45,6 +45,8 @@ interface UnlockBadgesProps {
   className?: string;
   /** `sm` in a dense list (an ability's row on a character sheet) */
   size?: "sm" | "md";
+  /** more badges, before the others */
+  children?: ReactNode;
 }
 
 /**
@@ -57,6 +59,7 @@ export const AbilityBadges = memo(function AbilityBadges({
   ability: item,
   className,
   size,
+  children,
 }: UnlockBadgesProps) {
   // only what the badges show
   const ability = useItemSelector(item, (snapshot: AbilitySnapshot) => ({
@@ -110,6 +113,8 @@ export const AbilityBadges = memo(function AbilityBadges({
         className,
       )}
     >
+      {children}
+
       {/* Boost */}
       {ability.boost && (
         // on, like an active situational modifier, but not a toggle

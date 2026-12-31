@@ -6,7 +6,9 @@ import type { BatchOperation } from "../../functions/changeTogether";
 import { changeTogether, poolUpdate } from "../../functions/changeTogether";
 import { assertGame } from "../../functions/isGame";
 import { settings } from "../../settings/settings";
+import { runWithDrawsHeld } from "../abilityTests/refundSpends";
 import type { PCActor } from "../actors/pc";
+import { isPCActor } from "../actors/pc";
 import type { AbilityItem } from "../items/exports";
 import { isAbilityItem } from "../items/exports";
 import { getUsedFullAutoPools } from "../items/fullAutoPools";
@@ -74,8 +76,11 @@ async function applyRefresh(
       fullAutoPools,
     },
   });
+  // an NPC's are only the GMs' business
   message.applyMode(
-    game.settings.get("core", "messageMode") as ChatMessage.Mode,
+    isPCActor(actor)
+      ? (game.settings.get("core", "messageMode") as ChatMessage.Mode)
+      : "gm",
   );
   await changeTogether([
     ...options.flatMap(({ id, before, after }) => {
@@ -110,6 +115,53 @@ export async function refreshInHaven(
 }
 
 /**
+ * Change one ability's pool, and post a card about it. Any other changes to the
+ * owner's pools are done first, then `getAfter` works out what it goes to.
+ */
+async function applyAbilityRefresh(
+  ability: AbilityItem,
+  getAfter: () => number,
+  about: { kind: RefreshKind; reason: string; roll?: Roll | null },
+): Promise<void> {
+  const { actor } = ability;
+  if (actor === null) return;
+  await runWithDrawsHeld(actor, async () => {
+    const { pool } = ability.system;
+    const after = getAfter();
+    if (after === pool) return;
+    // one in a compendium isn't in the game
+    if (actor.pack) {
+      await ability.update({ system: { pool: after } });
+      return;
+    }
+    await applyRefresh(
+      actor,
+      [
+        {
+          id: ability.id ?? "",
+          name: ability.name ?? "",
+          before: pool,
+          after,
+        },
+      ],
+      { ...about, img: ability.img },
+    );
+  });
+}
+
+/** Refresh all of an ability (or as much as a refresh gives it) */
+export async function refreshFully(
+  ability: AbilityItem,
+  reason: string,
+): Promise<void> {
+  await applyAbilityRefresh(
+    ability,
+    () => ability.system.getPoolAfterRefresh(),
+    { kind: "full", reason },
+  );
+}
+
+/**
  * Give an ability some points back, up to its rating. It's exactly what's
  * asked for: whatever gives a set number of points doesn't say that being
  * Exhausted (say) halves it.
@@ -120,25 +172,15 @@ export async function regainPoints(
   reason: string,
   roll: Roll | null = null,
 ): Promise<void> {
-  const { actor } = ability;
-  const { pool } = ability.system;
-  const after = getPoolWithPoints(
-    pool,
-    points,
-    ability.system.getRefreshTarget(),
-  );
-  if (actor === null || after === pool) return;
-  await applyRefresh(
-    actor,
-    [
-      {
-        id: ability.id ?? "",
-        name: ability.name ?? "",
-        before: pool,
-        after,
-      },
-    ],
-    { kind: "points", reason, img: ability.img, roll },
+  await applyAbilityRefresh(
+    ability,
+    () =>
+      getPoolWithPoints(
+        ability.system.pool,
+        points,
+        ability.system.getRefreshTarget(),
+      ),
+    { kind: "points", reason, roll },
   );
 }
 

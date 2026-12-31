@@ -16,6 +16,7 @@ type SpendOverflowProps = {
   onChange: (value: number) => void;
   max: number;
   disabled: boolean;
+  label?: string;
 };
 
 /**
@@ -28,6 +29,7 @@ const SpendOverflow = ({
   onChange,
   max,
   disabled,
+  label,
 }: SpendOverflowProps) => {
   const chosen = value >= top;
   // named by the field it's in, like the buttons' group
@@ -38,7 +40,10 @@ const SpendOverflow = ({
 
   return (
     <select
-      aria-labelledby={fieldId ? labelIdFor(fieldId) : undefined}
+      aria-label={label}
+      aria-labelledby={
+        fieldId && label === undefined ? labelIdFor(fieldId) : undefined
+      }
       value={chosen ? value : ""}
       onChange={handleChange}
       disabled={disabled}
@@ -77,6 +82,8 @@ type SpendButtonsProps = {
   onChange: (value: number) => void;
   /** the most that can be spent; higher buttons are disabled */
   max: number;
+  /** the first button to show, when it's never nothing */
+  lowest?: number;
   /** the last button to show, when there's never a reason to spend more */
   highest?: number;
   /** disable every button, 0 included */
@@ -86,6 +93,8 @@ type SpendButtonsProps = {
    * so the rare big spend is possible without a row of buttons for it
    */
   overflowToMax?: boolean;
+  /** their name, if it isn't the field's they're in */
+  label?: string;
 };
 
 /**
@@ -96,17 +105,20 @@ export const SpendButtons = ({
   value,
   onChange,
   max,
+  lowest = 0,
   highest = top,
   disabled = false,
   overflowToMax = false,
+  label,
 }: SpendButtonsProps) => {
   const isEditable = useIsEditable();
   const overflow = overflowToMax && max > top;
-  const values = buttonValues.slice(0, overflow ? top : highest + 1);
+  const values = buttonValues.slice(lowest, overflow ? top : highest + 1);
 
   return (
     <CheckButtons
       size={1}
+      label={label}
       onChange={onChange}
       selected={value}
       options={values.map((spend) => ({
@@ -120,6 +132,7 @@ export const SpendButtons = ({
           value={value}
           onChange={onChange}
           max={max}
+          label={label}
           disabled={disabled || !isEditable}
         />
       )}
