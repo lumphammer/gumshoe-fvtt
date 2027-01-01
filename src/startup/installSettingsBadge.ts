@@ -1,15 +1,16 @@
-import { systemId } from "../constants";
+import { hasPresetUpdates } from "../components/settings/getPresetUpdates";
+import { runtimeConfigChanged, systemId } from "../constants";
 import { assertGame } from "../functions/isGame";
 import { settings } from "../settings/settings";
 
 const tabBadgeClass = "investigator-settings-tab-badge";
 const buttonBadgeClass = "investigator-settings-button-badge";
 
-/** How many things there are in our settings for this user to see to. */
+/** How many pages there are in our settings for this user to see to. */
 const countThingsToSee = () => {
   assertGame(game);
   if (!game.user?.isGM || !game.user.can("SETTINGS_MODIFY")) return 0;
-  return settings.awaitingPresetChoice.get() ? 1 : 0;
+  return settings.awaitingPresetChoice.get() || hasPresetUpdates() ? 1 : 0;
 };
 
 const setCount = (badge: HTMLElement, count: number) => {
@@ -56,18 +57,22 @@ const updateBadges = () => {
  * there's something in our settings for the GM to see to.
  */
 export const installSettingsBadge = () => {
+  // (saving the settings changes a lot of them at once)
+  const updateSoon = foundry.utils.debounce(updateBadges, 50);
   const updateIfOurs = (setting: Setting.Implementation) => {
     if (
-      setting.key === `${systemId}.awaitingPresetChoice` ||
+      setting.key.startsWith(`${systemId}.`) ||
       setting.key === "core.permissions"
     ) {
-      updateBadges();
+      updateSoon();
     }
   };
   Hooks.once("ready", () => {
     updateBadges();
     Hooks.on("createSetting", updateIfOurs);
     Hooks.on("updateSetting", updateIfOurs);
+    // (a module can install or change a preset at any time)
+    Hooks.on(runtimeConfigChanged, updateSoon);
     // their role decides whether they can change settings
     Hooks.on("updateUser", updateBadges);
   });

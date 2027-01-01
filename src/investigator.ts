@@ -55,10 +55,7 @@ import { installPillarLossHandler } from "./startup/installPillarLossHandler";
 import { installWoundStatusHandler } from "./startup/installWoundStatusHandler";
 import { loadCustomThemes } from "./startup/loadCustomThemes";
 import { migrateWorldIfNeeded } from "./startup/migrateWorldIfNeeded";
-import {
-  getTrailOfCthulhuKeysAsked,
-  offerTrailOfCthulhuRules,
-} from "./startup/offerTrailOfCthulhuRules";
+import { getTrailOfCthulhuKeysAsked } from "./startup/getTrailOfCthulhuKeysAsked";
 import { recordPresetBaseline } from "./startup/recordPresetBaseline";
 import { registerBabele } from "./startup/registerBabele";
 import { registerDevModeDebugFlag } from "./startup/registerDevModeDebugFlag";
@@ -84,9 +81,8 @@ Hooks.once("ready", async () => {
   // first, because it depends on which settings the world has stored
   await recordPresetBaseline(getTrailOfCthulhuKeysAsked());
   await migrateWorldIfNeeded();
-  // these wait for the GM to answer, so don't hold up the rest of startup;
-  // one question at a time
-  void offerTrailOfCthulhuRules().then(runUsageStats);
+  // this can wait for the GM to answer, so don't hold up the rest of startup
+  void runUsageStats();
   await installDSNFix();
 
   assertGame(game);

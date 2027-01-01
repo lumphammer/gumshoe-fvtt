@@ -7,6 +7,7 @@ import {
   FaEllipsis,
   FaLayerGroup,
   FaLightbulb,
+  FaListCheck,
   FaSliders,
   FaUserGroup,
   FaToolbox,
@@ -179,10 +180,13 @@ export const Settings = () => {
     };
     try {
       // someone else may have changed settings since the window opened: leave
-      // what hasn't been changed here. But choosing a preset is about all of
-      // them.
+      // what hasn't been changed here. But choosing another preset is about
+      // all of them.
       const { presetBaseline, awaitingPresetChoice, ...rest } = settings;
-      await write(isChanged("presetBaseline") ? rest : pickBy(rest, isChanged));
+      const isPresetChosen =
+        state.settings.presetBaseline?.presetId !==
+        savedStateRef.current.settings.presetBaseline?.presetId;
+      await write(isPresetChosen ? rest : pickBy(rest, isChanged));
       // once the rest have worked: these say that the preset's been dealt with
       await write(pickBy({ presetBaseline }, isChanged));
       await write(pickBy({ awaitingPresetChoice }, isChanged));
@@ -330,6 +334,13 @@ export const Settings = () => {
       childRoutes: <MiscSettingsRoutes setters={setters} />,
     },
   ];
+  const changesPage = {
+    direction: settingsChanges,
+    label: "Changes",
+    description: "ChangesDescription",
+    summary: () => <AttentionBadge />,
+    icon: <FaListCheck />,
+  };
   const pageLabels = new Map<unknown, string>(
     menuPages
       .flatMap((page) => [page, ...(page.subPages ?? [])])
@@ -337,10 +348,9 @@ export const Settings = () => {
   );
   const pages = [
     ...menuPages,
-    // reached from the header
+    // (reached from the header, and the menu if the preset's changed)
     {
-      direction: settingsChanges,
-      label: "Changes",
+      ...changesPage,
       content: <ChangesSettings pageLabels={pageLabels} />,
       childRoutes: undefined,
     },
@@ -427,13 +437,18 @@ export const Settings = () => {
                         >
                           <SettingsMenu
                             data-testid="settings-menu"
-                            pages={menuPages.filter(
-                              ({ direction }) =>
-                                direction !== choosePreset ||
-                                (isGM &&
-                                  (live.awaitingPresetChoice ||
-                                    live.showNewWorldPage)),
-                            )}
+                            pages={[
+                              ...(comparison.updates.length > 0
+                                ? [changesPage]
+                                : []),
+                              ...menuPages.filter(
+                                ({ direction }) =>
+                                  direction !== choosePreset ||
+                                  (isGM &&
+                                    (live.awaitingPresetChoice ||
+                                      live.showNewWorldPage)),
+                              ),
+                            ]}
                           />
                         </Region>
                       </UnderPanels>

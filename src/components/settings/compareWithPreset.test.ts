@@ -76,9 +76,9 @@ describe("compareWithPreset", () => {
       ...pathOfCthulhuPreset,
       zeroRatedTests: null,
       useBoost: "yes",
-      useMastery: !applied.useMastery,
     } as unknown as typeof pathOfCthulhuPreset;
-    const comparison = compareWithPreset(applied, applied, {
+    const saved = { ...applied, useMastery: !applied.useMastery };
+    const comparison = compareWithPreset(saved, saved, {
       [presetId]: broken,
     });
     expect(comparison.preset).not.toHaveProperty("zeroRatedTests");

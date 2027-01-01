@@ -782,4 +782,25 @@ describe("resetToPreset", () => {
     );
     expect(settings).toEqual(initialState.settings);
   });
+
+  it("takes what's wanted from an updated preset, and is done with the rest", () => {
+    const state = {
+      settings: { ...initialState.settings, systemPreset: "test" },
+    };
+    const { settings } = reducer(
+      state,
+      creators.updateFromPreset({
+        values: { useBoost: true, useCards: true },
+        keys: ["useBoost"],
+      }),
+    );
+    expect(settings).toEqual({
+      ...state.settings,
+      useBoost: true,
+      presetBaseline: {
+        presetId: "test",
+        values: { useBoost: true, useCards: true },
+      },
+    });
+  });
 });

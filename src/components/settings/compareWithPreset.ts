@@ -3,8 +3,9 @@ import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 import { createContext } from "react";
 
 import { isSameSetting } from "../../settings/compareSettings";
-import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
-import { settings, type SettingsDict } from "../../settings/settings";
+import type { SettingsDict } from "../../settings/settings";
+import { getPresetUpdates, type PresetUpdate } from "./getPresetUpdates";
+import { getInstalledPresetValues, type PresetValues } from "./presetValues";
 import {
   fieldSettings,
   getFieldSettings,
@@ -16,35 +17,18 @@ import {
 /**
  * - `unsaved`: it's been changed in the settings window, and not saved.
  * - `modified`: it's saved (or never been changed), and isn't what the preset
- *   has.
+ *   has (unless it only differs because the preset has changed since).
  */
 export type SettingStatus = "unsaved" | "modified";
-
-export type PresetValues = Partial<Record<PageSetting, unknown>>;
 
 export type SettingsComparison = {
   /** the preset's values, if it's one we have */
   preset: PresetValues | null;
+  /** what's changed in the preset, for the GM to take or leave */
+  updates: PresetUpdate[];
   saved: SettingsDict;
   /** those with a status, in the order the settings window has them */
   statuses: ReadonlyMap<PageSetting, SettingStatus>;
-};
-
-/**
- * What a preset has for each setting. Modules' presets can be written in JS and
- * have anything in them, so leave out what isn't valid.
- */
-const getPresetValues = (preset: PresetV1): PresetValues => {
-  const resolved: PresetValues = resolvePresetSettings(preset);
-  return Object.fromEntries(
-    pageSettings
-      .filter((setting) => {
-        if (!Object.hasOwn(resolved, setting)) return false;
-        const { validator } = settings[setting];
-        return !validator || validator.safeParse(resolved[setting]).success;
-      })
-      .map((setting) => [setting, resolved[setting]]),
-  );
 };
 
 /** Whether a setting isn't what the preset has (if the preset has it). */
@@ -71,23 +55,24 @@ export const compareWithPreset = (
   saved: SettingsDict,
   presets: Record<string, PresetV1>,
 ): SettingsComparison => {
-  const source = Object.hasOwn(presets, draft.systemPreset)
-    ? presets[draft.systemPreset]
-    : undefined;
-  // a module written in JS could install anything
-  const preset =
-    source && (source.schemaVersion as unknown) === "v1"
-      ? getPresetValues(source)
-      : null;
+  const preset = getInstalledPresetValues(presets, draft.systemPreset);
+  const updates = getPresetUpdates(draft, draft.presetBaseline, preset);
+  // these are the preset's doing, not the GM's
+  const outOfDate = new Set(
+    updates
+      .filter(({ isCustomised }) => !isCustomised)
+      .flatMap(({ setting }) => getFieldSettings(setting)),
+  );
   const getStatus = (setting: PageSetting): SettingStatus | undefined =>
     // (as saving decides what's changed)
     JSON.stringify(draft[setting]) !== JSON.stringify(saved[setting])
       ? "unsaved"
-      : isModified(setting, draft[setting], preset)
+      : !outOfDate.has(setting) && isModified(setting, draft[setting], preset)
         ? "modified"
         : undefined;
   return {
     preset,
+    updates,
     saved,
     statuses: new Map(
       pageSettings.flatMap((setting) => {

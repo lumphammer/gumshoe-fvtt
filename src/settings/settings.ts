@@ -516,8 +516,8 @@ export const settings = {
   }),
 
   /**
-   * Whether we've asked the GM of a Trail of Cthulhu world from before the
-   * preset had Stability and Sanity rules whether to turn them on.
+   * Whether an older version asked this world's GM about the Trail of Cthulhu
+   * preset's Stability and Sanity rules (see `getTrailOfCthulhuKeysAsked`).
    */
   offeredTrailOfCthulhuRules: createSettingBoolean({
     key: "offeredTrailOfCthulhuRules",

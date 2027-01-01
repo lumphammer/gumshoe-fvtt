@@ -1,5 +1,4 @@
-import { type Direction, Link } from "@lumphammer/minirouter";
-import { Fragment, useContext } from "react";
+import { useContext } from "react";
 
 import { customSystem } from "../../constants";
 import { getTranslated } from "../../functions/getTranslated";
@@ -8,6 +7,12 @@ import { css, cx } from "../../styled-system/css";
 import { mutedText, row } from "../../styled-system/recipes";
 import { ToolbarButton } from "../inputs/Button";
 import { Translate } from "../Translate";
+import {
+  cellClass,
+  groupByPage,
+  PageHeadingRow,
+  tableClass,
+} from "./changesTable";
 import {
   ComparisonContext,
   getChangedFields,
@@ -20,38 +25,13 @@ import {
   type PageSetting,
   settingPages,
 } from "./settingPages";
+import { PresetUpdates } from "./PresetUpdates";
 import { SettingsEmptyState } from "./SettingsEmptyState";
 import { SettingsNote } from "./SettingsNote";
 import { SettingStatusBadge } from "./SettingStatusBadge";
 import { SettingValue } from "./SettingValue";
 import { useStabilityNames } from "./Stability/NamedTranslate";
 import { store } from "./store";
-
-const cellClass = css({
-  padding: "0.4em 0.5em",
-  textAlign: "left",
-  verticalAlign: "top",
-});
-
-/** The fields which have been changed, a page at a time. */
-const groupByPage = (comparison: SettingsComparison) => {
-  const groups = new Map<
-    readonly Direction[],
-    ReturnType<typeof getChangedFields>
-  >();
-  for (const field of getChangedFields(comparison)) {
-    const { page } = settingPages[field.setting];
-    // (settings on the same page don't always share the same array)
-    const key =
-      [...groups.keys()].find(
-        (other) =>
-          other.length === page.length &&
-          other.every((direction, i) => direction === page[i]),
-      ) ?? page;
-    groups.set(key, [...(groups.get(key) ?? []), field]);
-  }
-  return [...groups];
-};
 
 /**
  * Every setting that isn't what the preset has, or hasn't been saved, and what
@@ -74,7 +54,7 @@ export const ChangesSettings = ({
   if (!comparison) return null;
 
   const { preset, saved } = comparison;
-  const groups = groupByPage(comparison);
+  const groups = groupByPage(getChangedFields(comparison));
   const hasUnsaved = [...comparison.statuses.values()].includes("unsaved");
   const columnCount = 2 + (preset ? 2 : 0) + (hasUnsaved ? 1 : 0);
 
@@ -90,6 +70,7 @@ export const ChangesSettings = ({
 
   return (
     <div data-testid="settings-changes">
+      <PresetUpdates pageLabels={pageLabels} />
       <SettingsNote mode="info">
         {preset ? (
           <Translate
@@ -108,15 +89,7 @@ export const ChangesSettings = ({
       {groups.length === 0 ? (
         <SettingsEmptyState message="Nothing has been changed" />
       ) : (
-        <table
-          className={css({
-            width: "100%",
-            margin: 0,
-            border: "none",
-            background: "transparent",
-            borderCollapse: "collapse",
-          })}
-        >
+        <table className={tableClass}>
           <thead>
             <tr>
               <th scope="col" className={cellClass}>
@@ -140,22 +113,11 @@ export const ChangesSettings = ({
           </thead>
           {groups.map(([page, fields]) => (
             <tbody key={fields[0].setting}>
-              <tr>
-                <th
-                  scope="rowgroup"
-                  colSpan={columnCount}
-                  className={cellClass}
-                >
-                  <Link from="root" to={page.map((direction) => direction())}>
-                    {page.map((direction, i) => (
-                      <Fragment key={i}>
-                        {i > 0 && " › "}
-                        <Translate>{pageLabels.get(direction) ?? ""}</Translate>
-                      </Fragment>
-                    ))}
-                  </Link>
-                </th>
-              </tr>
+              <PageHeadingRow
+                page={page}
+                pageLabels={pageLabels}
+                columnCount={columnCount}
+              />
               {fields.map(({ setting, status }, i) => {
                 const inField = getFieldSettings(setting);
                 const inPreset =
