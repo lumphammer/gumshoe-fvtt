@@ -50,7 +50,7 @@ import { CombatSettingsRoutes } from "./Combat/CombatSettingsRoutes";
 import {
   DirtyContext,
   DispatchContext,
-  ImportedContext,
+  SaveKindContext,
   ModifyContext,
   StateContext,
 } from "./contexts";
@@ -80,6 +80,12 @@ import { HistoryEntrySettings } from "./HistoryEntrySettings";
 import { HistorySettings } from "./HistorySettings";
 import { recordSettingsChange } from "./recordSettingsChange";
 import { GoToRequestedPage } from "./GoToRequestedPage";
+import {
+  getFieldSettings,
+  type PageSetting,
+  settingPages,
+} from "./settingPages";
+import type { SettingsHistoryKind } from "../../settings/settingsHistory";
 import { useSettingsState } from "./hooks";
 import { miscPages, useVisibleMiscPages } from "./Misc/miscPages";
 import { MiscSettingsRoutes } from "./Misc/MiscSettingsRoutes";
@@ -104,6 +110,16 @@ const pickBy = <T extends object>(
   Object.fromEntries(
     Object.entries(settings).filter(([key]) => isWanted(key)),
   ) as Partial<T>;
+
+/** A setting, and any which share a field with it: they only work together. */
+const getSettingsSavedWith = (key: string): (keyof SettingsDict)[] => {
+  const info = Object.hasOwn(settingPages, key)
+    ? settingPages[key as PageSetting]
+    : undefined;
+  return info
+    ? getFieldSettings(info.sharesFieldWith ?? (key as PageSetting))
+    : [key as keyof SettingsDict];
+};
 
 export const Settings = () => {
   assertGame(game);
@@ -150,10 +166,11 @@ export const Settings = () => {
   const [settingsBeforeChoice, setSettingsBeforeChoice] =
     useState<SettingsDict | null>(null);
 
-  // whether any of what's unsaved came from a file, for the history
-  const isImportedRef = useRef(false);
-  const handleImported = useCallback(() => {
-    isImportedRef.current = true;
+  // how what's unsaved came about. It stays the same if saving fails, for
+  // when they try again.
+  const saveKindRef = useRef<SettingsHistoryKind>("edited");
+  const setSaveKind = useCallback((kind: SettingsHistoryKind) => {
+    saveKindRef.current = kind;
   }, []);
 
   // one save at a time, so an older one can't land after a newer one
@@ -165,9 +182,12 @@ export const Settings = () => {
     if (savingRef.current) return false;
     const state = tempStateRef.current;
     const saved = savedStateRef.current.settings;
+    const kind = saveKindRef.current;
     const isPresetChosen =
-      state.settings.presetBaseline?.presetId !==
-      saved.presetBaseline?.presetId;
+      kind === "preset" ||
+      (kind === "import" &&
+        state.settings.presetBaseline?.presetId !==
+          saved.presetBaseline?.presetId);
     // what they've decided about a preset's changes is no good if it isn't the
     // world's preset any more
     if (
@@ -186,18 +206,12 @@ export const Settings = () => {
     // as they are now, which someone else may have changed
     const before = getSettingsDict();
     const written: string[] = [];
-    const getKind = () => {
-      if (isImportedRef.current) return "import";
-      if (state.settings.systemPreset !== before.systemPreset) return "preset";
-      return JSON.stringify(state.settings.presetBaseline) !==
-        JSON.stringify(saved.presetBaseline)
-        ? "update"
-        : "edited";
-    };
-    const kind = getKind();
     const isChanged = (key: string) =>
-      JSON.stringify(state.settings[key as keyof SettingsDict]) !==
-      JSON.stringify(savedStateRef.current.settings[key as keyof SettingsDict]);
+      getSettingsSavedWith(key).some(
+        (k) =>
+          JSON.stringify(state.settings[k]) !==
+          JSON.stringify(savedStateRef.current.settings[k]),
+      );
     // after a failure, what did save has to be known, or changing it back and
     // trying again would leave it as it is
     const markKeysSaved = (keys: string[]) => {
@@ -231,7 +245,7 @@ export const Settings = () => {
       await write(pickBy({ awaitingPresetChoice }, isChanged));
       setSettingsBeforeChoice(null);
       markSaved(state);
-      isImportedRef.current = false;
+      saveKindRef.current = "edited";
       Hooks.call(settingsSaved);
       return true;
     } catch (error) {
@@ -243,10 +257,12 @@ export const Settings = () => {
       return false;
     } finally {
       // (whatever did get saved, even if it wasn't all of it)
-      void recordSettingsChange(kind, before, {
-        ...before,
-        ...pickBy(state.settings, (key) => written.includes(key)),
-      });
+      void recordSettingsChange(
+        kind,
+        state.settings.systemPreset,
+        before,
+        pickBy(state.settings, (key) => written.includes(key)),
+      );
       savingRef.current = false;
       setSaving(false);
     }
@@ -425,7 +441,7 @@ export const Settings = () => {
       <ModifyContext.Provider value={modify}>
         <StateContext.Provider value={tempState}>
           <DirtyContext.Provider value={isDirty}>
-            <ImportedContext.Provider value={handleImported}>
+            <SaveKindContext.Provider value={setSaveKind}>
               <ComparisonContext.Provider value={comparison}>
                 <CSSReset
                   sheet="freeform"
@@ -579,7 +595,7 @@ export const Settings = () => {
                   </div>
                 </CSSReset>
               </ComparisonContext.Provider>
-            </ImportedContext.Provider>
+            </SaveKindContext.Provider>
           </DirtyContext.Provider>
         </StateContext.Provider>
       </ModifyContext.Provider>

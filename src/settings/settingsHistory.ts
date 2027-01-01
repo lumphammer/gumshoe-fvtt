@@ -25,7 +25,7 @@ export interface SettingsHistoryEntry {
   time: number;
   userName: string;
   kind: SettingsHistoryKind;
-  /** the world's preset, afterwards */
+  /** the preset it's about, or the world's */
   presetName: string;
   /** by setting (some may have been removed from the system since) */
   changes: Record<string, { from: unknown; to: unknown }>;

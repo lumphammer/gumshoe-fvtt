@@ -48,18 +48,19 @@ const getPresetName = (presetId: string) => {
 
 const record = async (
   kind: SettingsHistoryKind,
+  presetId: string,
   before: SettingsDict,
-  after: SettingsDict,
+  written: Partial<SettingsDict>,
 ) => {
   assertGame(game);
-  const changes = getSettingsChanges(before, after);
+  const changes = getSettingsChanges(before, { ...before, ...written });
   if (Object.keys(changes).length === 0) return;
   const entry: SettingsHistoryEntry = {
     id: nanoid(),
     time: Date.now(),
     userName: game.user.name,
     kind,
-    presetName: getPresetName(after.systemPreset),
+    presetName: getPresetName(presetId),
     changes,
   };
   await settings.settingsHistory.set(
@@ -71,16 +72,21 @@ let queue: Promise<void> = Promise.resolve();
 
 /**
  * Add to the settings history, if anything's changed. Never rejects: by now
- * the settings have been saved, whatever happens to this.
+ * the settings have been saved, whatever happens to this. So there's no need
+ * to wait for it, either.
+ *
+ * @param presetId the preset it's about, or the world's
+ * @param written the settings which were saved, whether or not they changed
  */
 export const recordSettingsChange = (
   kind: SettingsHistoryKind,
+  presetId: string,
   before: SettingsDict,
-  after: SettingsDict,
+  written: Partial<SettingsDict>,
 ): Promise<void> => {
   // (one at a time, as each adds to what's there)
   queue = queue
-    .then(() => record(kind, before, after))
+    .then(() => record(kind, presetId, before, written))
     .catch((error: unknown) => {
       systemLogger.error("Could not record a change to the settings", error);
     });

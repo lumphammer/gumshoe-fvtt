@@ -8,7 +8,7 @@ import { isSameSetting } from "../../settings/compareSettings";
 import { getImportedPresetBaseline } from "../../settings/presetBaseline";
 import { settings as systemSettings } from "../../settings/settings";
 import { css, cx } from "../../styled-system/css";
-import { row } from "../../styled-system/recipes";
+import { mutedText, row } from "../../styled-system/recipes";
 import { ToolbarButton } from "../inputs/Button";
 import { Translate } from "../Translate";
 import {
@@ -134,9 +134,12 @@ export const HistoryEntrySettings = ({
                     settings.pcStats,
                     String(before.pillarLossStat),
                   );
+                // what's allowed may have changed since
+                const canShow = inField.every((key) =>
+                  columns.every((column) => isValidValue(key, column[key])),
+                );
                 const canChangeBack =
-                  // (what's allowed may have changed since)
-                  inField.every((key) => isValidValue(key, before[key])) &&
+                  canShow &&
                   inField.some(
                     (key) =>
                       !isSameSetting(
@@ -162,12 +165,18 @@ export const HistoryEntrySettings = ({
                     </th>
                     {columns.map((from, column) => (
                       <td key={column} className={cellClass}>
-                        <SettingValue
-                          setting={setting}
-                          from={from}
-                          base={before}
-                          columns={columns}
-                        />
+                        {canShow ? (
+                          <SettingValue
+                            setting={setting}
+                            from={from}
+                            base={before}
+                            columns={columns}
+                          />
+                        ) : (
+                          <span className={mutedText()}>
+                            <Translate>NoLongerUsed</Translate>
+                          </span>
+                        )}
                       </td>
                     ))}
                     <td className={cx(cellClass, css({ width: "[1%]" }))}>

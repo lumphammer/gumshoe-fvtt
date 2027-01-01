@@ -14,7 +14,7 @@ import {
   tableClass,
 } from "./changesTable";
 import { ComparisonContext } from "./compareWithPreset";
-import { DispatchContext, StateContext } from "./contexts";
+import { DispatchContext, SaveKindContext, StateContext } from "./contexts";
 import {
   getFieldSettings,
   type PageSetting,
@@ -38,6 +38,7 @@ export const PresetUpdates = ({
 }) => {
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
+  const setSaveKind = useContext(SaveKindContext);
   const comparison = useContext(ComparisonContext);
   const { presets } = useRuntimeRegistries();
   const names = {
@@ -81,6 +82,7 @@ export const PresetUpdates = ({
     );
   };
   const handleUpdate = () => {
+    setSaveKind("update");
     dispatch(
       store.creators.updateFromPreset({
         values: preset,

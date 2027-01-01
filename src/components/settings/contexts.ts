@@ -2,6 +2,7 @@ import { createContext } from "react";
 
 import { systemLogger } from "../../functions/utilities";
 import type { SettingsDict } from "../../settings/settings";
+import type { SettingsHistoryKind } from "../../settings/settingsHistory";
 import { getSettingsDict } from "../../settings/settings";
 import type { State } from "./types";
 
@@ -29,9 +30,14 @@ export const DirtyContext = createContext<() => boolean>(() => {
   return false;
 });
 
-/** For saying that what's unsaved has come from a file, for the history */
-export const ImportedContext = createContext<() => void>(() => {
-  systemLogger.warn("ImportedContext used without a provider");
+/**
+ * For saying how what's unsaved came about, if it isn't just editing. The
+ * history says so, and choosing a preset saves every setting.
+ */
+export const SaveKindContext = createContext<
+  (kind: SettingsHistoryKind) => void
+>(() => {
+  systemLogger.warn("SaveKindContext used without a provider");
 });
 
 export const ModifyContext = createContext<

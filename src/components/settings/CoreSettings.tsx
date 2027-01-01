@@ -6,7 +6,7 @@ import { assertGame } from "../../functions/isGame";
 import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { InputGrid } from "../inputs/InputGrid";
 import { Select } from "../inputs/Select";
-import { DispatchContext, StateContext } from "./contexts";
+import { DispatchContext, SaveKindContext, StateContext } from "./contexts";
 import { HistoryLink } from "./HistoryLink";
 import { SettingsGridField } from "./SettingsGridField";
 import { store } from "./store";
@@ -38,6 +38,7 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
   const { presets, themes } = useRuntimeRegistries();
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
+  const setSaveKind = useContext(SaveKindContext);
 
   const onSelectPreset = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -54,8 +55,9 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
         );
       }
       dispatch(store.creators.applyPreset({ preset, presetId }));
+      setSaveKind("preset");
     },
-    [dispatch, presets, setters],
+    [dispatch, presets, setSaveKind, setters],
   );
   return (
     <>

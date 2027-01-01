@@ -1115,6 +1115,7 @@
   "investigator.After": "After",
   "investigator.ChangeBack": "Change back",
   "investigator.ChangeSettingBack": "Change back: {Setting}",
+  "investigator.NoLongerUsed": "From an older version",
   "investigator.StatNotInPCStats": "That stat isn't one of the PC stats any more.",
   "investigator.NameNotInstalled": "{Name} (not installed)"
 }

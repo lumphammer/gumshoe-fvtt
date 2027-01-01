@@ -115,6 +115,113 @@ test("choosing a preset is recorded as that, and can be changed back", async ({
   expect(await getSetting(page, "systemPreset")).toBe("pathOfCthulhuPreset");
 });
 
+test("changing things back leaves what another GM's changed alone", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    useLethalityAndAutofire: false,
+    useMarginAutofire: true,
+  });
+  await page.evaluate(() =>
+    CONFIG.Investigator!.applyPreset!("nothingToFearPreset"),
+  );
+  await expect.poll(async () => (await getHistory(page)).length).toBe(1);
+  const app = await openSystemSettings(page);
+  // as if another GM had
+  await setSettings(page, {
+    occupationLabel: "Theirs",
+    useLethalityAndAutofire: true,
+  });
+
+  await app.getByRole("status").getByRole("link").click();
+  await app.getByRole("link", { name: "Settings history" }).click();
+  await app
+    .getByTestId("settings-history")
+    .getByRole("link", { name: "A module or macro applied" })
+    .click();
+  for (const setting of ["systemPreset", "useLethalityAndAutofire"]) {
+    await app.getByTestId(`history-${setting}`).getByRole("button").click();
+  }
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect(await getSetting(page, "systemPreset")).toBe("pathOfCthulhuPreset");
+  expect(await getSetting(page, "occupationLabel")).toBe("Theirs");
+  // both, as they're one field
+  expect(await getSetting(page, "useMarginAutofire")).toBe(true);
+  expect(await getSetting(page, "useLethalityAndAutofire")).toBe(false);
+  // and it isn't said to be about choosing a preset
+  await expect
+    .poll(async () => (await getHistory(page)).at(-1)?.kind)
+    .toBe("edited");
+});
+
+test("a save which half fails says what it was for, and what got saved", async ({
+  page,
+  pageErrors,
+}) => {
+  const app = await openSystemSettings(page);
+  await goTo(app, "Core");
+  await app
+    .getByLabel("System Preset")
+    .selectOption({ label: "Fear Itself (built-in)" });
+  await page.evaluate(() => {
+    const original = game.settings.set.bind(game.settings);
+    Object.assign(game.settings, {
+      set: (...args: Parameters<typeof original>) =>
+        (args[1] as string) === "systemPreset"
+          ? Promise.reject(new Error("e2e failure"))
+          : original(...args),
+    });
+  });
+  await app.getByRole("button", { name: "Apply changes" }).click();
+  await expect.poll(async () => (await getHistory(page)).length).toBe(1);
+  await page.evaluate(() => {
+    delete (game.settings as { set?: unknown }).set;
+  });
+  const [failed] = await getHistory(page);
+  expect(failed).toMatchObject({
+    kind: "preset",
+    presetName: "Fear Itself (built-in)",
+  });
+  expect(failed.changes).not.toHaveProperty("systemPreset");
+
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  await expect.poll(async () => (await getHistory(page)).length).toBe(2);
+  expect((await getHistory(page))[1]).toMatchObject({
+    kind: "preset",
+    changes: { systemPreset: { to: "nothingToFearPreset" } },
+  });
+  pageErrors.length = 0;
+});
+
+test("a value from an older version doesn't break the page", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    settingsHistory: [
+      {
+        id: "old",
+        time: 1,
+        userName: "GM",
+        kind: "edited",
+        presetName: trail,
+        changes: {
+          zeroRatedTests: { from: null, to: { old: true } },
+          goneSetting: { from: 1, to: 2 },
+        },
+      },
+    ],
+  });
+  const app = await openSystemSettings(page);
+  await app.getByRole("status").getByRole("link").click();
+  await app.getByRole("link", { name: "Settings history" }).click();
+  await app.getByTestId("settings-history").getByRole("link").click();
+  const row = app.getByTestId("history-zeroRatedTests");
+  await expect(row).toContainText("From an older version");
+  await expect(row.getByRole("button")).toHaveCount(0);
+});
+
 test("a preset applied by a module is recorded, and only the latest are kept", async ({
   page,
 }) => {
@@ -132,10 +239,12 @@ test("a preset applied by a module is recorded, and only the latest are kept", a
   await page.evaluate(() =>
     CONFIG.Investigator!.applyPreset!("nothingToFearPreset"),
   );
+  await expect
+    .poll(async () => (await getHistory(page)).at(-1)?.kind)
+    .toBe("applied");
   const history = await getHistory(page);
   expect(history).toHaveLength(100);
   expect(history[0]).toMatchObject({ id: "old1" });
-  expect(history[99]).toMatchObject({ kind: "applied" });
 
   // applying it again changes nothing
   await page.evaluate(() =>

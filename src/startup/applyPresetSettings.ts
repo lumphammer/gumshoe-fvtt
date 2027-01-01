@@ -20,12 +20,15 @@ export const listKeys = (keys: readonly string[]) =>
  * waits for the rest to finish, then throws, saying which were written and
  * which weren't: a failed write can't be rolled back. Otherwise, it returns
  * the keys it wrote.
+ *
+ * @param onWritten told which were written, even if some failed
  */
 export const applyPresetSettings = async (
   preset: PresetV1,
   keys: readonly string[] = Object.keys(preset).filter((key) =>
     Object.hasOwn(settings, key),
   ),
+  onWritten?: (keys: string[]) => void,
 ): Promise<string[]> => {
   const changes = Object.entries(
     getPresetSettingChanges(
@@ -44,6 +47,7 @@ export const applyPresetSettings = async (
     changes.filter((_, i) => results[i].status === status).map(([key]) => key);
   const failed = keysWhere("rejected");
   const written = keysWhere("fulfilled");
+  onWritten?.(written);
   if (failed.length > 0) {
     throw new Error(
       `Could not write settings ${listKeys(failed)}. Settings written: ${listKeys(
