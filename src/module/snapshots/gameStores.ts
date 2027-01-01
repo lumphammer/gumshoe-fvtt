@@ -51,7 +51,10 @@ export type AdventureView = {
   imported: boolean;
 };
 
-/** The adventures in every compendium (of active modules), by name. */
+/**
+ * The adventures in every compendium (of active modules) this user can see, by
+ * name.
+ */
 export const getAdventuresStore = once(() => {
   const isImports = (setting: Setting.Implementation) =>
     setting.key === "core.adventureImports";
@@ -60,7 +63,7 @@ export const getAdventuresStore = once(() => {
     // by uuid
     const imports: object = settings.get("core", "adventureImports") ?? {};
     return packs
-      .filter((pack) => pack.metadata.type === "Adventure")
+      .filter((pack) => pack.metadata.type === "Adventure" && pack.visible)
       .flatMap((pack) =>
         pack.index.map(({ _id, name, uuid }) => ({
           id: _id,

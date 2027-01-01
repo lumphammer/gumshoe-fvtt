@@ -16,7 +16,7 @@ import { newWorldHeading } from "./newWorldHeading";
 const openImporter = async ({ id, pack: packId }: AdventureView) => {
   assertGame(game);
   const pack = game.packs.get(packId);
-  if (!pack) return;
+  if (!pack?.visible) return;
   const adventure = (await pack.getDocument(id)) as Adventure.Stored | null;
   // (as Foundry does: a module's importer could be either kind of app)
   // eslint-disable-next-line typescript/no-deprecated

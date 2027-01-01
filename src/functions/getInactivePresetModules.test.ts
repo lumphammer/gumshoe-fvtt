@@ -52,7 +52,14 @@ describe("getInactivePresetModules", () => {
   });
 
   it("leaves out those which are on, or can't be turned on", () => {
+    const requires = (id: string, compatibility = {}) => ({
+      relationships: {
+        requires: new Set([{ id, type: "module", compatibility }]),
+      },
+    });
     setModules({
+      needsMissing: { flags, ...requires("gone") },
+      needsNewerModule: { flags, ...requires("on", { minimum: 11 }) },
       on: { flags, active: true },
       unavailable: { flags, unavailable: true },
       otherSystem: { flags, ...system("dnd5e") },

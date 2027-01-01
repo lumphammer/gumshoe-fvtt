@@ -186,10 +186,60 @@ test("a new world's GM can import adventures once they've chosen", async ({
     await expect(importer).toContainText("The e2e affair");
     await importer.getByRole("button", { name: "Import Adventure" }).click();
     await expect(adventure).toContainText("Imported");
+    // not while there's another choice to save
+    await app.getByRole("group").getByText("Fear Itself (built-in)").click();
+    await expect(adventure.getByRole("button")).toHaveCount(0);
+    await app.getByRole("group").getByText("Ashen Stars (built-in)").click();
+    await expect(adventure.getByRole("button")).toBeVisible();
+    // someone else can be the one who's done
+    await setSettings(page, { showNewWorldPage: false });
+    await app.getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(app.getByTestId("settings-menu")).not.toContainText(pageTitle);
     await app.getByRole("button", { name: "Save changes" }).click();
+    await expect(app).toBeHidden();
   } finally {
     await page.evaluate(async () => {
       await game.packs.get("world.e2e-adventures")?.deleteCompendium();
     });
   }
+});
+
+test("a save which half fails can be changed back", async ({
+  page,
+  pageErrors,
+}) => {
+  await setSettings(page, { awaitingPresetChoice: true });
+  const app = await openSystemSettings(page);
+  await app.getByTestId("settings-menu").getByText(pageTitle).click();
+  await app.getByRole("group").getByText("Ashen Stars (built-in)").click();
+  await page.evaluate(() => {
+    const store = game.settings as unknown as {
+      set: (...args: unknown[]) => Promise<unknown>;
+    };
+    const original = store.set.bind(store);
+    store.set = (...args) =>
+      args[1] === "useSanityRules"
+        ? Promise.reject(new Error("no thanks"))
+        : original(...args);
+    Object.assign(globalThis, {
+      restoreSet: () => {
+        store.set = original;
+      },
+    });
+  });
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(() => pageErrors.join("\n")).toContain("useSanityRules");
+  pageErrors.length = 0;
+  await expect(tabBadge(page)).toBeVisible();
+  expect(await getSetting(page, "systemPreset")).toBe("pallidStarsPreset");
+
+  await page.evaluate(() =>
+    (globalThis as unknown as { restoreSet: () => void }).restoreSet(),
+  );
+  await app.getByRole("group").getByText("Trail of Cthulhu (built-in)").click();
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  await expect(tabBadge(page)).toHaveCount(0);
+  expect(await getSetting(page, "systemPreset")).toBe("pathOfCthulhuPreset");
+  expect(await getSetting(page, "useStabilityRules")).toBe(true);
 });

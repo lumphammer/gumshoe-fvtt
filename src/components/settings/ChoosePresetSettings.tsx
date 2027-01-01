@@ -8,7 +8,10 @@ import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { basePresets } from "../../presets";
 import { runtimeConfig } from "../../runtime";
 import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
-import type { SettingsDict } from "../../settings/settings";
+import {
+  settings as liveSettings,
+  type SettingsDict,
+} from "../../settings/settings";
 import {
   shouldAskNewWorldAboutUsageStats,
   usageStatsConfig,
@@ -49,15 +52,15 @@ export const ChoosePresetSettings = ({
   settingsBefore,
   onFirstChoice,
   isChoiceSaved,
-  onDone,
+  savedPresetId,
 }: {
-  /** the settings as they were before choosing anything here */
+  /** the settings before choosing anything here, since they last saved */
   settingsBefore: SettingsDict | null;
   onFirstChoice: (settingsBefore: SettingsDict) => void;
   /** whether there's a choice of game which has been saved */
   isChoiceSaved: boolean;
-  /** take this page out of the menu */
-  onDone: () => Promise<void>;
+  /** the world's preset, whatever's chosen here */
+  savedPresetId: string;
 }) => {
   const { navigate } = useNavigationContext();
   const { presets } = useRuntimeRegistries();
@@ -74,10 +77,13 @@ export const ChoosePresetSettings = ({
     if (askAboutUsageStats) void markAsked(usageStatsConfig);
   }, [askAboutUsageStats]);
 
+  // (another GM may have chosen since the window opened)
+  const isAwaiting = settings.awaitingPresetChoice && !isChoiceSaved;
+
   const choose = (presetId: string) => {
-    const before = settings.awaitingPresetChoice ? settings : settingsBefore;
-    if (settings.awaitingPresetChoice) onFirstChoice(settings);
-    if (before && presetId === before.systemPreset) {
+    const before = settingsBefore ?? settings;
+    if (!settingsBefore) onFirstChoice(settings);
+    if (presetId === before.systemPreset) {
       // keeping it, along with anything they'd changed already
       const keys = [
         "systemPreset",
@@ -135,7 +141,9 @@ export const ChoosePresetSettings = ({
         </section>
       )}
       {/* what they'll have come back for */}
-      {isChoiceSaved && <NewWorldAdventures isReady />}
+      {isChoiceSaved && (
+        <NewWorldAdventures isReady={settings.systemPreset === savedPresetId} />
+      )}
       {groups.map(({ label, presetIds }) => (
         <fieldset
           key={label}
@@ -151,7 +159,7 @@ export const ChoosePresetSettings = ({
           </legend>
           {presetIds.map((presetId) => {
             const isCurrent = presetId === settings.systemPreset;
-            const isChosen = isCurrent && !settings.awaitingPresetChoice;
+            const isChosen = isCurrent && !isAwaiting;
             const moduleTitle = getModuleTitle(presetId);
             return (
               <label
@@ -227,7 +235,7 @@ export const ChoosePresetSettings = ({
       {isChoiceSaved && (
         <Button
           onClick={async () => {
-            await onDone();
+            await liveSettings.showNewWorldPage.set(false);
             navigate("root", []);
           }}
         >

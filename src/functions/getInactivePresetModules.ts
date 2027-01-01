@@ -24,15 +24,23 @@ const hasPresets = (module: foundry.packages.Module) => {
 const isUsable = (module: foundry.packages.Module) => {
   assertGame(game);
   if (module.unavailable) return false;
+  const { Module } = foundry.packages;
+  const hasRequirements = Array.from(module.relationships?.requires ?? [])
+    .filter(({ type }) => type === "module")
+    .every(({ id, compatibility }) => {
+      const required = game.modules.get(id ?? "");
+      return (
+        required !== undefined &&
+        Module.testDependencyCompatibility(compatibility, required)
+      );
+    });
+  if (!hasRequirements) return false;
   const systems = Array.from(module.relationships?.systems ?? []);
   if (systems.length === 0) return true;
   const us = systems.find(({ id }) => id === systemId);
   return (
     us !== undefined &&
-    foundry.packages.Module.testDependencyCompatibility(
-      us.compatibility,
-      game.system,
-    )
+    Module.testDependencyCompatibility(us.compatibility, game.system)
   );
 };
 

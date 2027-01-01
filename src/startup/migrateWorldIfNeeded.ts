@@ -26,6 +26,12 @@ import { postNewWorldMessage } from "./newWorldMessage";
 export const maximumAutomaticMigrationAttempts = 2;
 
 /**
+ * The scene Foundry makes a new world for its welcome tour. An assistant who
+ * can't change settings, and so can't set the world up, may have been first in.
+ */
+const welcomeSceneId = "NUEDEFAULTSCENE0";
+
+/**
  * The startup task, which determines whether a migration is needed based on
  * migration flags, and then runs it if so.
  *
@@ -48,12 +54,11 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     // if there are any actors, scenes, or items, then this isn't the first run
     // it's probably someone upgrading from a previous version from before we
     // had this logic here
-    // (unless we were interrupted setting it up: Foundry makes a new world a
-    // scene in the meantime)
+    // (unless we were interrupted setting it up)
     firstRun =
       settings.awaitingPresetChoice.get() ||
       (game.actors?.size === 0 &&
-        game.scenes?.size === 0 &&
+        (game.scenes ?? []).every(({ id }) => id === welcomeSceneId) &&
         game.items?.size === 0);
     if (!firstRun) {
       systemLogger.log("Detected a non-first run - setting firstRun to false");

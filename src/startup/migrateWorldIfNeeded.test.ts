@@ -53,11 +53,11 @@ describe("migrateWorldIfNeeded", () => {
     Object.assign(globalThis, {
       foundry: { Game: TestGame },
       game: Object.assign(new TestGame(), {
-        user: { isGM: true, can: () => true },
-        users: { activeGM: { isSelf: true } },
+        user: { isGM: true },
+        users: { getDesignatedUser: () => ({ isSelf: true }) },
         actors: { size: 1 },
         items: { size: 0 },
-        scenes: { size: 0 },
+        scenes: [],
       }),
     });
     vi.clearAllMocks();
@@ -111,6 +111,18 @@ describe("migrateWorldIfNeeded", () => {
     expect(mocks.settings.firstRun.set).toHaveBeenCalledWith(false);
   });
 
+  it("sets up a new world which only has Foundry's welcome scene", async () => {
+    mocks.settings.firstRun.get.mockReturnValue(true);
+    Object.assign(game, {
+      actors: { size: 0 },
+      scenes: [{ id: "NUEDEFAULTSCENE0" }],
+    });
+
+    await migrateWorldIfNeeded();
+
+    expect(mocks.applyPresetSettings).toHaveBeenCalledTimes(1);
+  });
+
   it("carries on setting up a new world which has a scene by now", async () => {
     mocks.settings.firstRun.get.mockReturnValue(true);
     mocks.settings.awaitingPresetChoice.get.mockReturnValue(true);
@@ -125,7 +137,7 @@ describe("migrateWorldIfNeeded", () => {
     mocks.settings.firstRun.get.mockReturnValue(true);
     Object.assign(game, {
       actors: { size: 0 },
-      user: { isGM: true, can: () => false },
+      users: { getDesignatedUser: () => null },
     });
 
     await migrateWorldIfNeeded();
