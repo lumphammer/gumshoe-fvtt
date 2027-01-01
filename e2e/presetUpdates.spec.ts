@@ -144,6 +144,68 @@ test("a new stat for Pillars can't be had without the new stats", async ({
   ).toBeVisible();
 });
 
+test("a stat for Pillars that's going goes with the new stats", async ({
+  page,
+}) => {
+  await installPreset(page, { pillarLossStat: "old" });
+  await page.evaluate(() => CONFIG.Investigator!.applyPreset!("e2eUpdates"));
+  await installPreset(page, {
+    pcStats: { mythos: { name: "Mythos", default: 0 } },
+    pillarLossStat: "mythos",
+  });
+  const app = await openSystemSettings(page);
+  await goTo(app, "Changes");
+  const updates = app.getByTestId("preset-updates");
+  const pillars = updates
+    .getByTestId("update-pillarLossStat")
+    .getByRole("switch");
+  await expect(pillars).toBeChecked();
+  await expect(pillars).toBeDisabled();
+  await updates.getByRole("button", { name: "Change 2 settings" }).click();
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect(await getSetting(page, "pillarLossStat")).toBe("mythos");
+});
+
+test("a decision about one preset isn't saved over another", async ({
+  page,
+  pageErrors,
+}) => {
+  await installPreset(page, changes);
+  const app = await openSystemSettings(page);
+  await goTo(app, "Changes");
+  // as if another GM had
+  await page.evaluate(() =>
+    CONFIG.Investigator!.applyPreset!("nothingToFearPreset"),
+  );
+  await app.getByRole("button", { name: "Change 3 settings" }).click();
+  await app.getByRole("button", { name: "Apply changes" }).click();
+  await expect(
+    page.getByText("Another GM has chosen a different preset"),
+  ).toBeVisible();
+  // (the message)
+  pageErrors.length = 0;
+  expect(await getSetting(page, "presetBaseline")).toMatchObject({
+    presetId: "nothingToFearPreset",
+  });
+  expect(await getSetting(page, "occupationLabel")).not.toBe("Trade");
+  await app.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Yes, discard my changes" }).click();
+});
+
+test("a preset that's installed late still gets its updates", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    presetBaseline: { presetId: "e2eUpdates", undecided: ["useBoost"] },
+  });
+  await installPreset(page, { useBoost: true });
+  await expect(tabBadge(page)).toHaveText("1");
+  expect(await getSetting(page, "presetBaseline")).toMatchObject({
+    values: { useBoost: false, occupationLabel: "Job" },
+  });
+});
+
 test("an older Trail of Cthulhu world is offered the rules that are new to it", async ({
   page,
 }) => {

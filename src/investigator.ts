@@ -8,7 +8,7 @@ import "./settingsBadge.css";
 import "./investigator.less";
 import "./configuration";
 
-import { systemId } from "./constants";
+import { runtimeConfigChanged, systemId } from "./constants";
 import { assertGame } from "./functions/isGame";
 import { systemLogger } from "./functions/utilities";
 import { handleMwItemType } from "./startup/disableMwItemType";
@@ -80,6 +80,10 @@ Hooks.once("setup", function () {
 Hooks.once("ready", async () => {
   // first, because it depends on which settings the world has stored
   await recordPresetBaseline(getTrailOfCthulhuKeysAsked());
+  // (a module may not have installed it yet)
+  Hooks.on(runtimeConfigChanged, () => {
+    void recordPresetBaseline(getTrailOfCthulhuKeysAsked());
+  });
   await migrateWorldIfNeeded();
   // this can wait for the GM to answer, so don't hold up the rest of startup
   void runUsageStats();

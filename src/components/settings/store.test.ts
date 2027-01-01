@@ -783,6 +783,41 @@ describe("resetToPreset", () => {
     expect(settings).toEqual(initialState.settings);
   });
 
+  it("doesn't take a stat for Pillars that isn't there", () => {
+    const state = {
+      settings: { ...initialState.settings, pillarLossStat: "pcStat0" },
+    };
+    const { settings } = reducer(
+      state,
+      creators.resetToPreset({
+        values: { ...preset, pillarLossStat: "missing" },
+        keys: ["pcStats"],
+      }),
+    );
+    expect(settings.pillarLossStat).toBe("");
+  });
+
+  it("remembers what the preset had for anything that's invalid now", () => {
+    const presetBaseline = {
+      presetId: "test",
+      values: { occupationLabel: "Job", useBoost: false },
+    };
+    const { settings } = reducer(
+      {
+        settings: {
+          ...initialState.settings,
+          systemPreset: "test",
+          presetBaseline,
+        },
+      },
+      creators.updateFromPreset({ values: { useBoost: true }, keys: [] }),
+    );
+    expect(settings.presetBaseline).toEqual({
+      presetId: "test",
+      values: { occupationLabel: "Job", useBoost: true },
+    });
+  });
+
   it("takes what's wanted from an updated preset, and is done with the rest", () => {
     const state = {
       settings: { ...initialState.settings, systemPreset: "test" },

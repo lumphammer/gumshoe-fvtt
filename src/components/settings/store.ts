@@ -53,19 +53,23 @@ const resetSettings = (
   values: PresetValues,
   keys: readonly PageSetting[],
 ) => {
-  const reset = (key: PageSetting) => {
+  for (const key of keys) {
     if (Object.hasOwn(values, key)) {
       Object.assign(settings, { [key]: structuredClone(values[key]) });
     }
-  };
-  keys.forEach(reset);
+  }
   if (
     settings.pillarLossStat !== "" &&
     !Object.hasOwn(settings.pcStats, settings.pillarLossStat) &&
     keys.includes("pcStats")
   ) {
-    // it was one of the GM's stats, which has gone
-    reset("pillarLossStat");
+    // the stat it used has gone
+    const { pillarLossStat } = values;
+    settings.pillarLossStat =
+      typeof pillarLossStat === "string" &&
+      Object.hasOwn(settings.pcStats, pillarLossStat)
+        ? pillarLossStat
+        : "";
   }
 };
 
@@ -334,9 +338,16 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
       },
     ) => {
       resetSettings(settings, values, keys);
+      const { systemPreset: presetId, presetBaseline: previous } = settings;
       settings.presetBaseline = {
-        presetId: settings.systemPreset,
-        values: structuredClone(values) as PresetBaseline["values"],
+        presetId,
+        values: {
+          // in case there's something missing from `values`, as it's invalid
+          ...(previous?.presetId === presetId && "values" in previous
+            ? previous.values
+            : {}),
+          ...(structuredClone(values) as PresetBaseline["values"]),
+        },
       };
     },
     addStat: (draft: State, { which }: { which: PcOrNpc }) => {

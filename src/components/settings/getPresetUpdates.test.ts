@@ -70,6 +70,17 @@ describe("getPresetUpdates", () => {
     ).toEqual([{ setting: "useLethalityAndAutofire", isCustomised: false }]);
   });
 
+  it("leaves a field alone if the preset's invalid for part of it", () => {
+    const broken = {
+      ...old,
+      useLethalityAndAutofire: "no",
+      useMarginAutofire: !old.useMarginAutofire,
+    } as unknown as typeof old;
+    expect(getPresetUpdates(world, baseline, getPresetValues(broken))).toEqual(
+      [],
+    );
+  });
+
   it.each([
     ["there's no baseline", null, updated],
     ["it's another preset's", { ...baseline, presetId: "other" }, updated],

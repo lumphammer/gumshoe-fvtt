@@ -151,9 +151,26 @@ export const Settings = () => {
   /** save the changes, returning whether it worked */
   const save = useCallback(async () => {
     if (savingRef.current) return false;
+    const state = tempStateRef.current;
+    const saved = savedStateRef.current.settings;
+    const isPresetChosen =
+      state.settings.presetBaseline?.presetId !==
+      saved.presetBaseline?.presetId;
+    // what they've decided about a preset's changes is no good if it isn't the
+    // world's preset any more
+    if (
+      !isPresetChosen &&
+      JSON.stringify(state.settings.presetBaseline) !==
+        JSON.stringify(saved.presetBaseline) &&
+      settings.systemPreset.get() !== saved.systemPreset
+    ) {
+      ui.notifications?.error(getTranslated("PresetChangedWhileOpen"), {
+        permanent: true,
+      });
+      return false;
+    }
     savingRef.current = true;
     setSaving(true);
-    const state = tempStateRef.current;
     const isChanged = (key: string) =>
       JSON.stringify(state.settings[key as keyof SettingsDict]) !==
       JSON.stringify(savedStateRef.current.settings[key as keyof SettingsDict]);
@@ -183,9 +200,6 @@ export const Settings = () => {
       // what hasn't been changed here. But choosing another preset is about
       // all of them.
       const { presetBaseline, awaitingPresetChoice, ...rest } = settings;
-      const isPresetChosen =
-        state.settings.presetBaseline?.presetId !==
-        savedStateRef.current.settings.presetBaseline?.presetId;
       await write(isPresetChosen ? rest : pickBy(rest, isChanged));
       // once the rest have worked: these say that the preset's been dealt with
       await write(pickBy({ presetBaseline }, isChanged));

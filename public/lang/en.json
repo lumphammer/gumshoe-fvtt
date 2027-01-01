@@ -1096,6 +1096,8 @@
   "investigator.KeepAllOfMySettings": "Keep all of my settings",
   "investigator.ChangeOneSetting": "Change 1 setting",
   "investigator.ChangeNSettings": "Change {N} settings",
+  "investigator.GoesWithTheNewPCStats": "Your stat isn't one of the new PC stats, so this goes with them",
+  "investigator.PresetChangedWhileOpen": "Another GM has chosen a different preset since you opened this window, so nothing has been saved. Close it and open it again.",
   "investigator.NeedsThePresetsPCStats": "Needs the preset's PC stats",
   "investigator.ChangesDescription": "Your preset has changed. Choose what to do about it.",
   "investigator.NameNotInstalled": "{Name} (not installed)"

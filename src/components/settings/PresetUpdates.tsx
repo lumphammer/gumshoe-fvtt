@@ -51,26 +51,29 @@ export const PresetUpdates = ({
   if (!comparison?.preset || comparison.updates.length === 0) return null;
   const { preset, updates } = comparison;
 
-  const isWanted = (setting: PageSetting): boolean =>
+  const isSwitchedOn = (setting: PageSetting): boolean =>
     updates.some(
       (update) =>
         update.setting === setting &&
         (choices[setting] ?? !update.isCustomised),
     );
-  // it has to be one of the stats they'll have
-  const pillarLossStat = preset.pillarLossStat;
-  const isStatMissing =
-    typeof pillarLossStat === "string" &&
-    pillarLossStat !== "" &&
-    !Object.hasOwn(
-      (isWanted("pcStats") ? preset.pcStats : settings.pcStats) as object,
-      pillarLossStat,
-    );
-  const isPossible = (setting: PageSetting) =>
-    setting !== "pillarLossStat" || !isStatMissing;
-  const wanted = updates
-    .map(({ setting }) => setting)
-    .filter((setting) => isPossible(setting) && isWanted(setting));
+  // the stat for Pillars has to be one that they'll have, so the PC stats can
+  // settle it
+  const pcStats = (
+    isSwitchedOn("pcStats") ? preset.pcStats : settings.pcStats
+  ) as object;
+  const isStatMissing = (stat: unknown) =>
+    typeof stat === "string" && stat !== "" && !Object.hasOwn(pcStats, stat);
+  const pillarsDecided = isStatMissing(preset.pillarLossStat)
+    ? "off"
+    : isSwitchedOn("pcStats") && isStatMissing(settings.pillarLossStat)
+      ? "on"
+      : null;
+  const isDecided = (setting: PageSetting) =>
+    setting === "pillarLossStat" && pillarsDecided !== null;
+  const isWanted = (setting: PageSetting) =>
+    isDecided(setting) ? pillarsDecided === "on" : isSwitchedOn(setting);
+  const wanted = updates.map(({ setting }) => setting).filter(isWanted);
 
   const handleChooseAll = (isOn: boolean) => {
     setChoices(
@@ -107,7 +110,7 @@ export const PresetUpdates = ({
             <td className={cellClass}>
               <Toggle
                 checked={updates.every(
-                  ({ setting }) => !isPossible(setting) || isWanted(setting),
+                  ({ setting }) => isDecided(setting) || isWanted(setting),
                 )}
                 onChange={handleChooseAll}
                 label={getTranslated("Change all of them")}
@@ -142,8 +145,8 @@ export const PresetUpdates = ({
                 >
                   <td className={cx(cellClass, css({ width: "[1%]" }))}>
                     <Toggle
-                      checked={isPossible(setting) && isWanted(setting)}
-                      disabled={!isPossible(setting)}
+                      checked={isWanted(setting)}
+                      disabled={isDecided(setting)}
                       onChange={(isOn) =>
                         setChoices((current) => ({
                           ...current,
@@ -159,9 +162,13 @@ export const PresetUpdates = ({
                   >
                     {label}{" "}
                     {isCustomised && <SettingStatusBadge status="modified" />}
-                    {!isPossible(setting) && (
+                    {isDecided(setting) && (
                       <div className={mutedText({ size: "sm" })}>
-                        <Translate>NeedsThePresetsPCStats</Translate>
+                        <Translate>
+                          {pillarsDecided === "on"
+                            ? "GoesWithTheNewPCStats"
+                            : "NeedsThePresetsPCStats"}
+                        </Translate>
                       </div>
                     )}
                   </th>

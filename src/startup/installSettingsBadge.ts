@@ -71,6 +71,7 @@ export const installSettingsBadge = () => {
     updateBadges();
     Hooks.on("createSetting", updateIfOurs);
     Hooks.on("updateSetting", updateIfOurs);
+    Hooks.on("deleteSetting", updateIfOurs);
     // (a module can install or change a preset at any time)
     Hooks.on(runtimeConfigChanged, updateSoon);
     // their role decides whether they can change settings
