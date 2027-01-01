@@ -1,13 +1,12 @@
 import { memo } from "react";
 
 import { AbilityRollRow } from "./AbilityRollRow";
-import { RowCategoryIcon } from "./RowCategoryIcon";
-import { PoolPips } from "./PoolPips";
+import { AbilityRowName } from "./AbilityRowName";
+import { NameAndPips } from "./NameAndPips";
 import { AbilityRowTags } from "./AbilityRowTags";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import type { AbilityItem } from "../../module/items/exports";
-import { css } from "../../styled-system/css";
 
 type AbilitySlugPlayNormalProps = {
   /** The live ability: the row reads it through a snapshot */
@@ -38,18 +37,16 @@ export const AbilitySlugPlayNormal = memo(function AbilitySlugPlayNormal({
   return (
     <>
       <AbilityRollRow ability={ability}>
-        {/* a long name (German, say) wraps anywhere, not past the column */}
-        <span className={css({ lineHeight: 0.9, overflowWrap: "anywhere" })}>
-          <RowCategoryIcon
-            categoryName={categoryName}
-            categoryIconPath={categoryIconPath}
-          />
-          {row.name}
-        </span>
-        <PoolPips
+        <NameAndPips
+          name={
+            <AbilityRowName
+              name={row.name}
+              categoryName={categoryName}
+              categoryIconPath={categoryIconPath}
+            />
+          }
           pool={row.pool}
           rating={row.rating}
-          className={css({ justifySelf: "end" })}
         />
       </AbilityRollRow>
       <AbilityRowTags ability={ability} />
