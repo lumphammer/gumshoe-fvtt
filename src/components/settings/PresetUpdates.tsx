@@ -194,7 +194,7 @@ export const PresetUpdates = ({
           </tbody>
         ))}
       </table>
-      <Button onClick={handleUpdate}>
+      <Button onClick={handleUpdate} className={css({ marginTop: "1em" })}>
         <Translate values={{ N: String(wanted.length) }}>
           {wanted.length === 0
             ? "Keep all of my settings"
