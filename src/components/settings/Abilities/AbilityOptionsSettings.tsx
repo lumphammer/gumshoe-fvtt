@@ -12,39 +12,57 @@ export const AbilityOptionsSettings = ({ setters }: { setters: Setters }) => {
   return (
     <>
       <InputGrid>
-        <SettingsGridField label="Can Abilities be Boosted?">
+        <SettingsGridField setting="useBoost" label="Can Abilities be Boosted?">
           <Toggle checked={settings.useBoost} onChange={setters.useBoost} />
         </SettingsGridField>
-        <SettingsGridField label="Default Difficulty">
+        <SettingsGridField
+          setting="defaultTestDifficulty"
+          label="Default Difficulty"
+        >
           <DifficultySelect
             value={settings.defaultTestDifficulty}
             onChange={setters.defaultTestDifficulty}
           />
         </SettingsGridField>
-        <SettingsGridField label="Hide the Difficulty from players when the GM sets it?">
+        <SettingsGridField
+          setting="hideTestDifficulty"
+          label="Hide the Difficulty from players when the GM sets it?"
+        >
           <Toggle
             checked={settings.hideTestDifficulty}
             onChange={setters.hideTestDifficulty}
           />
         </SettingsGridField>
-        <SettingsGridField label="Use the Exhausted condition?">
+        <SettingsGridField
+          setting="useExhaustion"
+          label="Use the Exhausted condition?"
+        >
           <Toggle
             checked={settings.useExhaustion}
             onChange={setters.useExhaustion}
           />
         </SettingsGridField>
-        <SettingsGridField label="Does being Hurt affect tests and spends?">
+        <SettingsGridField
+          setting="useHurtPenalties"
+          label="Does being Hurt affect tests and spends?"
+        >
           <Toggle
             checked={settings.useHurtPenalties}
             onChange={setters.useHurtPenalties}
           />
         </SettingsGridField>
-        <SettingsGridField label="Can PCs buy an extra die with a rating of 8+ (Mastery)?">
+        <SettingsGridField
+          setting="useMastery"
+          label="Can PCs buy an extra die with a rating of 8+ (Mastery)?"
+        >
           <Toggle checked={settings.useMastery} onChange={setters.useMastery} />
         </SettingsGridField>
         {/* (there are no categories to be empty in one list) */}
         {settings.investigativeAbilityLayout === "grouped" && (
-          <SettingsGridField label="Show empty Investigative categories?">
+          <SettingsGridField
+            setting="showEmptyInvestigativeCategories"
+            label="Show empty Investigative categories?"
+          >
             <Toggle
               checked={settings.showEmptyInvestigativeCategories}
               onChange={setters.showEmptyInvestigativeCategories}

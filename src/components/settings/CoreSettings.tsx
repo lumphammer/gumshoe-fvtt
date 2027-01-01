@@ -63,7 +63,7 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
         overflow: "auto",
       })}
     >
-      <SettingsGridField label="System Preset">
+      <SettingsGridField setting="systemPreset" label="System Preset">
         <Select value={settings.systemPreset} onChange={onSelectPreset}>
           {Object.keys(presets).map((presetId: string) => (
             <option key={presetId} value={presetId}>
@@ -78,7 +78,7 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
           )}
         </Select>
       </SettingsGridField>
-      <SettingsGridField label="Visual Theme">
+      <SettingsGridField setting="defaultThemeName" label="Visual Theme">
         <Select
           value={settings.defaultThemeName}
           onChange={(e) => {

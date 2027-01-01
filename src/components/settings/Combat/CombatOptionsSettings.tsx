@@ -18,20 +18,29 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
   const autofireRules = getAutofireRules(settings);
   return (
     <InputGrid>
-      <SettingsGridField label="Use NPC Combat bonuses?">
+      <SettingsGridField
+        setting="useNpcCombatBonuses"
+        label="Use NPC Combat bonuses?"
+      >
         <Toggle
           checked={settings.useNpcCombatBonuses}
           onChange={setters.useNpcCombatBonuses}
         />
       </SettingsGridField>
-      <SettingsGridField label="Use turn-passing initiative?">
+      <SettingsGridField
+        setting="useTurnPassingInitiative"
+        label="Use turn-passing initiative?"
+      >
         <Toggle
           checked={settings.useTurnPassingInitiative}
           onChange={setters.useTurnPassingInitiative}
         />
       </SettingsGridField>
       {!settings.useTurnPassingInitiative && (
-        <SettingsGridField label="Calculate initiative by">
+        <SettingsGridField
+          setting="initiativeOrder"
+          label="Calculate initiative by"
+        >
           <Select
             value={settings.initiativeOrder}
             onChange={(e) =>
@@ -47,34 +56,52 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           </Select>
         </SettingsGridField>
       )}
-      <SettingsGridField label="Ability which raises Hit Threshold at a rating of 8">
+      <SettingsGridField
+        setting="hitThresholdAbility"
+        label="Ability which raises Hit Threshold at a rating of 8"
+      >
         <AsyncTextInput
           value={settings.hitThresholdAbility}
           onChange={setters.hitThresholdAbility}
         />
       </SettingsGridField>
-      <SettingsGridField label="Use Extended Range and range spends?">
+      <SettingsGridField
+        setting="useExtendedRange"
+        label="Use Extended Range and range spends?"
+      >
         <Toggle
           checked={settings.useExtendedRange}
           onChange={setters.useExtendedRange}
         />
       </SettingsGridField>
-      <SettingsGridField label="Do guns run out on a roll of 1, instead of counting ammo?">
+      <SettingsGridField
+        setting="useEmptyGuns"
+        label="Do guns run out on a roll of 1, instead of counting ammo?"
+      >
         <Toggle
           checked={settings.useEmptyGuns}
           onChange={setters.useEmptyGuns}
         />
       </SettingsGridField>
-      <SettingsGridField label="Can two pistols be fired at once?">
+      <SettingsGridField
+        setting="useTwoPistols"
+        label="Can two pistols be fired at once?"
+      >
         <Toggle
           checked={settings.useTwoPistols}
           onChange={setters.useTwoPistols}
         />
       </SettingsGridField>
-      <SettingsGridField label="Use the Surprised status?">
+      <SettingsGridField
+        setting="useSurprise"
+        label="Use the Surprised status?"
+      >
         <Toggle checked={settings.useSurprise} onChange={setters.useSurprise} />
       </SettingsGridField>
-      <SettingsGridField label="Use damage application?">
+      <SettingsGridField
+        setting="useDamageApplication"
+        label="Use damage application?"
+      >
         <Toggle
           checked={settings.useDamageApplication}
           onChange={setters.useDamageApplication}
@@ -83,32 +110,47 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
       {settings.useDamageApplication && (
         <>
           {settings.useSurprise && (
-            <SettingsGridField label="Are surprised targets easier to hit?">
+            <SettingsGridField
+              setting="surpriseLowersHitThreshold"
+              label="Are surprised targets easier to hit?"
+            >
               <Toggle
                 checked={settings.surpriseLowersHitThreshold}
                 onChange={setters.surpriseLowersHitThreshold}
               />
             </SettingsGridField>
           )}
-          <SettingsGridField label="Does darkness affect Hit Thresholds?">
+          <SettingsGridField
+            setting="useDarkness"
+            label="Does darkness affect Hit Thresholds?"
+          >
             <Toggle
               checked={settings.useDarkness}
               onChange={setters.useDarkness}
             />
           </SettingsGridField>
-          <SettingsGridField label="Use gunfire on humans?">
+          <SettingsGridField
+            setting="useGunfireOnHumans"
+            label="Use gunfire on humans?"
+          >
             <Toggle
               checked={settings.useGunfireOnHumans}
               onChange={setters.useGunfireOnHumans}
             />
           </SettingsGridField>
-          <SettingsGridField label="Use critical hits?">
+          <SettingsGridField
+            setting="useCriticalHits"
+            label="Use critical hits?"
+          >
             <Toggle
               checked={settings.useCriticalHits}
               onChange={setters.useCriticalHits}
             />
           </SettingsGridField>
-          <SettingsGridField label="Automatic fire rules">
+          <SettingsGridField
+            setting="useLethalityAndAutofire"
+            label="Automatic fire rules"
+          >
             {/* two settings, so what worlds and presets have still works */}
             <Select
               value={autofireRules}
@@ -129,7 +171,10 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           </SettingsGridField>
           {autofireRules === "margin" && (
             <>
-              <SettingsGridField label="Ability which clears jams">
+              <SettingsGridField
+                setting="clearJamAbility"
+                label="Ability which clears jams"
+              >
                 <AsyncTextInput
                   value={settings.clearJamAbility}
                   onChange={setters.clearJamAbility}
@@ -137,14 +182,17 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
               </SettingsGridField>
             </>
           )}
-          <SettingsGridField label="UseStayDown">
+          <SettingsGridField setting="useStayDown" label="UseStayDown">
             <Toggle
               checked={settings.useStayDown}
               onChange={setters.useStayDown}
             />
           </SettingsGridField>
           {(autofireRules === "margin" || settings.useStayDown) && (
-            <SettingsGridField label="Use A Killing Fever (pay for combat options with Stability)?">
+            <SettingsGridField
+              setting="useKillingFever"
+              label="Use A Killing Fever (pay for combat options with Stability)?"
+            >
               <Toggle
                 checked={settings.useKillingFever}
                 onChange={setters.useKillingFever}
@@ -153,13 +201,19 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           )}
           {settings.useLethalityAndAutofire && (
             <>
-              <SettingsGridField label="Use Shot Dry and jams?">
+              <SettingsGridField
+                setting="useShotDryAndJams"
+                label="Use Shot Dry and jams?"
+              >
                 <Toggle
                   checked={settings.useShotDryAndJams}
                   onChange={setters.useShotDryAndJams}
                 />
               </SettingsGridField>
-              <SettingsGridField label="Use walking fire?">
+              <SettingsGridField
+                setting="useWalkingFire"
+                label="Use walking fire?"
+              >
                 <Toggle
                   checked={settings.useWalkingFire}
                   onChange={setters.useWalkingFire}
@@ -169,19 +223,28 @@ export const CombatOptionsSettings = ({ setters }: { setters: Setters }) => {
           )}
         </>
       )}
-      <SettingsGridField label="Do NPCs die below 0 Health?">
+      <SettingsGridField
+        setting="npcsDieBelowZero"
+        label="Do NPCs die below 0 Health?"
+      >
         <Toggle
           checked={settings.npcsDieBelowZero}
           onChange={setters.npcsDieBelowZero}
         />
       </SettingsGridField>
-      <SettingsGridField label="Use consciousness tests?">
+      <SettingsGridField
+        setting="useConsciousnessTests"
+        label="Use consciousness tests?"
+      >
         <Toggle
           checked={settings.useConsciousnessTests}
           onChange={setters.useConsciousnessTests}
         />
       </SettingsGridField>
-      <SettingsGridField label="Apply wound status effects?">
+      <SettingsGridField
+        setting="useWoundStatusEffects"
+        label="Apply wound status effects?"
+      >
         <Toggle
           checked={settings.useWoundStatusEffects}
           onChange={setters.useWoundStatusEffects}

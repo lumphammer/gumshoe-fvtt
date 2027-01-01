@@ -24,14 +24,20 @@ export const PillarsSettings = ({ setters }: { setters: Setters }) => {
   return (
     <>
       <InputGrid>
-        <SettingsGridField label="Use Pillars of Sanity?">
+        <SettingsGridField
+          setting="usePillarsOfSanity"
+          label="Use Pillars of Sanity?"
+        >
           <Toggle
             checked={settings.usePillarsOfSanity}
             onChange={setters.usePillarsOfSanity}
           />
         </SettingsGridField>
         {settings.usePillarsOfSanity && (
-          <SettingsGridField label="Stat raised for each Pillar lost">
+          <SettingsGridField
+            setting="pillarLossStat"
+            label="Stat raised for each Pillar lost"
+          >
             <Select
               value={settings.pillarLossStat}
               onChange={(e) => setters.pillarLossStat(e.currentTarget.value)}

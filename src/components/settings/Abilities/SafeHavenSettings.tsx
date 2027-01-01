@@ -19,7 +19,10 @@ export const SafeHavenSettings = ({ setters }: { setters: Setters }) => {
         <Translate>SafeHavensNote</Translate>
       </SettingsNote>
       <InputGrid>
-        <SettingsGridField label="How many General abilities can be refreshed?">
+        <SettingsGridField
+          setting="havenRefreshCount"
+          label="How many General abilities can be refreshed?"
+        >
           <AsyncNumberInput
             min={0}
             value={settings.havenRefreshCount}
@@ -27,7 +30,10 @@ export const SafeHavenSettings = ({ setters }: { setters: Setters }) => {
           />
         </SettingsGridField>
         {settings.havenRefreshCount > 0 && (
-          <SettingsGridField label="Except for">
+          <SettingsGridField
+            setting="havenExcludedAbilities"
+            label="Except for"
+          >
             <SettingsStringList
               value={settings.havenExcludedAbilities}
               onChange={setters.havenExcludedAbilities}

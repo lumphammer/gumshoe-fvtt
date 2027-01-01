@@ -3,6 +3,7 @@ import { useContext } from "react";
 import { Translate } from "../../Translate";
 import { SlideInNestedPanelRoute } from "../../nestedPanels/SlideInNestedPanelRoute";
 import { StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsNote } from "../SettingsNote";
 import { SettingsStringList } from "../SettingsStringList";
 import { stat } from "../Stats/directions";
@@ -47,7 +48,8 @@ export const ActorSettingsRoutes = ({ setters }: { setters: Setters }) => {
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={notesFields} margin="0em">
         <SettingsNote>
-          <Translate>PositionalFieldsNote</Translate>
+          <Translate>PositionalFieldsNote</Translate>{" "}
+          <SettingBadge setting="longNotes" />
         </SettingsNote>
         <SettingsStringList
           value={settings.longNotes}

@@ -10,6 +10,7 @@ import { InputGrid } from "../../inputs/InputGrid";
 import { Toggle } from "../../inputs/Toggle";
 import { Translate } from "../../Translate";
 import { ModifyContext, StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsGridField } from "../SettingsGridField";
 import { SettingsNote } from "../SettingsNote";
 import type { Setters } from "../types";
@@ -42,6 +43,7 @@ export const RevelationsSettings = ({ setters }: { setters: Setters }) => {
     <div data-testid="revelations-settings">
       <InputGrid>
         <SettingsGridField
+          setting="useRevelationLosses"
           label={
             <Translate values={{ AbilityName: settings.sanityCapAbility }}>
               UseRevelationLosses
@@ -73,7 +75,8 @@ export const RevelationsSettings = ({ setters }: { setters: Setters }) => {
             })}
           >
             <b>
-              <Translate>What it reveals</Translate>
+              <Translate>What it reveals</Translate>{" "}
+              <SettingBadge setting="revelationLosses" />
             </b>
             <b>{names.Stability}</b>
             <b>{names.Sanity}</b>

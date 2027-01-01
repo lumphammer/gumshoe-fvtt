@@ -88,7 +88,7 @@ test("applying a setting keeps the window open", async ({ page }) => {
   const app = await openSystemSettings(page);
   await goTo(app, "Combat", "Combat options");
   await app.getByLabel("Use damage application?").click();
-  await expect(app.getByRole("status")).toHaveText("Unsaved changes");
+  await expect(app.getByRole("status")).toHaveText("1 unsaved change");
   await app.getByRole("button", { name: "Apply changes" }).click();
   await expect
     .poll(() =>
@@ -102,7 +102,7 @@ test("applying a setting keeps the window open", async ({ page }) => {
     )
     .toBe(true);
   await expect(app).toBeVisible();
-  await expect(app.getByRole("status")).toBeHidden();
+  await expect(app.getByRole("status")).not.toContainText("unsaved");
   // nothing left to save, so cancelling closes without asking
   await app.getByRole("button", { name: "Cancel" }).click();
   await expect(app).toBeHidden();

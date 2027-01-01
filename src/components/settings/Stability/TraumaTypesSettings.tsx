@@ -7,6 +7,7 @@ import { InputGrid } from "../../inputs/InputGrid";
 import { Toggle } from "../../inputs/Toggle";
 import { Translate } from "../../Translate";
 import { ModifyContext, StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsGridField } from "../SettingsGridField";
 import { SettingsSortableList } from "../SettingsSortableList";
 import type { Setters } from "../types";
@@ -54,14 +55,15 @@ export const TraumaTypesSettings = ({ setters }: { setters: Setters }) => {
       })}
     >
       <InputGrid>
-        <SettingsGridField label="Use trauma?">
+        <SettingsGridField setting="useTrauma" label="Use trauma?">
           <Toggle checked={settings.useTrauma} onChange={setters.useTrauma} />
         </SettingsGridField>
       </InputGrid>
       {settings.useTrauma && (
         <>
           <h3>
-            <Translate>Trauma types</Translate>
+            <Translate>Trauma types</Translate>{" "}
+            <SettingBadge setting="traumaTypes" />
           </h3>
           <SettingsSortableList
             className={css({ flex: "[1]", minHeight: "10em" })}

@@ -6,6 +6,7 @@ import { Translate } from "../../Translate";
 import type { ZeroRatedRules } from "../../../module/zeroRated/rules";
 import { DispatchContext, StateContext } from "../contexts";
 import { store } from "../store";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsGridField } from "../SettingsGridField";
 import { SettingsNote } from "../SettingsNote";
 
@@ -37,7 +38,7 @@ export const ZeroRatedSettings = () => {
         <Translate>ZeroRatedAbilitiesNote</Translate>
       </SettingsNote>
       <h3>
-        <Translate>Tests</Translate>
+        <Translate>Tests</Translate> <SettingBadge setting="zeroRatedTests" />
       </h3>
       <InputGrid>
         <ZeroRatedRulesFields
@@ -48,7 +49,8 @@ export const ZeroRatedSettings = () => {
         />
       </InputGrid>
       <h3>
-        <Translate>Attacks</Translate>
+        <Translate>Attacks</Translate>{" "}
+        <SettingBadge setting="zeroRatedAttacks" />
       </h3>
       <InputGrid>
         <ZeroRatedRulesFields

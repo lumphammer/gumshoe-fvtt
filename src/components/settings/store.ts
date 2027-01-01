@@ -18,6 +18,8 @@ import { makePresetBaseline } from "../../settings/presetBaseline";
 import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
 import type { SettingsDict } from "../../settings/settings";
 import type { EquipmentFieldType } from "../../types";
+import type { PresetValues } from "./compareWithPreset";
+import type { PageSetting } from "./settingPages";
 import { assertNumericFieldOkayness } from "./functions";
 import type { CreateSliceArgs } from "./reducerTools";
 import { createSlice } from "./reducerTools";
@@ -268,16 +270,40 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         // not handled by the presets
         ...draft.settings,
         // now the preset, over defaults for everything it leaves out
-        ...resolvePresetSettings(payload.preset),
+        ...structuredClone(resolvePresetSettings(payload.preset)),
         // and finally, set the actual preset id, and what it's like now
         systemPreset: payload.presetId,
-        presetBaseline: makePresetBaseline(payload.presetId, payload.preset),
+        presetBaseline: structuredClone(
+          makePresetBaseline(payload.presetId, payload.preset),
+        ),
         awaitingPresetChoice: false,
       };
       assertUniqueIds(
         draft.settings.cardCategories.map(({ id }) => id),
         "card category ID",
       );
+    },
+    // (presets are cloned, as the store freezes what it's given, and they
+    // belong to modules)
+    /** Put some of the settings back to what a preset has. */
+    resetToPreset: (
+      { settings }: State,
+      { values, keys }: { values: PresetValues; keys: PageSetting[] },
+    ) => {
+      const reset = (key: PageSetting) => {
+        if (Object.hasOwn(values, key)) {
+          Object.assign(settings, { [key]: structuredClone(values[key]) });
+        }
+      };
+      keys.forEach(reset);
+      if (
+        settings.pillarLossStat !== "" &&
+        !Object.hasOwn(settings.pcStats, settings.pillarLossStat) &&
+        keys.includes("pcStats")
+      ) {
+        // it was one of the GM's stats, which has gone
+        reset("pillarLossStat");
+      }
     },
     addStat: (draft: State, { which }: { which: PcOrNpc }) => {
       let suffix = Object.keys(draft.settings[which]).length;

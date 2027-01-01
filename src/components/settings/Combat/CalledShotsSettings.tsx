@@ -10,6 +10,7 @@ import { InputGrid } from "../../inputs/InputGrid";
 import { Toggle } from "../../inputs/Toggle";
 import { Translate } from "../../Translate";
 import { ModifyContext, StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsGridField } from "../SettingsGridField";
 import { SettingsNote } from "../SettingsNote";
 import type { Setters } from "../types";
@@ -39,14 +40,17 @@ export const CalledShotsSettings = ({ setters }: { setters: Setters }) => {
   return (
     <div data-testid="called-shots-settings">
       <InputGrid>
-        <SettingsGridField label="Use called shots?">
+        <SettingsGridField setting="useCalledShots" label="Use called shots?">
           <Toggle
             checked={settings.useCalledShots}
             onChange={setters.useCalledShots}
           />
         </SettingsGridField>
         {settings.useCalledShots && (
-          <SettingsGridField label="Ability for unarmed attacks">
+          <SettingsGridField
+            setting="unarmedAbility"
+            label="Ability for unarmed attacks"
+          >
             <AsyncTextInput
               value={settings.unarmedAbility}
               onChange={setters.unarmedAbility}
@@ -69,7 +73,8 @@ export const CalledShotsSettings = ({ setters }: { setters: Setters }) => {
             })}
           >
             <b>
-              <Translate>Location</Translate>
+              <Translate>Location</Translate>{" "}
+              <SettingBadge setting="calledShotLocations" />
             </b>
             {numberColumns.map(({ key, label }) => (
               <b key={key}>

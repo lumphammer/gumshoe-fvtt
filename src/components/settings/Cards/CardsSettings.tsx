@@ -4,6 +4,7 @@ import { InputGrid } from "../../inputs/InputGrid";
 import { Toggle } from "../../inputs/Toggle";
 import { Translate } from "../../Translate";
 import { StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsGridField } from "../SettingsGridField";
 import type { Setters } from "../types";
 import { Categories } from "./Categories";
@@ -26,14 +27,15 @@ export const CardsSettings = ({ setters }: CardsSettingsProps) => {
       })}
     >
       <InputGrid>
-        <SettingsGridField label="Use cards?">
+        <SettingsGridField setting="useCards" label="Use cards?">
           <Toggle checked={settings.useCards} onChange={setters.useCards} />
         </SettingsGridField>
       </InputGrid>
       {settings.useCards && (
         <>
           <h3>
-            <Translate>Card categories</Translate>
+            <Translate>Card categories</Translate>{" "}
+            <SettingBadge setting="cardCategories" />
           </h3>
           <Categories className={css({ flex: "[1]", minHeight: "10em" })} />
         </>

@@ -1,8 +1,10 @@
 import { type AnyStep, Link } from "@lumphammer/minirouter";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { FaChevronRight } from "react-icons/fa6";
 
 import { Translate } from "../Translate";
+import { ComparisonContext, getStatusUnder } from "./compareWithPreset";
+import { SettingStatusBadge } from "./SettingStatusBadge";
 import { displayText, mutedText, row } from "../../styled-system/recipes";
 import { css, cx } from "../../styled-system/css";
 
@@ -26,6 +28,7 @@ export const SettingsMenuLink = ({
   summary,
   icon,
 }: SettingsMenuLinkProps) => {
+  const comparison = useContext(ComparisonContext);
   return (
     <Link
       to={to}
@@ -66,7 +69,10 @@ export const SettingsMenuLink = ({
             }),
           )}
         >
-          <Translate>{label}</Translate>
+          <Translate>{label}</Translate>{" "}
+          <SettingStatusBadge
+            status={comparison && getStatusUnder(comparison, to.direction)}
+          />
         </span>
         {description && (
           <span

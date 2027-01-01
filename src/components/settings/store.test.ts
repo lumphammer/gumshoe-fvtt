@@ -727,3 +727,59 @@ describe("reducer", () => {
     expect(onErrorFn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("resetToPreset", () => {
+  const preset = {
+    ...pathOfCthulhuPreset,
+    useBoost: true,
+    pillarLossStat: "sanityLost",
+    pcStats: { sanityLost: { name: "Sanity lost", default: 0 } },
+  };
+  const { reducer, creators } = createSystemSlice({
+    log: vi.fn(),
+    onError: (e) => {
+      throw e;
+    },
+  });
+
+  it("only changes the settings it's given", () => {
+    const { settings } = reducer(
+      initialState,
+      creators.resetToPreset({ values: preset, keys: ["useBoost"] }),
+    );
+    expect(settings).toEqual({ ...initialState.settings, useBoost: true });
+  });
+
+  it("doesn't leave pillars using a stat that's gone", () => {
+    const state = {
+      settings: { ...initialState.settings, pillarLossStat: "pcStat0" },
+    };
+    const { settings } = reducer(
+      state,
+      creators.resetToPreset({ values: preset, keys: ["pcStats"] }),
+    );
+    expect(settings.pcStats).toEqual(preset.pcStats);
+    expect(settings.pillarLossStat).toBe("sanityLost");
+  });
+
+  it("leaves the preset itself alone", () => {
+    for (const action of [
+      creators.resetToPreset({ values: preset, keys: ["pcStats"] }),
+      creators.applyPreset({ preset, presetId: "test" }),
+    ]) {
+      const { settings } = reducer(initialState, action);
+      expect(settings.pcStats).toEqual(preset.pcStats);
+      expect(settings.pcStats).not.toBe(preset.pcStats);
+    }
+    expect(Object.isFrozen(preset.pcStats)).toBe(false);
+    expect(Object.isFrozen(preset.pcStats.sanityLost)).toBe(false);
+  });
+
+  it("leaves alone what presets don't have", () => {
+    const { settings } = reducer(
+      initialState,
+      creators.resetToPreset({ values: preset, keys: ["customThemePath"] }),
+    );
+    expect(settings).toEqual(initialState.settings);
+  });
+});

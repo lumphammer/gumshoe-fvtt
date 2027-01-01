@@ -13,14 +13,20 @@ export const NetworkContactsSettings = ({ setters }: { setters: Setters }) => {
 
   return (
     <InputGrid>
-      <SettingsGridField label="Use Network contacts?">
+      <SettingsGridField
+        setting="useNetworkContacts"
+        label="Use Network contacts?"
+      >
         <Toggle
           checked={settings.useNetworkContacts}
           onChange={setters.useNetworkContacts}
         />
       </SettingsGridField>
       {settings.useNetworkContacts && (
-        <SettingsGridField label="Name of Network ability">
+        <SettingsGridField
+          setting="networkAbility"
+          label="Name of Network ability"
+        >
           <AsyncTextInput
             value={settings.networkAbility}
             onChange={setters.networkAbility}
