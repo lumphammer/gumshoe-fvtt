@@ -123,7 +123,7 @@ test("withdrawing a test gives the point back too", async ({
   const { actorId, player, sheet } = await setUpPlayerTest(
     page,
     joinAs,
-    "Waverer",
+    "Ditherer",
   );
   await updateAbility(page, actorId, "Athletics", { rating: 8, pool: 8 });
   await buyExtraDie(sheet);
