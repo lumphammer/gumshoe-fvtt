@@ -279,6 +279,27 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         "card category ID",
       );
     },
+    /** Put some of the settings back to what a preset has. */
+    resetToPreset: (
+      { settings }: State,
+      { preset, keys }: { preset: PresetV1; keys: (keyof SettingsDict)[] },
+    ) => {
+      const values: Partial<SettingsDict> = resolvePresetSettings(preset);
+      const reset = (key: keyof SettingsDict) => {
+        if (Object.hasOwn(values, key)) {
+          Object.assign(settings, { [key]: values[key] });
+        }
+      };
+      keys.forEach(reset);
+      if (
+        settings.pillarLossStat !== "" &&
+        !Object.hasOwn(settings.pcStats, settings.pillarLossStat) &&
+        keys.includes("pcStats")
+      ) {
+        // it was one of the GM's stats, which has gone
+        reset("pillarLossStat");
+      }
+    },
     addStat: (draft: State, { which }: { which: PcOrNpc }) => {
       let suffix = Object.keys(draft.settings[which]).length;
       while (Object.hasOwn(draft.settings[which], `stat${suffix}`)) {

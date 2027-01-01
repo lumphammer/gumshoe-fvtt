@@ -16,7 +16,10 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
   return (
     <>
       <InputGrid>
-        <SettingsGridField label="Use Sources of Stability?">
+        <SettingsGridField
+          setting="useSourcesOfStability"
+          label="Use Sources of Stability?"
+        >
           <Toggle
             checked={settings.useSourcesOfStability}
             onChange={setters.useSourcesOfStability}
@@ -24,6 +27,7 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
         </SettingsGridField>
         {settings.useSourcesOfStability && (
           <SettingsGridField
+            setting="stabilityPerSource"
             label={<NamedTranslate>StabilityPerSource</NamedTranslate>}
           >
             <AsyncNumberInput
@@ -41,6 +45,7 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
           </SettingsNote>
           <InputGrid>
             <SettingsGridField
+              setting="useSourceTests"
               label={<NamedTranslate>UseSourceTests</NamedTranslate>}
             >
               <Toggle
@@ -49,7 +54,10 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
               />
             </SettingsGridField>
             {settings.useSourceTests && (
-              <SettingsGridField label="Category spent on the test">
+              <SettingsGridField
+                setting="sourceTestSpendCategory"
+                label="Category spent on the test"
+              >
                 <AsyncTextInput
                   value={settings.sourceTestSpendCategory}
                   onChange={setters.sourceTestSpendCategory}

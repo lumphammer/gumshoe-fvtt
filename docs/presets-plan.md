@@ -73,11 +73,16 @@ undecided instead, for when it is.
 
 ## 4. What's modified
 
-- Each setting belongs to one settings page, in a list which TypeScript makes us
-  keep complete. A link is "modified" or "unsaved" if anything under it is, and
-  unsaved wins.
+- "Modified" compares with the preset as it is now, which is what choosing it
+  again would give. Until there's step 5, an updated preset makes settings look
+  modified, so release the two together.
+- Each setting belongs to one settings page, in a list (`settingPages.ts`)
+  which TypeScript makes us keep complete. A link is "modified" or "unsaved" if
+  anything under it is, and unsaved wins.
 - The overview page shows each setting's preset, saved and unsaved values, and
-  links to its page.
+  links to its page. The number of changes at the top of the window goes to it.
+- Any of them can be reset to the preset's value from there. Like any other
+  change, it isn't saved until they say so.
 - Lists count as one setting, and differ or don't. The overview says what's
   been added, removed and changed.
 

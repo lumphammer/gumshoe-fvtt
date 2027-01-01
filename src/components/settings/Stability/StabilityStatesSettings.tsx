@@ -13,6 +13,7 @@ import { Toggle } from "../../inputs/Toggle";
 import { Translate } from "../../Translate";
 import { ModifyContext, StateContext } from "../contexts";
 import { SettingsGridField } from "../SettingsGridField";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsNote } from "../SettingsNote";
 import type { Setters } from "../types";
 import { NamedTranslate } from "./NamedTranslate";
@@ -41,6 +42,7 @@ export const StabilityStatesSettings = ({ setters }: { setters: Setters }) => {
     <>
       <InputGrid>
         <SettingsGridField
+          setting="useStabilityStates"
           label={<NamedTranslate>UseStabilityStates</NamedTranslate>}
         >
           <Toggle
@@ -52,7 +54,8 @@ export const StabilityStatesSettings = ({ setters }: { setters: Setters }) => {
       {settings.useStabilityStates && (
         <>
           <SettingsNote>
-            <NamedTranslate>StabilityStatesNote</NamedTranslate>
+            <NamedTranslate>StabilityStatesNote</NamedTranslate>{" "}
+            <SettingBadge setting="stabilityStates" />
           </SettingsNote>
           <InputGrid>
             {stabilityStatusStates.map((state) => (

@@ -13,11 +13,14 @@ export const BondsSettings = ({ setters }: { setters: Setters }) => {
 
   return (
     <InputGrid>
-      <SettingsGridField label="Use Bonds?">
+      <SettingsGridField setting="useBonds" label="Use Bonds?">
         <Toggle checked={settings.useBonds} onChange={setters.useBonds} />
       </SettingsGridField>
       {settings.useBonds && (
-        <SettingsGridField label="Category spent when rebuilding Bonds">
+        <SettingsGridField
+          setting="bondRebuildSpendCategory"
+          label="Category spent when rebuilding Bonds"
+        >
           <AsyncTextInput
             value={settings.bondRebuildSpendCategory}
             onChange={setters.bondRebuildSpendCategory}

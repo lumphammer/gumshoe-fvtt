@@ -11,7 +11,7 @@ export const CustomThemesSettings = ({ setters }: { setters: Setters }) => {
 
   return (
     <InputGrid>
-      <SettingsGridField label="Custom themes path">
+      <SettingsGridField setting="customThemePath" label="Custom themes path">
         <AsyncTextInput
           onChange={setters.customThemePath}
           value={settings.customThemePath}

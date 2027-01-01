@@ -11,19 +11,22 @@ export const PcOptionsSettings = ({ setters }: { setters: Setters }) => {
   const { settings } = useContext(StateContext);
   return (
     <InputGrid>
-      <SettingsGridField label="Occupation Label">
+      <SettingsGridField setting="occupationLabel" label="Occupation Label">
         <AsyncTextInput
           value={settings.occupationLabel}
           onChange={setters.occupationLabel}
         />
       </SettingsGridField>
-      <SettingsGridField label="Generic Occupation">
+      <SettingsGridField setting="genericOccupation" label="Generic Occupation">
         <AsyncTextInput
           onChange={setters.genericOccupation}
           value={settings.genericOccupation}
         />
       </SettingsGridField>
-      <SettingsGridField label="ItemAddedNotifications">
+      <SettingsGridField
+        setting="notifyItemAddedToActor"
+        label="ItemAddedNotifications"
+      >
         <Toggle
           checked={settings.notifyItemAddedToActor}
           onChange={setters.notifyItemAddedToActor}

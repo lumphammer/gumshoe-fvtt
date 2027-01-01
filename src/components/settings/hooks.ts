@@ -61,6 +61,7 @@ export const useSettingsState = () => {
     dispatch,
     isDirty,
     hasChanges,
+    savedState,
     markSaved,
     modify,
   };

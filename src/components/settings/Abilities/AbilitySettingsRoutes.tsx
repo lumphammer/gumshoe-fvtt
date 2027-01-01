@@ -3,6 +3,7 @@ import { useContext } from "react";
 import { Translate } from "../../Translate";
 import { SlideInNestedPanelRoute } from "../../nestedPanels/SlideInNestedPanelRoute";
 import { StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsNote } from "../SettingsNote";
 import type { Setters } from "../types";
 import { InputGrid } from "../../inputs/InputGrid";
@@ -40,7 +41,10 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
         margin="0em"
       >
         <InputGrid>
-          <SettingsGridField label="Show investigative abilities as">
+          <SettingsGridField
+            setting="investigativeAbilityLayout"
+            label="Show investigative abilities as"
+          >
             <AbilityLayoutSelect
               value={settings.investigativeAbilityLayout}
               onChange={setters.investigativeAbilityLayout}
@@ -48,7 +52,8 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
           </SettingsGridField>
         </InputGrid>
         <SettingsNote>
-          <Translate>AbilityCategoriesNote</Translate>
+          <Translate>AbilityCategoriesNote</Translate>{" "}
+          <SettingBadge setting="investigativeAbilityCategories" />
         </SettingsNote>
         <AbilityCategoriesSettings
           which="investigativeAbilityCategories"
@@ -61,7 +66,10 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
         margin="0em"
       >
         <InputGrid>
-          <SettingsGridField label="Show general abilities as">
+          <SettingsGridField
+            setting="generalAbilityLayout"
+            label="Show general abilities as"
+          >
             <AbilityLayoutSelect
               value={settings.generalAbilityLayout}
               onChange={setters.generalAbilityLayout}
@@ -69,7 +77,8 @@ export const AbilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
           </SettingsGridField>
         </InputGrid>
         <SettingsNote>
-          <Translate>AbilityCategoriesNote</Translate>
+          <Translate>AbilityCategoriesNote</Translate>{" "}
+          <SettingBadge setting="generalAbilityCategories" />
         </SettingsNote>
         <AbilityCategoriesSettings
           which="generalAbilityCategories"

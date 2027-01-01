@@ -23,6 +23,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
     <>
       <InputGrid>
         <SettingsGridField
+          setting="useStabilityRules"
           label={<NamedTranslate>UseStabilityRules</NamedTranslate>}
         >
           <Toggle
@@ -33,6 +34,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
         {settings.useStabilityRules && (
           <>
             <SettingsGridField
+              setting="stabilityAbility"
               label={<NamedTranslate>NameOfStabilityAbility</NamedTranslate>}
             >
               <AsyncTextInput
@@ -41,6 +43,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
               />
             </SettingsGridField>
             <SettingsGridField
+              setting="useSanityRules"
               label={<NamedTranslate>UseSanityRules</NamedTranslate>}
             >
               <Toggle
@@ -51,6 +54,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
             {settings.useSanityRules && (
               <>
                 <SettingsGridField
+                  setting="sanityAbility"
                   label={<NamedTranslate>NameOfSanityAbility</NamedTranslate>}
                 >
                   <AsyncTextInput
@@ -59,6 +63,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
                   />
                 </SettingsGridField>
                 <SettingsGridField
+                  setting="sanityCapAbility"
                   label={<NamedTranslate>SanityRatingCappedBy</NamedTranslate>}
                 >
                   <AsyncTextInput
@@ -67,6 +72,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
                   />
                 </SettingsGridField>
                 <SettingsGridField
+                  setting="sanityCapBase"
                   label={<NamedTranslate>BaseSanityCap</NamedTranslate>}
                 >
                   <AsyncNumberInput

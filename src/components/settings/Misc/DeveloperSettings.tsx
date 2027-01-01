@@ -11,7 +11,10 @@ export const DeveloperSettings = ({ setters }: { setters: Setters }) => {
 
   return (
     <InputGrid>
-      <SettingsGridField label="Debug translations?">
+      <SettingsGridField
+        setting="debugTranslations"
+        label="Debug translations?"
+      >
         <Toggle
           checked={settings.debugTranslations}
           onChange={setters.debugTranslations}

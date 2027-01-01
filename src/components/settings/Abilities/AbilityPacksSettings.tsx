@@ -8,6 +8,7 @@ import { Toggle } from "../../inputs/Toggle";
 import { getTranslated } from "../../../functions/getTranslated";
 import { Translate } from "../../Translate";
 import { StateContext } from "../contexts";
+import { SettingBadge } from "../SettingStatusBadge";
 import { SettingsEmptyState } from "../SettingsEmptyState";
 import type { Setters } from "../types";
 import {
@@ -138,7 +139,8 @@ export const AbilityPacksSettings = ({
         <span className={css({ whiteSpace: "nowrap", opacity: 0.75 })}>
           <Translate values={{ Count: selectedCount.toString() }}>
             CountSelected
-          </Translate>
+          </Translate>{" "}
+          <SettingBadge setting={which} />
         </span>
       </div>
       {visiblePacks.length === 0 && (
