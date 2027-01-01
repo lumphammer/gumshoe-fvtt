@@ -745,7 +745,7 @@ describe("resetToPreset", () => {
   it("only changes the settings it's given", () => {
     const { settings } = reducer(
       initialState,
-      creators.resetToPreset({ preset, keys: ["useBoost"] }),
+      creators.resetToPreset({ values: preset, keys: ["useBoost"] }),
     );
     expect(settings).toEqual({ ...initialState.settings, useBoost: true });
   });
@@ -756,16 +756,29 @@ describe("resetToPreset", () => {
     };
     const { settings } = reducer(
       state,
-      creators.resetToPreset({ preset, keys: ["pcStats"] }),
+      creators.resetToPreset({ values: preset, keys: ["pcStats"] }),
     );
     expect(settings.pcStats).toEqual(preset.pcStats);
     expect(settings.pillarLossStat).toBe("sanityLost");
   });
 
+  it("leaves the preset itself alone", () => {
+    for (const action of [
+      creators.resetToPreset({ values: preset, keys: ["pcStats"] }),
+      creators.applyPreset({ preset, presetId: "test" }),
+    ]) {
+      const { settings } = reducer(initialState, action);
+      expect(settings.pcStats).toEqual(preset.pcStats);
+      expect(settings.pcStats).not.toBe(preset.pcStats);
+    }
+    expect(Object.isFrozen(preset.pcStats)).toBe(false);
+    expect(Object.isFrozen(preset.pcStats.sanityLost)).toBe(false);
+  });
+
   it("leaves alone what presets don't have", () => {
     const { settings } = reducer(
       initialState,
-      creators.resetToPreset({ preset, keys: ["systemPreset"] }),
+      creators.resetToPreset({ values: preset, keys: ["customThemePath"] }),
     );
     expect(settings).toEqual(initialState.settings);
   });

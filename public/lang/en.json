@@ -1074,6 +1074,7 @@
   "investigator.NothingHasBeenChanged": "Nothing has been changed.",
   "investigator.ResetToPreset": "Reset to preset",
   "investigator.ResetSettingToPreset": "Reset to preset: {Setting}",
+  "investigator.ResetPCStatsFirst": "The preset's stat isn't one of the PC stats. Reset those first.",
   "investigator.SameAsThePreset": "Same as the preset",
   "investigator.Setting": "Setting",
   "investigator.Preset": "Preset",

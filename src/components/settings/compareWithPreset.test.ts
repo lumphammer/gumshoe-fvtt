@@ -60,14 +60,43 @@ describe("compareWithPreset", () => {
     expect(getStatusUnder(comparison, actorSettings)).toBeUndefined();
   });
 
-  it("only minds the order of a selection if it's unsaved", () => {
+  it("minds the order of combat abilities, as the first is the default", () => {
     const saved = {
       ...applied,
       combatAbilities: [...applied.combatAbilities].reverse(),
     };
-    expect(getChangedFields(compareWithPreset(saved, saved, presets))).toEqual(
-      [],
-    );
+    expect(getChangedFields(compareWithPreset(saved, saved, presets))).toEqual([
+      { setting: "combatAbilities", status: "modified" },
+    ]);
+  });
+
+  it("leaves out what isn't valid in a module's preset", () => {
+    const broken = {
+      ...pathOfCthulhuPreset,
+      zeroRatedTests: null,
+      useBoost: "yes",
+      useMastery: !applied.useMastery,
+    } as unknown as typeof pathOfCthulhuPreset;
+    const comparison = compareWithPreset(applied, applied, {
+      [presetId]: broken,
+    });
+    expect(comparison.preset).not.toHaveProperty("zeroRatedTests");
+    expect(comparison.preset).not.toHaveProperty("useBoost");
+    expect(getChangedFields(comparison)).toEqual([
+      { setting: "useMastery", status: "modified" },
+    ]);
+  });
+
+  it("doesn't mind the order of a selection", () => {
+    const havenExcludedAbilities = ["Health", "Magic"];
+    const other = { ...pathOfCthulhuPreset, havenExcludedAbilities };
+    const saved = {
+      ...applied,
+      havenExcludedAbilities: [...havenExcludedAbilities].reverse(),
+    };
+    expect(
+      getChangedFields(compareWithPreset(saved, saved, { [presetId]: other })),
+    ).toEqual([]);
   });
 
   it("counts both automatic fire settings as one", () => {

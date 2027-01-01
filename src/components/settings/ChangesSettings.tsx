@@ -79,9 +79,10 @@ export const ChangesSettings = ({
   const columnCount = 2 + (preset ? 2 : 0) + (hasUnsaved ? 1 : 0);
 
   const reset = (setting: PageSetting) => {
+    if (!preset) return;
     dispatch(
       store.creators.resetToPreset({
-        preset: presets[settings.systemPreset],
+        values: preset,
         keys: getFieldSettings(setting),
       }),
     );
@@ -165,6 +166,12 @@ export const ChangesSettings = ({
                   saved,
                   settings,
                 ];
+                // a stat which the GM has removed, or given another ID
+                const isStatMissing =
+                  setting === "pillarLossStat" &&
+                  typeof preset?.pillarLossStat === "string" &&
+                  preset.pillarLossStat !== "" &&
+                  !Object.hasOwn(settings.pcStats, preset.pillarLossStat);
                 // lists say how they're different from this
                 const base = inPreset ? preset : saved;
                 const sameAsPreset = (values: SettingsComparison["saved"]) =>
@@ -236,7 +243,12 @@ export const ChangesSettings = ({
                           isModified(key, settings[key], preset),
                         ) && (
                           <ToolbarButton
-                            title={getTranslated("Reset to preset")}
+                            disabled={isStatMissing}
+                            title={getTranslated(
+                              isStatMissing
+                                ? "ResetPCStatsFirst"
+                                : "Reset to preset",
+                            )}
                             aria-label={getTranslated("ResetSettingToPreset", {
                               Setting: label,
                             })}

@@ -113,3 +113,32 @@ test("the list of changes links to their pages", async ({ page }) => {
     app.locator('nav[aria-label="Breadcrumbs"] [aria-current="page"]'),
   ).toHaveText("Notes Fields", { ignoreCase: true });
 });
+
+test("a stat for Pillars can't be reset to one that isn't there", async ({
+  page,
+}) => {
+  // (no built-in preset has one)
+  await page.evaluate(() => {
+    CONFIG.Investigator!.installPreset("e2ePillars", {
+      schemaVersion: "v1",
+      displayName: "E2e pillars",
+      pcStats: { mythos: { name: "Mythos", default: 0 } },
+      pillarLossStat: "mythos",
+    } as never);
+    return CONFIG.Investigator!.applyPreset!("e2ePillars");
+  });
+  await setSettings(page, {
+    pcStats: { other: { name: "Other", default: 0 } },
+    pillarLossStat: "other",
+  });
+  const app = await openSystemSettings(page);
+  await app.getByRole("status").getByRole("link").click();
+  const pillarRow = app.getByTestId("change-pillarLossStat");
+  await expect(pillarRow.getByRole("cell").first()).toHaveText("Mythos");
+  await expect(pillarRow.getByRole("button")).toBeDisabled();
+  // the stats take it with them
+  await app.getByTestId("change-pcStats").getByRole("button").click();
+  await app.getByRole("button", { name: "Apply changes" }).click();
+  await expect(app.getByRole("status")).toHaveText("No modifications");
+  expect(await getSetting(page, "pillarLossStat")).toBe("mythos");
+});

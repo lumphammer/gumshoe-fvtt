@@ -1,6 +1,10 @@
+/** properties holding records whose order is the GM's choice */
+const orderedRecords = new Set(["fields"]);
+
 /**
  * A setting's value with what doesn't matter taken out: the order of an
- * object's properties, and properties which are there but undefined.
+ * object's properties (but not of an equipment category's fields), and
+ * properties which are there but undefined.
  */
 const normalize = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(normalize);
@@ -9,7 +13,12 @@ const normalize = (value: unknown): unknown => {
     Object.entries(value)
       .filter(([, v]) => v !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([k, v]) => [k, normalize(v)]),
+      .map(([k, v]) => [
+        k,
+        orderedRecords.has(k) && typeof v === "object" && v !== null
+          ? Object.entries(v).map(normalize)
+          : normalize(v),
+      ]),
   );
 };
 

@@ -231,8 +231,8 @@ export const settingPages: Record<PageSetting, SettingInfo> = {
   },
   combatAbilities: {
     page: [combatSettings, combat.combatAbilities],
+    // (in order: the first is what new characters and weapons start with)
     label: "Combat abilities",
-    isUnordered: true,
   },
   useCalledShots: {
     page: [combatSettings, combat.calledShots],

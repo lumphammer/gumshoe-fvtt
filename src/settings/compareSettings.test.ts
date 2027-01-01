@@ -33,6 +33,16 @@ describe("isSameSetting", () => {
     expect(isSameSetting(a, b, true)).toBe(false);
   });
 
+  it("minds the order of an equipment category's fields", () => {
+    const a = { name: "A", type: "string" };
+    const b = { name: "B", type: "string" };
+    const before = { weapon: { name: "Weapon", fields: { a, b } } };
+    const after = { weapon: { name: "Weapon", fields: { b, a } } };
+    expect(isSameSetting(before, structuredClone(before), true)).toBe(true);
+    expect(isSameSetting(before, after, true)).toBe(false);
+    expect(getListChanges(before, after)?.changed).toEqual(["Weapon"]);
+  });
+
   it("counts repeated items", () => {
     expect(isSameSetting(["a", "a"], ["a"], false)).toBe(false);
   });

@@ -3,7 +3,7 @@ import { useContext } from "react";
 
 import { customSystem } from "../../constants";
 import { getTranslated } from "../../functions/getTranslated";
-import { assertGame } from "../../functions/isGame";
+import { useItemPacks } from "../../hooks/useItemPacks";
 import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { getAutofireRules } from "../../module/attacks/marginAutofire";
 import type { ZeroRatedRules } from "../../module/zeroRated/rules";
@@ -46,11 +46,6 @@ const zeroRatedLabels = [
 
 const Lines = ({ lines }: { lines: string[] }) =>
   lines.map((line, i) => <div key={i}>{line}</div>);
-
-const getPackName = (collection: string) => {
-  assertGame(game);
-  return game.packs.get(collection)?.metadata.label ?? collection;
-};
 
 const formatSimple = (value: unknown): string => {
   if (typeof value === "boolean") return getTranslated(value ? "On" : "Off");
@@ -101,6 +96,15 @@ const ListValue = ({
   value: unknown;
   base: unknown;
 }) => {
+  const itemPacks = useItemPacks();
+  // two modules' packs can have the same name
+  const getPackName = (collection: string) => {
+    const label = itemPacks.find(({ id }) => id === collection)?.label;
+    if (label === undefined) return collection;
+    return itemPacks.some((p) => p.id !== collection && p.label === label)
+      ? `${label} (${collection})`
+      : label;
+  };
   const changes = base === value ? undefined : getListChanges(base, value);
   if (!changes) {
     const count = getListItems(value)?.length ?? 0;
