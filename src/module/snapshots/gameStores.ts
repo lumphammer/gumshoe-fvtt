@@ -39,6 +39,48 @@ export const getItemPacksStore = once(() =>
   ),
 );
 
+/** What's shown of an adventure in a compendium */
+export type AdventureView = {
+  id: string;
+  /** its compendium's collection id ("package.pack") */
+  pack: string;
+  name: string;
+  /** what its compendium came with: a module's title, or nothing */
+  source: string | undefined;
+  /** whether it's been imported into this world */
+  imported: boolean;
+};
+
+/** The adventures in every compendium (of active modules), by name. */
+export const getAdventuresStore = once(() => {
+  const isImports = (setting: Setting.Implementation) =>
+    setting.key === "core.adventureImports";
+  return createHookStore((): AdventureView[] => {
+    const { packs, modules, settings } = game as foundry.Game;
+    // by uuid
+    const imports: object = settings.get("core", "adventureImports") ?? {};
+    return packs
+      .filter((pack) => pack.metadata.type === "Adventure")
+      .flatMap((pack) =>
+        pack.index.map(({ _id, name, uuid }) => ({
+          id: _id,
+          pack: pack.collection,
+          name: name ?? "",
+          source: modules.get(pack.metadata.packageName)?.title,
+          imported: Object.hasOwn(imports, uuid),
+        })),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [
+    onHook("renderCompendiumDirectory"),
+    onHook("createAdventure"),
+    onHook("updateAdventure"),
+    onHook("deleteAdventure"),
+    onHook("createSetting", isImports),
+    onHook("updateSetting", isImports),
+  ]);
+});
+
 /** Whether there's an active GM, to make changes for players */
 export const getHasActiveGMStore = once(() =>
   createHookStore(

@@ -22,7 +22,11 @@ async function makeNewWorld(page: Page) {
       await collection.documentClass.deleteDocuments(ids as never);
     }
   });
-  await setSettings(page, { firstRun: true, awaitingPresetChoice: false });
+  await setSettings(page, {
+    firstRun: true,
+    awaitingPresetChoice: false,
+    showNewWorldPage: false,
+  });
   await reloadGame(page);
   await expect.poll(() => getSetting(page, "firstRun")).toBe(false);
 }
@@ -82,8 +86,12 @@ test("a new world's GM is shown where to choose their game", async ({
   // and it's not asked again
   await reloadGame(page);
   await expect(tabBadge(page)).toHaveCount(0);
+  // but the page is still there, until they're done with it
   const again = await openSystemSettings(page);
+  await again.getByTestId("settings-menu").getByText(pageTitle).click();
+  await again.getByRole("button", { name: "I’m done with this page" }).click();
   await expect(again.getByTestId("settings-menu")).not.toContainText(pageTitle);
+  expect(await getSetting(page, "showNewWorldPage")).toBe(false);
   await again.getByRole("button", { name: "Cancel" }).click();
 });
 
@@ -143,4 +151,45 @@ test("modules with presets which aren't turned on are pointed out", async ({
   ]);
   await app.getByRole("button", { name: "Manage modules" }).click();
   await expect(page.locator("#module-management")).toBeVisible();
+});
+
+test("a new world's GM can import adventures once they've chosen", async ({
+  page,
+}) => {
+  await setSettings(page, {
+    awaitingPresetChoice: true,
+    showNewWorldPage: true,
+  });
+  await page.evaluate(async () => {
+    const pack =
+      await foundry.documents.collections.CompendiumCollection.createCompendium(
+        { label: "E2E adventures", type: "Adventure" } as never,
+      );
+    await Adventure.create(
+      { name: "The e2e affair" },
+      { pack: pack.collection },
+    );
+  });
+  try {
+    const app = await openSystemSettings(page);
+    await app.getByTestId("settings-menu").getByText(pageTitle).click();
+    const adventure = app
+      .getByRole("listitem")
+      .filter({ hasText: "The e2e affair" });
+    await expect(adventure).toBeVisible();
+    await expect(adventure.getByRole("button")).toHaveCount(0);
+
+    await app.getByRole("group").getByText("Ashen Stars (built-in)").click();
+    await app.getByRole("button", { name: "Apply changes" }).click();
+    await adventure.getByRole("button").click();
+    const importer = page.locator(".adventure-importer");
+    await expect(importer).toContainText("The e2e affair");
+    await importer.getByRole("button", { name: "Import Adventure" }).click();
+    await expect(adventure).toContainText("Imported");
+    await app.getByRole("button", { name: "Save changes" }).click();
+  } finally {
+    await page.evaluate(async () => {
+      await game.packs.get("world.e2e-adventures")?.deleteCompendium();
+    });
+  }
 });

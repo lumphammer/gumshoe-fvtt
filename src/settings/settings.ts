@@ -504,6 +504,18 @@ export const settings = {
   }),
 
   /**
+   * Whether the page for setting up a new world is in the settings menu: from
+   * the first run, until the GM says they're done with it.
+   */
+  showNewWorldPage: createSettingBoolean({
+    key: "showNewWorldPage",
+    name: "Show the page for setting up a new world?",
+    default: false,
+    exportable: false,
+    managedBySettingsForm: false,
+  }),
+
+  /**
    * Whether we've asked the GM of a Trail of Cthulhu world from before the
    * preset had Stability and Sanity rules whether to turn them on.
    */

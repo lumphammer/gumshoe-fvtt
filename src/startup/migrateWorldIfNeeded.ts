@@ -69,6 +69,7 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     // (Before clearing `firstRun`, so that if we're interrupted, we do it
     // again next time.)
     await settings.awaitingPresetChoice.set(true);
+    await settings.showNewWorldPage.set(true);
     const preset = runtimeConfig.presets[defaultSystemPreset];
     await applyPresetSettings(preset);
     await settings.presetBaseline.set(

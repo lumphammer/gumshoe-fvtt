@@ -65,8 +65,10 @@ undecided instead, for when it is.
 ## 3. Trail's setup
 
 - Its presets show on the page without it doing anything.
-- The page lists adventures in active modules' compendiums too.
-- Ship its changelog as `changelog.md`, which is where Big Bad Module Manager
+- The page lists adventures in active modules' compendiums too, which open
+  Foundry's importer once a game's been chosen. So it stays in the menu after
+  that (`showNewWorldPage`), until the GM says they're done with it.
+- Ship its changelog as `CHANGELOG.md`, which is where Big Bad Module Manager
   looks. It has nothing else for us to integrate with.
 
 ## 4. What's modified

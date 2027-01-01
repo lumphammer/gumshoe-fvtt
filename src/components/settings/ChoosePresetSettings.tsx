@@ -1,5 +1,6 @@
+import { useNavigationContext } from "@lumphammer/minirouter";
 import { useContext, useEffect, useId, useState } from "react";
-import { FaCircleDot, FaCubes, FaRegCircle } from "react-icons/fa6";
+import { FaCheck, FaCircleDot, FaCubes, FaRegCircle } from "react-icons/fa6";
 
 import { getInactivePresetModules } from "../../functions/getInactivePresetModules";
 import { assertGame } from "../../functions/isGame";
@@ -13,30 +14,16 @@ import {
   usageStatsConfig,
 } from "../../startup/installUsageStats";
 import { css, cx } from "../../styled-system/css";
-import {
-  badge,
-  displayText,
-  mutedText,
-  row,
-  sectionHeading,
-} from "../../styled-system/recipes";
+import { badge, mutedText, row } from "../../styled-system/recipes";
 import { markAsked } from "../../usageStats/usageStats";
 import { Button } from "../inputs/Button";
 import { Translate } from "../Translate";
 import { DispatchContext, StateContext } from "./contexts";
 import { UsageStatsSettings } from "./Misc/UsageStatsSettings";
+import { NewWorldAdventures } from "./NewWorldAdventures";
+import { newWorldHeading } from "./newWorldHeading";
 import { SettingsNote } from "./SettingsNote";
 import { store } from "./store";
-
-const headingClass = cx(
-  sectionHeading(),
-  displayText({ size: "lg" }),
-  css({
-    width: "100%",
-    margin: 0,
-    padding: "0.25em 0",
-  }),
-);
 
 /** Foundry's own window for it, which knows what depends on what. */
 const openModuleManagement = () => {
@@ -61,11 +48,18 @@ const getModuleTitle = (presetId: string) => {
 export const ChoosePresetSettings = ({
   settingsBefore,
   onFirstChoice,
+  isChoiceSaved,
+  onDone,
 }: {
   /** the settings as they were before choosing anything here */
   settingsBefore: SettingsDict | null;
   onFirstChoice: (settingsBefore: SettingsDict) => void;
+  /** whether there's a choice of game which has been saved */
+  isChoiceSaved: boolean;
+  /** take this page out of the menu */
+  onDone: () => Promise<void>;
 }) => {
+  const { navigate } = useNavigationContext();
   const { presets } = useRuntimeRegistries();
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
@@ -124,7 +118,7 @@ export const ChoosePresetSettings = ({
       </SettingsNote>
       {inactiveModules.length > 0 && (
         <section className={css({ marginBottom: "1em" })}>
-          <h2 className={headingClass}>
+          <h2 className={newWorldHeading}>
             <Translate>ModulesNotTurnedOn</Translate>
           </h2>
           <p className={css({ margin: "0.5em 0" })}>
@@ -140,6 +134,8 @@ export const ChoosePresetSettings = ({
           </Button>
         </section>
       )}
+      {/* what they'll have come back for */}
+      {isChoiceSaved && <NewWorldAdventures isReady />}
       {groups.map(({ label, presetIds }) => (
         <fieldset
           key={label}
@@ -150,7 +146,7 @@ export const ChoosePresetSettings = ({
             minWidth: 0,
           })}
         >
-          <legend className={headingClass}>
+          <legend className={newWorldHeading}>
             <Translate>{label}</Translate>
           </legend>
           {presetIds.map((presetId) => {
@@ -219,13 +215,24 @@ export const ChoosePresetSettings = ({
           })}
         </fieldset>
       ))}
+      {!isChoiceSaved && <NewWorldAdventures isReady={false} />}
       {askAboutUsageStats && (
         <section>
-          <h2 className={headingClass}>
+          <h2 className={newWorldHeading}>
             <Translate>UsageStatsTitle</Translate>
           </h2>
           <UsageStatsSettings />
         </section>
+      )}
+      {isChoiceSaved && (
+        <Button
+          onClick={async () => {
+            await onDone();
+            navigate("root", []);
+          }}
+        >
+          <FaCheck /> <Translate>DoneWithThisPage</Translate>
+        </Button>
       )}
     </div>
   );

@@ -193,6 +193,10 @@ export const Settings = () => {
   const isChoosingPreset =
     savedState.settings.awaitingPresetChoice ||
     tempState.settings.awaitingPresetChoice;
+  // after that it stays (for its adventures) until they're done with it
+  const [showNewWorldPage, setShowNewWorldPage] = useState(() =>
+    settings.showNewWorldPage.get(),
+  );
 
   // in case they go back to the preset they started with
   const [settingsBeforeChoice, setSettingsBeforeChoice] =
@@ -210,6 +214,11 @@ export const Settings = () => {
         <ChoosePresetSettings
           settingsBefore={settingsBeforeChoice}
           onFirstChoice={setSettingsBeforeChoice}
+          isChoiceSaved={!isChoosingPreset}
+          onDone={async () => {
+            await settings.showNewWorldPage.set(false);
+            setShowNewWorldPage(false);
+          }}
         />
       ),
     },
@@ -390,7 +399,9 @@ export const Settings = () => {
                           data-testid="settings-menu"
                           pages={pages.filter(
                             ({ direction }) =>
-                              direction !== choosePreset || isChoosingPreset,
+                              direction !== choosePreset ||
+                              isChoosingPreset ||
+                              showNewWorldPage,
                           )}
                         />
                       </Region>

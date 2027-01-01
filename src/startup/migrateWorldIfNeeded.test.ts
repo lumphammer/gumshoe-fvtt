@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
     migrationFlags: { get: vi.fn(), set: vi.fn() },
     migrationLastError: { get: vi.fn(), set: vi.fn() },
     awaitingPresetChoice: { get: vi.fn(), set: vi.fn() },
+    showNewWorldPage: { get: vi.fn(), set: vi.fn() },
     presetBaseline: { get: vi.fn(), set: vi.fn() },
     systemMigrationVersion: { get: vi.fn(), set: vi.fn() },
   },
@@ -95,6 +96,7 @@ describe("migrateWorldIfNeeded", () => {
       values: expect.objectContaining({ useStabilityRules: true }),
     });
     expect(mocks.settings.awaitingPresetChoice.set).toHaveBeenCalledWith(true);
+    expect(mocks.settings.showNewWorldPage.set).toHaveBeenCalledWith(true);
     expect(mocks.postNewWorldMessage).toHaveBeenCalledTimes(1);
   });
 
