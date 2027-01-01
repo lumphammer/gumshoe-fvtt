@@ -8,10 +8,13 @@ import { Fragment, type ReactNode, useContext } from "react";
 import { FaChevronRight } from "react-icons/fa6";
 
 import { getTranslated } from "../../functions/getTranslated";
+import { useSettings } from "../../hooks/useSettings";
 import { Translate } from "../Translate";
 import { npcStats, personalDetail } from "./Actors/directions";
 import { cardCategory } from "./Cards/directions";
 import { StateContext } from "./contexts";
+import { settingsHistoryEntry } from "./directions";
+import { formatHistoryTime } from "./historyText";
 import { equipmentCategory, equipmentField } from "./Equipment/directions";
 import { traumaType } from "./Stability/directions";
 import { stat } from "./Stats/directions";
@@ -35,6 +38,7 @@ export const SettingsBreadcrumbs = ({
   className,
 }: SettingsBreadcrumbsProps) => {
   const { settings } = useContext(StateContext);
+  const history = useSettings((s) => s.settingsHistory);
   const { currentStep, childSteps } = useNavigationContext();
   const path = currentStep ? [currentStep, ...childSteps] : [];
 
@@ -48,6 +52,10 @@ export const SettingsBreadcrumbs = ({
       .find(({ direction }) => direction.match(step));
     if (page) {
       return <Translate>{page.label}</Translate>;
+    }
+    if (settingsHistoryEntry.match(step)) {
+      const entry = history.find(({ id }) => id === step.params);
+      return entry ? formatHistoryTime(entry.time) : unnamed;
     }
     if (cardCategory.match(step)) {
       return settings.cardCategories[step.params]?.singleName || unnamed;

@@ -13,7 +13,12 @@ import { Button } from "../../inputs/Button";
 import { InputGrid } from "../../inputs/InputGrid";
 import { TextInput } from "../../inputs/TextInput";
 import { Translate } from "../../Translate";
-import { DirtyContext, DispatchContext, StateContext } from "../contexts";
+import {
+  DirtyContext,
+  DispatchContext,
+  ImportedContext,
+  StateContext,
+} from "../contexts";
 import { SettingsGridField } from "../SettingsGridField";
 import { store } from "../store";
 import { css } from "../../../styled-system/css";
@@ -39,6 +44,7 @@ export const ImportExportSettings = () => {
   const { settings: settingsState } = useContext(StateContext);
   const { presets } = useRuntimeRegistries();
   const isDirty = useContext(DirtyContext);
+  const onImported = useContext(ImportedContext);
 
   const [filename, setFilename] = useState<string>("settings");
 
@@ -89,6 +95,7 @@ export const ImportExportSettings = () => {
         },
       }),
     );
+    onImported();
     ui.notifications?.info("Successfully imported settings");
   };
 

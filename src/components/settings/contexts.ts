@@ -29,6 +29,11 @@ export const DirtyContext = createContext<() => boolean>(() => {
   return false;
 });
 
+/** For saying that what's unsaved has come from a file, for the history */
+export const ImportedContext = createContext<() => void>(() => {
+  systemLogger.warn("ImportedContext used without a provider");
+});
+
 export const ModifyContext = createContext<
   (fn: (state: SettingsDict) => void) => void
 >(() => {

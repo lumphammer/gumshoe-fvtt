@@ -25,6 +25,7 @@ import {
   type PageSetting,
   settingPages,
 } from "./settingPages";
+import { HistoryLink } from "./HistoryLink";
 import { PresetUpdates } from "./PresetUpdates";
 import { SettingsEmptyState } from "./SettingsEmptyState";
 import { SettingsNote } from "./SettingsNote";
@@ -228,6 +229,9 @@ export const ChangesSettings = ({
           ))}
         </table>
       )}
+      <div className={css({ marginTop: "1em" })}>
+        <HistoryLink />
+      </div>
     </div>
   );
 };

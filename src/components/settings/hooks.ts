@@ -6,14 +6,19 @@ import { getSettingsDict } from "../../settings/settings";
 import { StateContext } from "./contexts";
 import { createUseSelectorHook } from "./reducerTools";
 import { store } from "./store";
-import type { Setters } from "./types";
+import type { Setters, State } from "./types";
 
 /**
  * Top-level hook for settings state. This sets up the reducer and temporary
  * state
  */
 export const useSettingsState = () => {
-  const initialState = useMemo(() => ({ settings: getSettingsDict() }), []);
+  const initialState = useMemo(
+    // (the history isn't for changing here, and everything is compared on
+    // every change)
+    (): State => ({ settings: { ...getSettingsDict(), settingsHistory: [] } }),
+    [],
+  );
   const [tempState, dispatch] = useReducer(store.reducer, initialState);
   // what's been saved: the state "unsaved changes" compares against. It moves
   // on when changes are applied without closing.

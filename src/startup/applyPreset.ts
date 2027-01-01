@@ -1,9 +1,10 @@
+import { recordSettingsChange } from "../components/settings/recordSettingsChange";
 import { settingsSaved } from "../constants";
 import { assertGame } from "../functions/isGame";
 import { runtimeConfig } from "../runtime";
 import { makePresetBaseline } from "../settings/presetBaseline";
 import { resolvePresetSettings } from "../settings/resolvePresetSettings";
-import { settings } from "../settings/settings";
+import { getSettingsDict, settings } from "../settings/settings";
 import { applyPresetSettings, listKeys } from "./applyPresetSettings";
 
 const applyPresetNow = async (presetId: string): Promise<void> => {
@@ -86,7 +87,15 @@ let queue: Promise<unknown> = Promise.resolve();
  * undo.
  */
 export const applyPreset = (presetId: string): Promise<void> => {
-  const result = queue.then(() => applyPresetNow(presetId));
+  const result = queue.then(async () => {
+    const before = getSettingsDict();
+    try {
+      await applyPresetNow(presetId);
+    } finally {
+      // (if it failed, some of them may have been written)
+      await recordSettingsChange("applied", before, getSettingsDict());
+    }
+  });
   queue = result.catch(() => undefined);
   return result;
 };

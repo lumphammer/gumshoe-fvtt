@@ -698,8 +698,8 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -138,42 +624,88 @@
-      "offeredTrailOfCthulhuRules": false,
+@@ -139,42 +625,88 @@
+      "settingsHistory": Array [],
       "journalMemories": Object {},
       "cardCategories": Array [],
 -     "useStabilityRules": false,

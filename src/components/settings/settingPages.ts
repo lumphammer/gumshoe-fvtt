@@ -27,6 +27,7 @@ type InternalSetting =
   | "migrationLastError"
   | "offeredTrailOfCthulhuRules"
   | "presetBaseline"
+  | "settingsHistory"
   | "shortNotes"
   | "showNewWorldPage"
   | "systemMigrationVersion";

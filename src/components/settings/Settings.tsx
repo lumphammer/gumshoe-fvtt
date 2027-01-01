@@ -31,7 +31,7 @@ import {
   SettingsSaveError,
 } from "../../settings/saveSettings";
 import type { SettingsDict } from "../../settings/settings";
-import { settings } from "../../settings/settings";
+import { getSettingsDict, settings } from "../../settings/settings";
 import { runtimeConfig } from "../../runtime";
 import { absoluteCover } from "../absoluteCover";
 import { CSSReset } from "../CSSReset";
@@ -50,6 +50,7 @@ import { CombatSettingsRoutes } from "./Combat/CombatSettingsRoutes";
 import {
   DirtyContext,
   DispatchContext,
+  ImportedContext,
   ModifyContext,
   StateContext,
 } from "./contexts";
@@ -68,11 +69,16 @@ import {
   equipmentSettings,
   miscSettings,
   settingsChanges,
+  settingsHistory,
+  settingsHistoryEntry,
   stabilitySettings,
 } from "./directions";
 import { EquipmentSettings } from "./Equipment/EquipmentSettings";
 import { EquipmentSettingsRoutes } from "./Equipment/EquipmentSettingsRoutes";
 import { AttentionBadge } from "./AttentionBadge";
+import { HistoryEntrySettings } from "./HistoryEntrySettings";
+import { HistorySettings } from "./HistorySettings";
+import { recordSettingsChange } from "./recordSettingsChange";
 import { GoToRequestedPage } from "./GoToRequestedPage";
 import { useSettingsState } from "./hooks";
 import { miscPages, useVisibleMiscPages } from "./Misc/miscPages";
@@ -144,6 +150,12 @@ export const Settings = () => {
   const [settingsBeforeChoice, setSettingsBeforeChoice] =
     useState<SettingsDict | null>(null);
 
+  // whether any of what's unsaved came from a file, for the history
+  const isImportedRef = useRef(false);
+  const handleImported = useCallback(() => {
+    isImportedRef.current = true;
+  }, []);
+
   // one save at a time, so an older one can't land after a newer one
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -171,12 +183,25 @@ export const Settings = () => {
     }
     savingRef.current = true;
     setSaving(true);
+    // as they are now, which someone else may have changed
+    const before = getSettingsDict();
+    const written: string[] = [];
+    const getKind = () => {
+      if (isImportedRef.current) return "import";
+      if (state.settings.systemPreset !== before.systemPreset) return "preset";
+      return JSON.stringify(state.settings.presetBaseline) !==
+        JSON.stringify(saved.presetBaseline)
+        ? "update"
+        : "edited";
+    };
+    const kind = getKind();
     const isChanged = (key: string) =>
       JSON.stringify(state.settings[key as keyof SettingsDict]) !==
       JSON.stringify(savedStateRef.current.settings[key as keyof SettingsDict]);
     // after a failure, what did save has to be known, or changing it back and
     // trying again would leave it as it is
     const markKeysSaved = (keys: string[]) => {
+      written.push(...keys);
       markSaved({
         settings: {
           ...savedStateRef.current.settings,
@@ -206,6 +231,7 @@ export const Settings = () => {
       await write(pickBy({ awaitingPresetChoice }, isChanged));
       setSettingsBeforeChoice(null);
       markSaved(state);
+      isImportedRef.current = false;
       Hooks.call(settingsSaved);
       return true;
     } catch (error) {
@@ -216,6 +242,11 @@ export const Settings = () => {
       ui.notifications?.error(message, { permanent: true });
       return false;
     } finally {
+      // (whatever did get saved, even if it wasn't all of it)
+      void recordSettingsChange(kind, before, {
+        ...before,
+        ...pickBy(state.settings, (key) => written.includes(key)),
+      });
       savingRef.current = false;
       setSaving(false);
     }
@@ -368,6 +399,16 @@ export const Settings = () => {
       content: <ChangesSettings pageLabels={pageLabels} />,
       childRoutes: undefined,
     },
+    {
+      direction: settingsHistory,
+      label: "Settings history",
+      content: <HistorySettings />,
+      childRoutes: (
+        <SlideInNestedPanelRoute direction={settingsHistoryEntry} margin="0em">
+          <HistoryEntrySettings pageLabels={pageLabels} />
+        </SlideInNestedPanelRoute>
+      ),
+    },
   ];
 
   // if anything attempts to close the window without our approval, we block it
@@ -384,158 +425,161 @@ export const Settings = () => {
       <ModifyContext.Provider value={modify}>
         <StateContext.Provider value={tempState}>
           <DirtyContext.Provider value={isDirty}>
-            <ComparisonContext.Provider value={comparison}>
-              <CSSReset
-                sheet="freeform"
-                theme={theme}
-                clearsTitlebar
-                className={css({
-                  ...absoluteCover,
-                  display: "flex",
-                  flexDirection: "column",
-                  padding: "0.5em",
-                  // below the full-frame layout's see-through titlebar, not as
-                  // well (`CSSReset`)
-                  paddingTop: "[max(0.5em, var(--inv-titlebar-clearance))]",
-                })}
-              >
-                <ShowBackLinkContext.Provider value={false}>
-                  <Router>
-                    <GoToRequestedPage />
-                    {/* The back button and status float either side of the
+            <ImportedContext.Provider value={handleImported}>
+              <ComparisonContext.Provider value={comparison}>
+                <CSSReset
+                  sheet="freeform"
+                  theme={theme}
+                  clearsTitlebar
+                  className={css({
+                    ...absoluteCover,
+                    display: "flex",
+                    flexDirection: "column",
+                    padding: "0.5em",
+                    // below the full-frame layout's see-through titlebar, not as
+                    // well (`CSSReset`)
+                    paddingTop: "[max(0.5em, var(--inv-titlebar-clearance))]",
+                  })}
+                >
+                  <ShowBackLinkContext.Provider value={false}>
+                    <Router>
+                      <GoToRequestedPage />
+                      {/* The back button and status float either side of the
                   breadcrumbs, which drop below them when they don't fit
                   between. Floats come first so the breadcrumbs flow around
                   them. They're the same height, so the breadcrumbs clear both together. */}
-                    <div
-                      className={css({
-                        display: "flow-root",
-                        padding: "0 0.5em 0.25em 0.5em",
-                      })}
-                    >
-                      <SettingsBackButton
+                      <div
                         className={css({
-                          float: "left",
-                          height: headerFloatHeight,
-                          margin: "0.25em 0.5em 0.25em 0",
+                          display: "flow-root",
+                          padding: "0 0.5em 0.25em 0.5em",
                         })}
-                      />
-                      <ChangesStatus
-                        hasChanges={hasChanges}
+                      >
+                        <SettingsBackButton
+                          className={css({
+                            float: "left",
+                            height: headerFloatHeight,
+                            margin: "0.25em 0.5em 0.25em 0",
+                          })}
+                        />
+                        <ChangesStatus
+                          hasChanges={hasChanges}
+                          className={css({
+                            float: "right",
+                            height: headerFloatHeight,
+                            lineHeight: headerFloatHeight,
+                            margin: "0.25em 0 0.25em 0.5em",
+                            whiteSpace: "nowrap",
+                          })}
+                        />
+                        <SettingsBreadcrumbs
+                          className={css({ display: "inline-block" })}
+                          pages={pages}
+                        />
+                      </div>
+                      <div
                         className={css({
-                          float: "right",
-                          height: headerFloatHeight,
-                          lineHeight: headerFloatHeight,
-                          margin: "0.25em 0 0.25em 0.5em",
-                          whiteSpace: "nowrap",
+                          flex: "[1]",
+                          overflow: "hidden",
+                          position: "relative",
                         })}
-                      />
-                      <SettingsBreadcrumbs
-                        className={css({ display: "inline-block" })}
-                        pages={pages}
-                      />
-                    </div>
-                    <div
+                      >
+                        <UnderPanels>
+                          <Region
+                            className={css({
+                              ...absoluteCover,
+                              overflow: "auto",
+                              padding: 0,
+                            })}
+                          >
+                            <SettingsMenu
+                              data-testid="settings-menu"
+                              pages={[
+                                ...(comparison.updates.length > 0
+                                  ? [changesPage]
+                                  : []),
+                                ...menuPages.filter(
+                                  ({ direction }) =>
+                                    direction !== choosePreset ||
+                                    (isGM &&
+                                      (live.awaitingPresetChoice ||
+                                        live.showNewWorldPage)),
+                                ),
+                              ]}
+                            />
+                          </Region>
+                        </UnderPanels>
+                        {pages.map(
+                          ({ direction, label, content, childRoutes }) => (
+                            <SlideInNestedPanelRoute
+                              key={label}
+                              direction={direction}
+                              margin="0em"
+                              childRoutes={childRoutes}
+                            >
+                              {/* some pages cover their parent, so give them one */}
+                              <div
+                                className={css({
+                                  height: "100%",
+                                  position: "relative",
+                                })}
+                              >
+                                {content}
+                              </div>
+                            </SlideInNestedPanelRoute>
+                          ),
+                        )}
+                      </div>
+                    </Router>
+                  </ShowBackLinkContext.Provider>
+                  <div
+                    className={cx(
+                      surface({ depth: "nested" }),
+                      css({
+                        display: "flex",
+                        flexDirection: "row",
+                        padding: "0.5em",
+                      }),
+                    )}
+                  >
+                    <Button
                       className={css({
                         flex: "[1]",
-                        overflow: "hidden",
-                        position: "relative",
+                        paddingTop: "0.5em",
+                        paddingBottom: "0.5em",
                       })}
+                      onClick={handleClickClose}
                     >
-                      <UnderPanels>
-                        <Region
-                          className={css({
-                            ...absoluteCover,
-                            overflow: "auto",
-                            padding: 0,
-                          })}
-                        >
-                          <SettingsMenu
-                            data-testid="settings-menu"
-                            pages={[
-                              ...(comparison.updates.length > 0
-                                ? [changesPage]
-                                : []),
-                              ...menuPages.filter(
-                                ({ direction }) =>
-                                  direction !== choosePreset ||
-                                  (isGM &&
-                                    (live.awaitingPresetChoice ||
-                                      live.showNewWorldPage)),
-                              ),
-                            ]}
-                          />
-                        </Region>
-                      </UnderPanels>
-                      {pages.map(
-                        ({ direction, label, content, childRoutes }) => (
-                          <SlideInNestedPanelRoute
-                            key={label}
-                            direction={direction}
-                            margin="0em"
-                            childRoutes={childRoutes}
-                          >
-                            {/* some pages cover their parent, so give them one */}
-                            <div
-                              className={css({
-                                height: "100%",
-                                position: "relative",
-                              })}
-                            >
-                              {content}
-                            </div>
-                          </SlideInNestedPanelRoute>
-                        ),
-                      )}
-                    </div>
-                  </Router>
-                </ShowBackLinkContext.Provider>
-                <div
-                  className={cx(
-                    surface({ depth: "nested" }),
-                    css({
-                      display: "flex",
-                      flexDirection: "row",
-                      padding: "0.5em",
-                    }),
-                  )}
-                >
-                  <Button
-                    className={css({
-                      flex: "[1]",
-                      paddingTop: "0.5em",
-                      paddingBottom: "0.5em",
-                    })}
-                    onClick={handleClickClose}
-                  >
-                    <i className="fas fa-times" /> <Translate>Cancel</Translate>
-                  </Button>
-                  <Button
-                    className={css({
-                      flex: "[1]",
-                      paddingTop: "0.5em",
-                      paddingBottom: "0.5em",
-                    })}
-                    onClick={handleClickApply}
-                    disabled={saving}
-                  >
-                    <i className="fas fa-check" />{" "}
-                    <Translate>Apply Changes</Translate>
-                  </Button>
-                  <Button
-                    className={css({
-                      flex: "[1]",
-                      paddingTop: "0.5em",
-                      paddingBottom: "0.5em",
-                    })}
-                    onClick={handleClickSave}
-                    disabled={saving}
-                  >
-                    <i className="fas fa-save" />{" "}
-                    <Translate>Save Changes</Translate>
-                  </Button>
-                </div>
-              </CSSReset>
-            </ComparisonContext.Provider>
+                      <i className="fas fa-times" />{" "}
+                      <Translate>Cancel</Translate>
+                    </Button>
+                    <Button
+                      className={css({
+                        flex: "[1]",
+                        paddingTop: "0.5em",
+                        paddingBottom: "0.5em",
+                      })}
+                      onClick={handleClickApply}
+                      disabled={saving}
+                    >
+                      <i className="fas fa-check" />{" "}
+                      <Translate>Apply Changes</Translate>
+                    </Button>
+                    <Button
+                      className={css({
+                        flex: "[1]",
+                        paddingTop: "0.5em",
+                        paddingBottom: "0.5em",
+                      })}
+                      onClick={handleClickSave}
+                      disabled={saving}
+                    >
+                      <i className="fas fa-save" />{" "}
+                      <Translate>Save Changes</Translate>
+                    </Button>
+                  </div>
+                </CSSReset>
+              </ComparisonContext.Provider>
+            </ImportedContext.Provider>
           </DirtyContext.Provider>
         </StateContext.Provider>
       </ModifyContext.Provider>

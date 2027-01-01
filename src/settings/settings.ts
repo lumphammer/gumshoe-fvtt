@@ -25,6 +25,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import type { SettingsHistoryEntry } from "./settingsHistory";
 import type { StoredPresetBaseline } from "./presetBaseline";
 import { calledShotLocationsValidator } from "./validators/calledShotsValidator";
 import { initiativeOrderValidator } from "./validators/initiativeOrderValidator";
@@ -523,6 +524,18 @@ export const settings = {
     key: "offeredTrailOfCthulhuRules",
     name: "Offered Trail of Cthulhu rules?",
     default: false,
+    exportable: false,
+    managedBySettingsForm: false,
+  }),
+
+  /**
+   * Each time our settings have been saved, oldest first (see
+   * `recordSettingsChange`).
+   */
+  settingsHistory: createSetting<SettingsHistoryEntry[]>()(Array)({
+    key: "settingsHistory",
+    name: "Settings history",
+    default: [],
     exportable: false,
     managedBySettingsForm: false,
   }),

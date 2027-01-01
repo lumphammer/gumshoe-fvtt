@@ -111,3 +111,21 @@ For each setting, comparing the baseline, the preset now, and the world:
 - A stat for Pillars can only be taken if it's one of the PC stats they'll have.
 - This replaces the question we used to ask Trail of Cthulhu worlds on startup.
   The answer still counts (`getTrailOfCthulhuKeysAsked`).
+
+## 6. Settings history
+
+- `settingsHistory` has an entry for each time our settings were saved: when,
+  who, how, and each changed setting's old and new values
+  (`recordSettingsChange`). Only the latest 100 are kept.
+- Changes, not snapshots: everyone is sent world settings when they join, and a
+  snapshot is about 5 KB. Most entries are well under 1 KB.
+- Saving in the settings window and `CONFIG.Investigator.applyPreset` are
+  recorded. Migrations, a new world's first setup, and anything which writes
+  settings by itself aren't. Each entry makes sense without the others, so
+  these gaps don't matter.
+- A failed save records whatever did get saved. Failing to record something
+  never fails the save.
+- It's linked to from the Core and Changes pages. An entry's page is a table
+  like the overview's, and each setting can be changed back, which isn't saved
+  until they say so.
+- There's no undoing a whole entry: settings may have been changed again since.

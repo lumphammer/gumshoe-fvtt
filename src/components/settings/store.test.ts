@@ -140,6 +140,7 @@ const initialState: State = {
     awaitingPresetChoice: false,
     showNewWorldPage: false,
     offeredTrailOfCthulhuRules: false,
+    settingsHistory: [],
     journalMemories: {},
     cardCategories: [],
     useStabilityRules: false,

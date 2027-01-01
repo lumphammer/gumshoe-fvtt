@@ -10,6 +10,8 @@ import { css, cx } from "../../styled-system/css";
 
 type SettingsMenuLinkProps = {
   to: AnyStep;
+  /** where `to` is from, if it isn't this page */
+  from?: "root";
   label: string;
   /** translation key for a line explaining what's on the page */
   description?: string;
@@ -23,6 +25,7 @@ type SettingsMenuLinkProps = {
  */
 export const SettingsMenuLink = ({
   to,
+  from,
   label,
   description,
   summary,
@@ -31,6 +34,7 @@ export const SettingsMenuLink = ({
   const comparison = useContext(ComparisonContext);
   return (
     <Link
+      from={from}
       to={to}
       className={cx(
         row({ interactive: true, divided: true }),
