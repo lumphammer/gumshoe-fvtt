@@ -37,6 +37,13 @@ describe("replaceEqualDeep", () => {
     });
   });
 
+  it("notices keys in a different order, keeping what's in them", () => {
+    const prev = { a: { x: 1 }, b: { y: 2 } };
+    const result = replaceEqualDeep(prev, { b: { y: 2 }, a: { x: 1 } });
+    expect(Object.keys(result)).toEqual(["b", "a"]);
+    expect(result.a).toBe(prev.a);
+  });
+
   it("notices array length changes", () => {
     const prev = [1, 2, 3];
     expect(replaceEqualDeep(prev, [1, 2])).toEqual([1, 2]);

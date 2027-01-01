@@ -74,8 +74,7 @@ undecided instead, for when it is.
 ## 4. What's modified
 
 - "Modified" compares with the preset as it is now, which is what choosing it
-  again would give. Until there's step 5, an updated preset makes settings look
-  modified, so release the two together.
+  again would give.
 - Each setting belongs to one settings page, in a list (`settingPages.ts`)
   which TypeScript makes us keep complete. A link is "modified" or "unsaved" if
   anything under it is, and unsaved wins.
@@ -103,4 +102,12 @@ For each setting, comparing the baseline, the preset now, and the world:
   becomes the preset as it is now, and the badge goes until it changes again.
 - Lists are offered whole. A GM who wants some of a change can leave it
   unticked and edit their list.
-- This replaces `offerTrailOfCthulhuRules`.
+- The badge goes on the settings tab and our button, as for new worlds, and the
+  Changes page is in the settings menu while there's something to see to
+  (`getPresetUpdates`).
+- What's taken or left is saved with the rest of the window's changes.
+- What the preset has changed, and the GM hasn't, doesn't count as modified.
+  Once they've left it, it does.
+- A stat for Pillars can only be taken if it's one of the PC stats they'll have.
+- This replaces the question we used to ask Trail of Cthulhu worlds on startup.
+  The answer still counts (`getTrailOfCthulhuKeysAsked`).

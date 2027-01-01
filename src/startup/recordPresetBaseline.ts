@@ -3,10 +3,7 @@ import { assertGame } from "../functions/isGame";
 import { isSettingsWriter } from "../functions/isSettingsWriter";
 import { defaultSettings } from "../presets";
 import { runtimeConfig } from "../runtime";
-import {
-  guessPresetBaseline,
-  makePresetBaseline,
-} from "../settings/presetBaseline";
+import { guessPresetBaseline } from "../settings/presetBaseline";
 import { settings } from "../settings/settings";
 
 /** The world's preset, if it's installed and it's one we can read. */
@@ -66,31 +63,4 @@ export const recordPresetBaseline = async (
     // (an update can add more while it isn't installed)
     await settings.presetBaseline.set({ presetId, undecided });
   }
-};
-
-/**
- * The GM has decided about these settings, whatever they decided: bring the
- * baseline up to date with the preset for them.
- */
-export const markPresetSettingsDecided = async (keys: readonly string[]) => {
-  const world = getWorldPreset();
-  const baseline = settings.presetBaseline.get();
-  if (
-    !isSettingsWriter() ||
-    !world ||
-    baseline?.presetId !== world.presetId ||
-    !("values" in baseline)
-  ) {
-    return;
-  }
-  const { values } = makePresetBaseline(world.presetId, world.preset);
-  await settings.presetBaseline.set({
-    ...baseline,
-    values: {
-      ...baseline.values,
-      ...Object.fromEntries(
-        Object.entries(values).filter(([key]) => keys.includes(key)),
-      ),
-    },
-  });
 };

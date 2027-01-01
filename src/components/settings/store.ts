@@ -14,11 +14,14 @@ import {
   reorderKeys,
   systemLogger,
 } from "../../functions/utilities";
-import { makePresetBaseline } from "../../settings/presetBaseline";
+import {
+  makePresetBaseline,
+  type PresetBaseline,
+} from "../../settings/presetBaseline";
 import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
 import type { SettingsDict } from "../../settings/settings";
 import type { EquipmentFieldType } from "../../types";
-import type { PresetValues } from "./compareWithPreset";
+import type { PresetValues } from "./presetValues";
 import type { PageSetting } from "./settingPages";
 import { assertNumericFieldOkayness } from "./functions";
 import type { CreateSliceArgs } from "./reducerTools";
@@ -39,6 +42,35 @@ const defaultStoreArgs: CreateSliceArgs = {
       });
     }
   },
+};
+
+/**
+ * Give settings a preset's values. They're cloned, as the store freezes what
+ * it's given, and they belong to a module.
+ */
+const resetSettings = (
+  settings: SettingsDict,
+  values: PresetValues,
+  keys: readonly PageSetting[],
+) => {
+  for (const key of keys) {
+    if (Object.hasOwn(values, key)) {
+      Object.assign(settings, { [key]: structuredClone(values[key]) });
+    }
+  }
+  if (
+    settings.pillarLossStat !== "" &&
+    !Object.hasOwn(settings.pcStats, settings.pillarLossStat) &&
+    keys.includes("pcStats")
+  ) {
+    // the stat it used has gone
+    const { pillarLossStat } = values;
+    settings.pillarLossStat =
+      typeof pillarLossStat === "string" &&
+      Object.hasOwn(settings.pcStats, pillarLossStat)
+        ? pillarLossStat
+        : "";
+  }
 };
 
 export const createSystemSlice = (args: CreateSliceArgs) =>
@@ -283,27 +315,40 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         "card category ID",
       );
     },
-    // (presets are cloned, as the store freezes what it's given, and they
-    // belong to modules)
     /** Put some of the settings back to what a preset has. */
     resetToPreset: (
       { settings }: State,
       { values, keys }: { values: PresetValues; keys: PageSetting[] },
     ) => {
-      const reset = (key: PageSetting) => {
-        if (Object.hasOwn(values, key)) {
-          Object.assign(settings, { [key]: structuredClone(values[key]) });
-        }
+      resetSettings(settings, values, keys);
+    },
+    /**
+     * The GM has dealt with what's changed in their preset: take some of it,
+     * and don't offer the rest again.
+     */
+    updateFromPreset: (
+      { settings }: State,
+      {
+        values,
+        keys,
+      }: {
+        /** everything the world's preset has now */
+        values: PresetValues;
+        keys: PageSetting[];
+      },
+    ) => {
+      resetSettings(settings, values, keys);
+      const { systemPreset: presetId, presetBaseline: previous } = settings;
+      settings.presetBaseline = {
+        presetId,
+        values: {
+          // in case there's something missing from `values`, as it's invalid
+          ...(previous?.presetId === presetId && "values" in previous
+            ? previous.values
+            : {}),
+          ...(structuredClone(values) as PresetBaseline["values"]),
+        },
       };
-      keys.forEach(reset);
-      if (
-        settings.pillarLossStat !== "" &&
-        !Object.hasOwn(settings.pcStats, settings.pillarLossStat) &&
-        keys.includes("pcStats")
-      ) {
-        // it was one of the GM's stats, which has gone
-        reset("pillarLossStat");
-      }
     },
     addStat: (draft: State, { which }: { which: PcOrNpc }) => {
       let suffix = Object.keys(draft.settings[which]).length;

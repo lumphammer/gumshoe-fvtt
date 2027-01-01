@@ -16,7 +16,8 @@ function getId(value: unknown): string | undefined {
  * itself.
  *
  * Plain objects and arrays are compared structurally, everything else with
- * `Object.is`. Array elements with an `_id` (embedded documents) are matched
+ * `Object.is`. The order of an object's keys counts: stats and equipment
+ * categories are shown in it. Array elements with an `_id` (embedded documents) are matched
  * to `prev`'s by `_id` rather than by index, so deleting an item from the
  * middle of a list doesn't change the identity of every item after it.
  */
@@ -42,12 +43,15 @@ export function replaceEqualDeep<T>(prev: unknown, next: T): T {
 
   if (isPlainObject(prev) && isPlainObject(next)) {
     const nextKeys = Object.keys(next);
-    let same = Object.keys(prev).length === nextKeys.length;
+    const prevKeys = Object.keys(prev);
+    let same =
+      prevKeys.length === nextKeys.length &&
+      nextKeys.every((key, i) => key === prevKeys[i]);
     const result: Record<string, unknown> = {};
     for (const key of nextKeys) {
       const value = replaceEqualDeep(prev[key], next[key]);
       result[key] = value;
-      if (!Object.is(value, prev[key]) || !Object.hasOwn(prev, key)) {
+      if (!Object.is(value, prev[key])) {
         same = false;
       }
     }
