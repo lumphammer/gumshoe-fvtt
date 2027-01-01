@@ -2,6 +2,7 @@ import Case from "case";
 import { describe, expect, it } from "vitest";
 
 import en from "../../../public/lang/en.json";
+import enMoribundWorld from "../../../public/lang/moribundWorld/en.json";
 import { customSystem } from "../../constants";
 import { defaultSettings, pathOfCthulhuPreset } from "../../presets";
 import { makePresetBaseline } from "../../settings/presetBaseline";
@@ -149,7 +150,9 @@ describe("settingPages", () => {
   it.each(Object.entries(settingPages))(
     "has a label for %s",
     (_, { label }) => {
-      expect(en).toHaveProperty([`investigator.${Case.pascal(label)}`]);
+      expect({ ...en, ...enMoribundWorld }).toHaveProperty([
+        `investigator.${Case.pascal(label)}`,
+      ]);
     },
   );
 });
