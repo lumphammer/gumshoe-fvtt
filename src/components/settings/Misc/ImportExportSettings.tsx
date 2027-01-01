@@ -83,6 +83,9 @@ export const ImportExportSettings = () => {
             },
             presets,
           ),
+          awaitingPresetChoice:
+            settingsState.awaitingPresetChoice &&
+            newSettings.systemPreset === undefined,
         },
       }),
     );

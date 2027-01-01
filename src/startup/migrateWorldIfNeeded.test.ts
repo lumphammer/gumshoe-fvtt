@@ -14,11 +14,13 @@ const mocks = vi.hoisted(() => ({
   },
   migrateWorld: vi.fn(),
   applyPresetSettings: vi.fn(),
+  postNewWorldMessage: vi.fn(),
   settings: {
     firstRun: { get: vi.fn(), set: vi.fn() },
     migrationAttempts: { get: vi.fn(), set: vi.fn() },
     migrationFlags: { get: vi.fn(), set: vi.fn() },
     migrationLastError: { get: vi.fn(), set: vi.fn() },
+    awaitingPresetChoice: { get: vi.fn(), set: vi.fn() },
     presetBaseline: { get: vi.fn(), set: vi.fn() },
     systemMigrationVersion: { get: vi.fn(), set: vi.fn() },
   },
@@ -33,6 +35,9 @@ vi.mock("../migrations/migrateWorld", () => ({
 vi.mock("../settings/settings", () => ({ settings: mocks.settings }));
 vi.mock("./applyPresetSettings", () => ({
   applyPresetSettings: mocks.applyPresetSettings,
+}));
+vi.mock("./newWorldMessage", () => ({
+  postNewWorldMessage: mocks.postNewWorldMessage,
 }));
 
 import {
@@ -87,6 +92,8 @@ describe("migrateWorldIfNeeded", () => {
       presetId: "pathOfCthulhuPreset",
       values: expect.objectContaining({ useStabilityRules: true }),
     });
+    expect(mocks.settings.awaitingPresetChoice.set).toHaveBeenCalledWith(true);
+    expect(mocks.postNewWorldMessage).toHaveBeenCalledTimes(1);
   });
 
   it("leaves an existing world's settings alone", async () => {
@@ -95,6 +102,8 @@ describe("migrateWorldIfNeeded", () => {
     await migrateWorldIfNeeded();
 
     expect(mocks.applyPresetSettings).not.toHaveBeenCalled();
+    expect(mocks.settings.awaitingPresetChoice.set).not.toHaveBeenCalled();
+    expect(mocks.postNewWorldMessage).not.toHaveBeenCalled();
     expect(mocks.settings.firstRun.set).toHaveBeenCalledWith(false);
   });
 

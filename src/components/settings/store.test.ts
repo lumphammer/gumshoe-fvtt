@@ -137,6 +137,7 @@ const initialState: State = {
     // eslint-disable-next-line typescript/no-deprecated -- legacy migration fixture
     shortNotes: [],
     firstRun: true,
+    awaitingPresetChoice: false,
     offeredTrailOfCthulhuRules: false,
     journalMemories: {},
     cardCategories: [],

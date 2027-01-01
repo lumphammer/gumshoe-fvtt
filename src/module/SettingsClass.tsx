@@ -1,5 +1,6 @@
 import { ReactApplicationV2Mixin } from "@lumphammer/shared-fvtt-bits/src/ReactApplicationV2Mixin";
 import type { DeepPartial } from "fvtt-types/utils";
+import type { AnyStep } from "@lumphammer/minirouter";
 import React from "react";
 
 import { Suspense } from "../components/Suspense";
@@ -58,3 +59,18 @@ export class SettingsClass extends ReactApplicationV2Mixin(
 ) {}
 
 export const investigatorSettingsClassInstance = new SettingsClass();
+
+let requestedPage: AnyStep | null = null;
+
+/** Open the system settings, at this page. */
+export const openSystemSettings = async (page: AnyStep) => {
+  requestedPage = page;
+  await investigatorSettingsClassInstance.render({ force: true });
+};
+
+/** The page to open the settings at, if it hasn't been gone to yet. */
+export const takeRequestedPage = () => {
+  const page = requestedPage;
+  requestedPage = null;
+  return page;
+};

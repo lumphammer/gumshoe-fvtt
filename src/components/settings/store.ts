@@ -272,6 +272,7 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         // and finally, set the actual preset id, and what it's like now
         systemPreset: payload.presetId,
         presetBaseline: makePresetBaseline(payload.presetId, payload.preset),
+        awaitingPresetChoice: false,
       };
       assertUniqueIds(
         draft.settings.cardCategories.map(({ id }) => id),

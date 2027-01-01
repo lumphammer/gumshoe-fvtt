@@ -66,6 +66,9 @@ const applyPresetNow = async (presetId: string): Promise<void> => {
       { cause },
     );
   }
+  if (settings.awaitingPresetChoice.get()) {
+    await settings.awaitingPresetChoice.set(false);
+  }
 };
 
 let queue: Promise<unknown> = Promise.resolve();

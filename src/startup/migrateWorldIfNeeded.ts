@@ -15,6 +15,7 @@ import { runtimeConfig } from "../runtime";
 import { makePresetBaseline } from "../settings/presetBaseline";
 import { settings } from "../settings/settings";
 import { applyPresetSettings } from "./applyPresetSettings";
+import { postNewWorldMessage } from "./newWorldMessage";
 
 /**
  * How many times we let a migration fail on startup before we give up and
@@ -65,6 +66,7 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     await settings.presetBaseline.set(
       makePresetBaseline(defaultSystemPreset, preset),
     );
+    await settings.awaitingPresetChoice.set(true);
     // map flaggedMigrations to booleans
     const newMigrationFlags = mapObject<
       MigrationFunctionsForType,
@@ -76,6 +78,7 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     await settings.migrationFlags.set(newMigrationFlags);
     await settings.firstRun.set(false);
     await settings.systemMigrationVersion.set(system.version);
+    await postNewWorldMessage();
   }
 
   // now we carry on with the main migration logic

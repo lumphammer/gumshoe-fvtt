@@ -1,0 +1,182 @@
+import { useContext, useEffect, useId, useState } from "react";
+import { FaCircleDot, FaRegCircle } from "react-icons/fa6";
+
+import { assertGame } from "../../functions/isGame";
+import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
+import { basePresets } from "../../presets";
+import { runtimeConfig } from "../../runtime";
+import {
+  shouldAskNewWorldAboutUsageStats,
+  usageStatsConfig,
+} from "../../startup/installUsageStats";
+import { css, cx } from "../../styled-system/css";
+import {
+  badge,
+  mutedText,
+  row,
+  sectionHeading,
+} from "../../styled-system/recipes";
+import { markAsked } from "../../usageStats/usageStats";
+import { Translate } from "../Translate";
+import { DispatchContext, StateContext } from "./contexts";
+import { UsageStatsSettings } from "./Misc/UsageStatsSettings";
+import { SettingsNote } from "./SettingsNote";
+import { store } from "./store";
+
+/** The title of the module a preset came from, if it came from one. */
+const getModuleTitle = (presetId: string) => {
+  assertGame(game);
+  const source = runtimeConfig.presetSources[presetId];
+  return source?.type === "module"
+    ? (game.modules.get(source.id)?.title ?? source.id)
+    : undefined;
+};
+
+/**
+ * Where a new world's GM chooses what they're playing, or to keep the preset
+ * it started with.
+ */
+export const ChoosePresetSettings = () => {
+  const { presets } = useRuntimeRegistries();
+  const { settings } = useContext(StateContext);
+  const dispatch = useContext(DispatchContext);
+  const groupName = useId();
+  // it stays put once they've answered
+  const [askAboutUsageStats] = useState(shouldAskNewWorldAboutUsageStats);
+
+  useEffect(() => {
+    if (askAboutUsageStats) void markAsked(usageStatsConfig);
+  }, [askAboutUsageStats]);
+
+  const choose = (presetId: string) => {
+    if (settings.awaitingPresetChoice && presetId === settings.systemPreset) {
+      // keeping it, along with anything they've changed already
+      dispatch(
+        store.creators.setSome({
+          newSettings: { awaitingPresetChoice: false },
+        }),
+      );
+    } else {
+      dispatch(
+        store.creators.applyPreset({ presetId, preset: presets[presetId] }),
+      );
+    }
+  };
+
+  const isOurs = (presetId: string) => Object.hasOwn(basePresets, presetId);
+  const presetIds = Object.keys(presets);
+  const groups = [
+    {
+      label: "FromYourModules",
+      presetIds: presetIds.filter((id) => !isOurs(id)),
+    },
+    { label: "BuiltIn", presetIds: presetIds.filter(isOurs) },
+  ].filter(({ presetIds }) => presetIds.length > 0);
+
+  return (
+    <div className={css({ height: "100%", overflow: "auto" })}>
+      <SettingsNote mode="info">
+        <Translate>ChooseYourGameNote</Translate>
+      </SettingsNote>
+      {groups.map(({ label, presetIds }) => (
+        <fieldset
+          key={label}
+          className={css({
+            border: "none",
+            padding: 0,
+            margin: "0 0 1em 0",
+            minWidth: 0,
+          })}
+        >
+          <legend
+            className={cx(
+              sectionHeading(),
+              css({ width: "100%", fontWeight: "bold", padding: "0.25em 0" }),
+            )}
+          >
+            <Translate>{label}</Translate>
+          </legend>
+          {presetIds.map((presetId) => {
+            const isCurrent = presetId === settings.systemPreset;
+            const isChosen = isCurrent && !settings.awaitingPresetChoice;
+            const moduleTitle = getModuleTitle(presetId);
+            return (
+              <label
+                key={presetId}
+                data-selected={isChosen || undefined}
+                className={cx(
+                  row({ interactive: true, divided: true }),
+                  css({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.75em",
+                    padding: "0.6em 1em",
+                    position: "relative",
+                    // the radio button itself can't be seen
+                    "&:has(:focus-visible)": {
+                      outline: "[2px solid currentColor]",
+                      outlineOffset: "-2px",
+                    },
+                  }),
+                )}
+              >
+                <input
+                  type="radio"
+                  name={groupName}
+                  checked={isChosen}
+                  onChange={() => choose(presetId)}
+                  className={css({
+                    position: "absolute",
+                    opacity: 0,
+                    width: "1px",
+                    height: "1px",
+                    margin: 0,
+                  })}
+                />
+                {isChosen ? (
+                  <FaCircleDot className={css({ color: "accent" })} />
+                ) : (
+                  <FaRegCircle className={css({ opacity: 0.6 })} />
+                )}
+                <span className={css({ flex: "[1]", minWidth: 0 })}>
+                  {presets[presetId].displayName}
+                  {moduleTitle !== undefined &&
+                    moduleTitle !== presets[presetId].displayName && (
+                      <span
+                        className={cx(
+                          mutedText({ size: "sm" }),
+                          css({ display: "block" }),
+                        )}
+                      >
+                        {moduleTitle}
+                      </span>
+                    )}
+                </span>
+                {isCurrent && !isChosen && (
+                  <span className={badge()}>
+                    <Translate>InUse</Translate>
+                  </span>
+                )}
+              </label>
+            );
+          })}
+        </fieldset>
+      ))}
+      {askAboutUsageStats && (
+        <section>
+          <h2
+            className={cx(
+              sectionHeading(),
+              css({ fontWeight: "bold", padding: "0.25em 0" }),
+            )}
+          >
+            <Translate>UsageStatsTitle</Translate>
+          </h2>
+          <UsageStatsSettings />
+        </section>
+      )}
+    </div>
+  );
+};
+
+ChoosePresetSettings.displayName = "ChoosePresetSettings";

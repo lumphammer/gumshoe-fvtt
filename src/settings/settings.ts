@@ -184,6 +184,16 @@ export const settings = {
     default: null,
     exportable: false,
   }),
+  /**
+   * Whether this is a new world whose GM hasn't chosen a preset (or to keep
+   * the one it started with). Saved like `presetBaseline`.
+   */
+  awaitingPresetChoice: createSettingBoolean({
+    key: "awaitingPresetChoice",
+    name: "Waiting for the GM to choose a preset?",
+    default: false,
+    exportable: false,
+  }),
   useBoost: createSettingBoolean({
     key: "useBoost",
     name: "Use Boost",

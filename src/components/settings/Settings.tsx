@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   FaCircle,
   FaBrain,
+  FaDiceD20,
   FaEllipsis,
   FaLayerGroup,
   FaLightbulb,
@@ -50,11 +51,13 @@ import {
   ModifyContext,
   StateContext,
 } from "./contexts";
+import { ChoosePresetSettings } from "./ChoosePresetSettings";
 import { CoreSettings } from "./CoreSettings";
 import {
   abilitySettings,
   actorSettings,
   cardsSettings,
+  choosePreset,
   combatSettings,
   coreSettings,
   equipmentSettings,
@@ -63,6 +66,8 @@ import {
 } from "./directions";
 import { EquipmentSettings } from "./Equipment/EquipmentSettings";
 import { EquipmentSettingsRoutes } from "./Equipment/EquipmentSettingsRoutes";
+import { AttentionBadge } from "./AttentionBadge";
+import { GoToRequestedPage } from "./GoToRequestedPage";
 import { useSettingsState } from "./hooks";
 import { miscPages, useVisibleMiscPages } from "./Misc/miscPages";
 import { MiscSettingsRoutes } from "./Misc/MiscSettingsRoutes";
@@ -90,6 +95,7 @@ export const Settings = () => {
     tempState,
     setters,
     tempStateRef,
+    savedState,
     savedStateRef,
     dispatch,
     isDirty,
@@ -133,14 +139,15 @@ export const Settings = () => {
     try {
       // someone may have decided about the preset since the window opened: if
       // they haven't here, leave that be
-      const { presetBaseline, ...otherSettings } = settings;
-      const baselineChanged =
-        JSON.stringify(state.settings.presetBaseline) !==
-        JSON.stringify(savedStateRef.current.settings.presetBaseline);
-      await saveSettings(
-        state.settings,
-        baselineChanged ? settings : otherSettings,
-      );
+      const saved = savedStateRef.current.settings;
+      const isSame = (key: "presetBaseline" | "awaitingPresetChoice") =>
+        JSON.stringify(state.settings[key]) === JSON.stringify(saved[key]);
+      const { presetBaseline, awaitingPresetChoice, ...rest } = settings;
+      await saveSettings(state.settings, {
+        ...rest,
+        ...(isSame("presetBaseline") ? {} : { presetBaseline }),
+        ...(isSame("awaitingPresetChoice") ? {} : { awaitingPresetChoice }),
+      });
       markSaved(state);
       Hooks.call(settingsSaved);
       return true;
@@ -168,7 +175,21 @@ export const Settings = () => {
     }
   }, [handleClose, save]);
 
+  // until the choice is saved, so they can change their mind
+  const isChoosingPreset =
+    savedState.settings.awaitingPresetChoice ||
+    tempState.settings.awaitingPresetChoice;
+
   const pages = [
+    {
+      direction: choosePreset,
+      label: "ChooseYourGame",
+      description: "ChooseYourGameDescription",
+      summary: (s: SettingsDict) =>
+        s.awaitingPresetChoice ? <AttentionBadge /> : null,
+      icon: <FaDiceD20 />,
+      content: <ChoosePresetSettings />,
+    },
     {
       direction: coreSettings,
       label: "Core",
@@ -282,6 +303,7 @@ export const Settings = () => {
             >
               <ShowBackLinkContext.Provider value={false}>
                 <Router>
+                  <GoToRequestedPage />
                   {/* The back button and status float either side of the
                   breadcrumbs, which drop below them when they don't fit
                   between. Floats come first so the breadcrumbs flow around
@@ -343,7 +365,10 @@ export const Settings = () => {
                       >
                         <SettingsMenu
                           data-testid="settings-menu"
-                          pages={pages}
+                          pages={pages.filter(
+                            ({ direction }) =>
+                              direction !== choosePreset || isChoosingPreset,
+                          )}
                         />
                       </Region>
                     </UnderPanels>

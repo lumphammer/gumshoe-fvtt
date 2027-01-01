@@ -42,17 +42,18 @@ undecided instead, for when it is.
 - Only for a world on its first run (`migrateWorldIfNeeded`), never one that
   already exists. It starts with the Trail of Cthulhu preset, as now, so it
   works whatever they do.
-- The badge is Foundry's own `.notification-pip`, which every sidebar tab button
-  has. Only Chat and Placeables use theirs. Ours stays until it's dealt with.
-  (Chat's goes after a couple of seconds, but that's the chat log's doing.)
-- Foundry's pip is small, and faded along with the tabs (`.faded-ui`) until
-  they're hovered over. Ours needs CSS to be seen, only while it's showing and
-  only for the settings tab.
+- `awaitingPresetChoice` is on until they've chosen, and it's saved.
+- The badge (`src/startup/installSettingsBadge.ts`) goes on the settings tab.
+  Foundry's own `.notification-pip` is small, and faded along with the tabs
+  (`.faded-ui`) until they're hovered over, which nothing inside them can
+  escape. So ours goes next to the tabs, anchored to the button. It's only there
+  while there's something to show.
 - Our button in the settings tab has a badge too, with a number.
 - A chat message, whispered to the GMs like Foundry's tips for new worlds, links
   to the page.
 - The page lists presets, modules' first. Choosing one, or keeping the
-  default, clears the badge.
+  default (which leaves their other settings alone), clears the badge. So does
+  choosing one any other way: the Core page, importing settings, or a module.
 - If we ever ask about usage stats on startup again (`askOnStartup`), new
   worlds get the question on this page instead of in a dialog.
 
