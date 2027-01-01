@@ -6,14 +6,19 @@ import { saveAsJsonFile } from "../../../functions/saveFile";
 import { getUserFile } from "../../../functions/utilities";
 import { getExportableSettingsDict } from "../../../settings/getExportableSettingsDict";
 import { getImportedPresetBaseline } from "../../../settings/presetBaseline";
-import { settings } from "../../../settings/settings";
+import { settings, type SettingsDict } from "../../../settings/settings";
 import { validateImportedSettings } from "../../../settings/validateImportedSettings";
 import { useRuntimeRegistries } from "../../../hooks/useRuntimeRegistries";
 import { Button } from "../../inputs/Button";
 import { InputGrid } from "../../inputs/InputGrid";
 import { TextInput } from "../../inputs/TextInput";
 import { Translate } from "../../Translate";
-import { DirtyContext, DispatchContext, StateContext } from "../contexts";
+import {
+  DirtyContext,
+  DispatchContext,
+  SaveKindContext,
+  StateContext,
+} from "../contexts";
 import { SettingsGridField } from "../SettingsGridField";
 import { store } from "../store";
 import { css } from "../../../styled-system/css";
@@ -39,6 +44,7 @@ export const ImportExportSettings = () => {
   const { settings: settingsState } = useContext(StateContext);
   const { presets } = useRuntimeRegistries();
   const isDirty = useContext(DirtyContext);
+  const setSaveKind = useContext(SaveKindContext);
 
   const [filename, setFilename] = useState<string>("settings");
 
@@ -89,6 +95,15 @@ export const ImportExportSettings = () => {
         },
       }),
     );
+    if (
+      Object.entries(newSettings).some(
+        ([key, value]) =>
+          JSON.stringify(value) !==
+          JSON.stringify(settingsState[key as keyof SettingsDict]),
+      )
+    ) {
+      setSaveKind("import");
+    }
     ui.notifications?.info("Successfully imported settings");
   };
 

@@ -2,6 +2,7 @@ import { createContext } from "react";
 
 import { systemLogger } from "../../functions/utilities";
 import type { SettingsDict } from "../../settings/settings";
+import type { SettingsHistoryKind } from "../../settings/settingsHistory";
 import { getSettingsDict } from "../../settings/settings";
 import type { State } from "./types";
 
@@ -27,6 +28,16 @@ export const StateContext = createContext<State>({
 export const DirtyContext = createContext<() => boolean>(() => {
   systemLogger.warn("DirtyContext used without a provider");
   return false;
+});
+
+/**
+ * For saying how what's unsaved came about, if it isn't just editing. The
+ * history says so, and choosing a preset saves every setting.
+ */
+export const SaveKindContext = createContext<
+  (kind: SettingsHistoryKind) => void
+>(() => {
+  systemLogger.warn("SaveKindContext used without a provider");
 });
 
 export const ModifyContext = createContext<

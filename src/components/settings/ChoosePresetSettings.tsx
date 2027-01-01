@@ -21,7 +21,7 @@ import { badge, mutedText, row } from "../../styled-system/recipes";
 import { markAsked } from "../../usageStats/usageStats";
 import { Button } from "../inputs/Button";
 import { Translate } from "../Translate";
-import { DispatchContext, StateContext } from "./contexts";
+import { DispatchContext, SaveKindContext, StateContext } from "./contexts";
 import { UsageStatsSettings } from "./Misc/UsageStatsSettings";
 import { NewWorldAdventures } from "./NewWorldAdventures";
 import { newWorldHeading } from "./newWorldHeading";
@@ -66,6 +66,7 @@ export const ChoosePresetSettings = ({
   const { presets } = useRuntimeRegistries();
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
+  const setSaveKind = useContext(SaveKindContext);
   const groupName = useId();
   // it stays put once they've answered
   const [askAboutUsageStats] = useState(shouldAskNewWorldAboutUsageStats);
@@ -84,6 +85,7 @@ export const ChoosePresetSettings = ({
     const before = settingsBefore ?? settings;
     if (!settingsBefore) onFirstChoice(settings);
     if (presetId === before.systemPreset) {
+      setSaveKind("edited");
       // keeping it, along with anything they'd changed already
       const keys = [
         "systemPreset",
@@ -101,6 +103,7 @@ export const ChoosePresetSettings = ({
         }),
       );
     } else {
+      setSaveKind("preset");
       dispatch(
         store.creators.applyPreset({ presetId, preset: presets[presetId] }),
       );

@@ -6,7 +6,8 @@ import { assertGame } from "../../functions/isGame";
 import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { InputGrid } from "../inputs/InputGrid";
 import { Select } from "../inputs/Select";
-import { DispatchContext, StateContext } from "./contexts";
+import { DispatchContext, SaveKindContext, StateContext } from "./contexts";
+import { HistoryLink } from "./HistoryLink";
 import { SettingsGridField } from "./SettingsGridField";
 import { store } from "./store";
 import type { Setters } from "./types";
@@ -37,6 +38,7 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
   const { presets, themes } = useRuntimeRegistries();
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
+  const setSaveKind = useContext(SaveKindContext);
 
   const onSelectPreset = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -53,47 +55,54 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
         );
       }
       dispatch(store.creators.applyPreset({ preset, presetId }));
+      setSaveKind("preset");
     },
-    [dispatch, presets, setters],
+    [dispatch, presets, setSaveKind, setters],
   );
   return (
-    <InputGrid
-      className={css({
-        flex: "[1]",
-        overflow: "auto",
-      })}
-    >
-      <SettingsGridField setting="systemPreset" label="System Preset">
-        <Select value={settings.systemPreset} onChange={onSelectPreset}>
-          {Object.keys(presets).map((presetId: string) => (
-            <option key={presetId} value={presetId}>
-              {presets[presetId].displayName}
-            </option>
-          ))}
-          {settings.systemPreset === constants.customSystem && (
-            <option value={constants.customSystem}>Custom</option>
-          )}
-          {settings.systemPreset !== constants.customSystem && (
-            <MissingOption value={settings.systemPreset} installed={presets} />
-          )}
-        </Select>
-      </SettingsGridField>
-      <SettingsGridField setting="defaultThemeName" label="Visual Theme">
-        <Select
-          value={settings.defaultThemeName}
-          onChange={(e) => {
-            setters.defaultThemeName(e.currentTarget.value);
-          }}
-        >
-          {Object.keys(themes).map((themeName: string) => (
-            <option key={themeName} value={themeName}>
-              {themes[themeName].displayName}
-            </option>
-          ))}
-          <MissingOption value={settings.defaultThemeName} installed={themes} />
-        </Select>
-      </SettingsGridField>
-    </InputGrid>
+    <>
+      <InputGrid>
+        <SettingsGridField setting="systemPreset" label="System Preset">
+          <Select value={settings.systemPreset} onChange={onSelectPreset}>
+            {Object.keys(presets).map((presetId: string) => (
+              <option key={presetId} value={presetId}>
+                {presets[presetId].displayName}
+              </option>
+            ))}
+            {settings.systemPreset === constants.customSystem && (
+              <option value={constants.customSystem}>Custom</option>
+            )}
+            {settings.systemPreset !== constants.customSystem && (
+              <MissingOption
+                value={settings.systemPreset}
+                installed={presets}
+              />
+            )}
+          </Select>
+        </SettingsGridField>
+        <SettingsGridField setting="defaultThemeName" label="Visual Theme">
+          <Select
+            value={settings.defaultThemeName}
+            onChange={(e) => {
+              setters.defaultThemeName(e.currentTarget.value);
+            }}
+          >
+            {Object.keys(themes).map((themeName: string) => (
+              <option key={themeName} value={themeName}>
+                {themes[themeName].displayName}
+              </option>
+            ))}
+            <MissingOption
+              value={settings.defaultThemeName}
+              installed={themes}
+            />
+          </Select>
+        </SettingsGridField>
+      </InputGrid>
+      <div className={css({ marginTop: "1em" })}>
+        <HistoryLink />
+      </div>
+    </>
   );
 };
 

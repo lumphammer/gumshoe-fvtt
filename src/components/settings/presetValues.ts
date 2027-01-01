@@ -10,6 +10,11 @@ import {
 
 export type PresetValues = Partial<Record<PageSetting, unknown>>;
 
+export const isValidValue = (setting: PageSetting, value: unknown) => {
+  const { validator } = settings[setting];
+  return !validator || validator.safeParse(value).success;
+};
+
 /**
  * What a preset has for each setting. Modules' presets can be written in JS and
  * have anything in them, so leave out what isn't valid (and what shares a field
@@ -17,11 +22,9 @@ export type PresetValues = Partial<Record<PageSetting, unknown>>;
  */
 export const getPresetValues = (preset: PresetV1): PresetValues => {
   const resolved: PresetValues = resolvePresetSettings(preset);
-  const isValid = (setting: PageSetting) => {
-    if (!Object.hasOwn(resolved, setting)) return false;
-    const { validator } = settings[setting];
-    return !validator || validator.safeParse(resolved[setting]).success;
-  };
+  const isValid = (setting: PageSetting) =>
+    Object.hasOwn(resolved, setting) &&
+    isValidValue(setting, resolved[setting]);
   return Object.fromEntries(
     fieldSettings
       .map(getFieldSettings)

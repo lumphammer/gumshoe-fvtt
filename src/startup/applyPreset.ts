@@ -1,9 +1,14 @@
+import { recordSettingsChange } from "../components/settings/recordSettingsChange";
 import { settingsSaved } from "../constants";
 import { assertGame } from "../functions/isGame";
 import { runtimeConfig } from "../runtime";
 import { makePresetBaseline } from "../settings/presetBaseline";
 import { resolvePresetSettings } from "../settings/resolvePresetSettings";
-import { settings } from "../settings/settings";
+import {
+  getSettingsDict,
+  settings,
+  type SettingsDict,
+} from "../settings/settings";
 import { applyPresetSettings, listKeys } from "./applyPresetSettings";
 
 const applyPresetNow = async (presetId: string): Promise<void> => {
@@ -41,18 +46,33 @@ const applyPresetNow = async (presetId: string): Promise<void> => {
     );
   }
 
-  const written = await applyPresetSettings(resolved, keys);
-  if (settings.systemPreset.get() !== presetId) {
-    try {
-      await settings.systemPreset.set(presetId);
-    } catch (cause) {
-      throw new Error(
-        `Could not write setting "systemPreset". Settings written: ${listKeys(
-          written,
-        )}.`,
-        { cause },
+  const before = getSettingsDict();
+  const changed: Partial<SettingsDict> = {};
+  try {
+    const written = await applyPresetSettings(resolved, keys, (written) => {
+      Object.assign(
+        changed,
+        Object.fromEntries(
+          written.map((key) => [key, resolved[key as keyof typeof resolved]]),
+        ),
       );
+    });
+    if (settings.systemPreset.get() !== presetId) {
+      try {
+        await settings.systemPreset.set(presetId);
+      } catch (cause) {
+        throw new Error(
+          `Could not write setting "systemPreset". Settings written: ${listKeys(
+            written,
+          )}.`,
+          { cause },
+        );
+      }
+      changed.systemPreset = presetId;
     }
+  } finally {
+    // (if it failed, some may have been written)
+    void recordSettingsChange("applied", presetId, before, changed);
   }
   // as the settings window does after saving (e.g. to show or hide the
   // alternative item type)

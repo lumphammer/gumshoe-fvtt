@@ -315,7 +315,10 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         "card category ID",
       );
     },
-    /** Put some of the settings back to what a preset has. */
+    /**
+     * Put some of the settings back to what a preset has (or to what they were
+     * before, from the history).
+     */
     resetToPreset: (
       { settings }: State,
       { values, keys }: { values: PresetValues; keys: PageSetting[] },
