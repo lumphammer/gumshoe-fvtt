@@ -164,3 +164,24 @@ test("a preset and theme which aren't installed are shown as such", async ({
   await expect(app.getByLabel("System Preset")).toHaveValue("e2eGonePreset");
   await expect(app.getByLabel("Visual Theme")).toHaveValue("e2eGoneTheme");
 });
+
+test("saving an old window doesn't undo a preset someone else has chosen", async ({
+  page,
+}) => {
+  const app = await openSystemSettings(page);
+  await page.evaluate(() =>
+    CONFIG.Investigator!.applyPreset!("nothingToFearPreset"),
+  );
+  await goTo(app, "Combat", "Combat options");
+  await app.getByLabel("Use damage application?").click();
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect((await getBaseline(page))?.presetId).toBe("nothingToFearPreset");
+  expect(
+    await page.evaluate(() =>
+      ["systemPreset", "useSanityRules"].map((key) =>
+        game.settings.get("investigator", key as never),
+      ),
+    ),
+  ).toEqual(["nothingToFearPreset", false]);
+});

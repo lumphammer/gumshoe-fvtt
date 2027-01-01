@@ -5,6 +5,8 @@ import { assertGame } from "../../functions/isGame";
 import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { basePresets } from "../../presets";
 import { runtimeConfig } from "../../runtime";
+import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
+import type { SettingsDict } from "../../settings/settings";
 import {
   shouldAskNewWorldAboutUsageStats,
   usageStatsConfig,
@@ -36,7 +38,14 @@ const getModuleTitle = (presetId: string) => {
  * Where a new world's GM chooses what they're playing, or to keep the preset
  * it started with.
  */
-export const ChoosePresetSettings = () => {
+export const ChoosePresetSettings = ({
+  settingsBefore,
+  onFirstChoice,
+}: {
+  /** the settings as they were before choosing anything here */
+  settingsBefore: SettingsDict | null;
+  onFirstChoice: (settingsBefore: SettingsDict) => void;
+}) => {
   const { presets } = useRuntimeRegistries();
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
@@ -49,11 +58,23 @@ export const ChoosePresetSettings = () => {
   }, [askAboutUsageStats]);
 
   const choose = (presetId: string) => {
-    if (settings.awaitingPresetChoice && presetId === settings.systemPreset) {
-      // keeping it, along with anything they've changed already
+    const before = settings.awaitingPresetChoice ? settings : settingsBefore;
+    if (settings.awaitingPresetChoice) onFirstChoice(settings);
+    if (before && presetId === before.systemPreset) {
+      // keeping it, along with anything they'd changed already
+      const keys = [
+        "systemPreset",
+        "presetBaseline",
+        ...Object.keys(resolvePresetSettings(presets[presetId])),
+      ];
       dispatch(
         store.creators.setSome({
-          newSettings: { awaitingPresetChoice: false },
+          newSettings: {
+            ...(Object.fromEntries(
+              Object.entries(before).filter(([key]) => keys.includes(key)),
+            ) as Partial<SettingsDict>),
+            awaitingPresetChoice: false,
+          },
         }),
       );
     } else {

@@ -8,7 +8,7 @@ const buttonBadgeClass = "investigator-settings-button-badge";
 /** How many things there are in our settings for this user to see to. */
 const countThingsToSee = () => {
   assertGame(game);
-  if (!game.user?.can("SETTINGS_MODIFY")) return 0;
+  if (!game.user?.isGM || !game.user.can("SETTINGS_MODIFY")) return 0;
   return settings.awaitingPresetChoice.get() ? 1 : 0;
 };
 
@@ -27,10 +27,12 @@ export const createButtonBadge = () => {
 
 const updateBadges = () => {
   const count = countThingsToSee();
-  for (const badge of document.querySelectorAll<HTMLElement>(
-    `.${buttonBadgeClass}`,
-  )) {
-    setCount(badge, count);
+  // (the settings tab's popout can be in a window of its own)
+  for (const app of [ui.settings, ui.settings?.popout]) {
+    const badge = app?.element?.querySelector<HTMLElement>(
+      `.${buttonBadgeClass}`,
+    );
+    if (badge) setCount(badge, count);
   }
 
   const tabs = document.querySelector("#sidebar-tabs");
@@ -55,13 +57,18 @@ const updateBadges = () => {
  */
 export const installSettingsBadge = () => {
   const updateIfOurs = (setting: Setting.Implementation) => {
-    if (setting.key === `${systemId}.awaitingPresetChoice`) updateBadges();
+    if (
+      setting.key === `${systemId}.awaitingPresetChoice` ||
+      setting.key === "core.permissions"
+    ) {
+      updateBadges();
+    }
   };
   Hooks.once("ready", () => {
     updateBadges();
     Hooks.on("createSetting", updateIfOurs);
     Hooks.on("updateSetting", updateIfOurs);
-    // they may have been given permission to change settings, or lost it
+    // their role decides whether they can change settings
     Hooks.on("updateUser", updateBadges);
   });
 };

@@ -85,6 +85,14 @@ import { UnderPanels } from "../nestedPanels/UnderPanels";
 /** the height of the back button and the status, beside the breadcrumbs */
 const headerFloatHeight = "1.75em";
 
+const pickBy = <T extends object>(
+  settings: T,
+  isWanted: (key: string) => boolean,
+): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(settings).filter(([key]) => isWanted(key)),
+  ) as Partial<T>;
+
 export const Settings = () => {
   assertGame(game);
   const foundryApplication = useContext(FoundryAppContext);
@@ -137,17 +145,23 @@ export const Settings = () => {
     setSaving(true);
     const state = tempStateRef.current;
     try {
-      // someone may have decided about the preset since the window opened: if
-      // they haven't here, leave that be
+      // someone else may have changed settings since the window opened: leave
+      // what hasn't been changed here. But choosing a preset is about all of
+      // them.
       const saved = savedStateRef.current.settings;
-      const isSame = (key: "presetBaseline" | "awaitingPresetChoice") =>
-        JSON.stringify(state.settings[key]) === JSON.stringify(saved[key]);
+      const isChanged = (key: string) =>
+        JSON.stringify(state.settings[key as keyof SettingsDict]) !==
+        JSON.stringify(saved[key as keyof SettingsDict]);
       const { presetBaseline, awaitingPresetChoice, ...rest } = settings;
-      await saveSettings(state.settings, {
-        ...rest,
-        ...(isSame("presetBaseline") ? {} : { presetBaseline }),
-        ...(isSame("awaitingPresetChoice") ? {} : { awaitingPresetChoice }),
-      });
+      await saveSettings(
+        state.settings,
+        isChanged("presetBaseline") ? rest : pickBy(rest, isChanged),
+      );
+      // once the rest have worked: these say that the preset's been dealt with
+      await saveSettings(
+        state.settings,
+        pickBy({ presetBaseline, awaitingPresetChoice }, isChanged),
+      );
       markSaved(state);
       Hooks.call(settingsSaved);
       return true;
@@ -180,6 +194,10 @@ export const Settings = () => {
     savedState.settings.awaitingPresetChoice ||
     tempState.settings.awaitingPresetChoice;
 
+  // in case they go back to the preset they started with
+  const [settingsBeforeChoice, setSettingsBeforeChoice] =
+    useState<SettingsDict | null>(null);
+
   const pages = [
     {
       direction: choosePreset,
@@ -188,7 +206,12 @@ export const Settings = () => {
       summary: (s: SettingsDict) =>
         s.awaitingPresetChoice ? <AttentionBadge /> : null,
       icon: <FaDiceD20 />,
-      content: <ChoosePresetSettings />,
+      content: (
+        <ChoosePresetSettings
+          settingsBefore={settingsBeforeChoice}
+          onFirstChoice={setSettingsBeforeChoice}
+        />
+      ),
     },
     {
       direction: coreSettings,

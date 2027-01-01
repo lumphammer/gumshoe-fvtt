@@ -29,8 +29,8 @@ nothing to do.
 
 Existing worlds have no baseline, so they get a guess on startup, before
 anything else writes settings (`src/startup/recordPresetBaseline.ts`). The
-settings window stores every setting when it saves, so one which isn't stored
-is newer than the last save, and the GM hasn't had a say in it: its baseline is
+settings window used to store every setting when it saved, so one which isn't
+stored is newer than the last save, and the GM hasn't had a say in it: its baseline is
 its default. The rest get the preset's current values, so any differences count
 as the GM's.
 

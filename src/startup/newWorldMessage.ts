@@ -3,6 +3,7 @@ import { choosePreset } from "../components/settings/directions";
 import { getTranslated, getTranslatedHtml } from "../functions/getTranslated";
 import { openSystemSettings } from "../module/SettingsClass";
 import { runtimeConfig } from "../runtime";
+import { assertGame } from "../functions/isGame";
 import { systemLogger } from "../functions/utilities";
 
 const buttonClass = "investigator-choose-your-game";
@@ -33,16 +34,23 @@ export const postNewWorldMessage = async () => {
   }
 };
 
+const canChangeSettings = () => {
+  assertGame(game);
+  return game.user?.can("SETTINGS_MODIFY") ?? false;
+};
+
 /** Make the button in the message work. */
 export const installNewWorldMessageHandler = () => {
   Hooks.on(
     "renderChatMessageHTML",
     (_message: ChatMessage, html: HTMLElement) => {
-      html
-        .querySelector(`button.${buttonClass}`)
-        ?.addEventListener("click", () => {
-          void openSystemSettings(choosePreset());
-        });
+      const button = html.querySelector<HTMLElement>(`button.${buttonClass}`);
+      if (!button) return;
+      // it's whispered to assistants too, who may not be allowed
+      button.hidden = !canChangeSettings();
+      button.addEventListener("click", () => {
+        if (canChangeSettings()) void openSystemSettings(choosePreset());
+      });
     },
   );
 };

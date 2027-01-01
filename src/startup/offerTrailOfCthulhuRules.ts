@@ -2,7 +2,7 @@ import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 
 import { confirmADoodleDo } from "../functions/confirmADoodleDo";
 import { getTranslated } from "../functions/getTranslated";
-import { assertGame } from "../functions/isGame";
+import { isSettingsWriter } from "../functions/isSettingsWriter";
 import { pathOfCthulhuPreset } from "../presets";
 import { settings } from "../settings/settings";
 import { applyPresetSettings } from "./applyPresetSettings";
@@ -42,9 +42,8 @@ const sanityAndStabilityKeys = [
  * never asked.
  */
 export const offerTrailOfCthulhuRules = async () => {
-  assertGame(game);
   if (
-    !game.users.activeGM?.isSelf ||
+    !isSettingsWriter() ||
     settings.offeredTrailOfCthulhuRules.get() ||
     settings.systemPreset.get() !== "pathOfCthulhuPreset" ||
     settings.useStabilityRules.get()

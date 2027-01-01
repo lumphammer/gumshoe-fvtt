@@ -50,7 +50,7 @@ export const makePresetBaseline = (
  * The best baseline we can work out for a world which applied its preset
  * before we kept them.
  *
- * The settings window stores every setting when it saves. So if one isn't
+ * The settings window stored every setting when it saved, before baselines. So if one isn't
  * stored, it was added after the GM last saved, and they haven't had a say in
  * it: it gets its default, which is what the world has been using. We can't
  * tell what the preset had for the rest, so they get what it has now.

@@ -1,5 +1,6 @@
 import { customSystem, systemId } from "../constants";
 import { assertGame } from "../functions/isGame";
+import { isSettingsWriter } from "../functions/isSettingsWriter";
 import { defaultSettings } from "../presets";
 import { runtimeConfig } from "../runtime";
 import {
@@ -29,18 +30,6 @@ const isStored = (key: string) => {
 };
 
 /**
- * Whether this is the one client which should write it: not everyone who's an
- * active GM can (an assistant may not be allowed to change settings).
- */
-const isOurJob = () => {
-  assertGame(game);
-  return (
-    (game.users.activeGM?.isSelf ?? false) &&
-    (game.user?.can("SETTINGS_MODIFY") ?? false)
-  );
-};
-
-/**
  * Give a world a baseline for its preset if it hasn't got one: it's from
  * before we kept them, or something wrote `systemPreset` by itself. If the
  * preset isn't installed, this notes what it needs to do it when it is.
@@ -55,7 +44,7 @@ export const recordPresetBaseline = async (
   alreadyAskedKeys: readonly string[],
 ) => {
   const presetId = settings.systemPreset.get();
-  if (!isOurJob() || presetId === customSystem) return;
+  if (!isSettingsWriter() || presetId === customSystem) return;
   const stored = settings.presetBaseline.get();
   const current = stored?.presetId === presetId ? stored : null;
   if (current && "values" in current) return;
@@ -73,7 +62,8 @@ export const recordPresetBaseline = async (
         undecided.includes(key),
       ),
     );
-  } else if (!current) {
+  } else if (undecided.length !== current?.undecided.length) {
+    // (an update can add more while it isn't installed)
     await settings.presetBaseline.set({ presetId, undecided });
   }
 };
@@ -86,7 +76,7 @@ export const markPresetSettingsDecided = async (keys: readonly string[]) => {
   const world = getWorldPreset();
   const baseline = settings.presetBaseline.get();
   if (
-    !isOurJob() ||
+    !isSettingsWriter() ||
     !world ||
     baseline?.presetId !== world.presetId ||
     !("values" in baseline)

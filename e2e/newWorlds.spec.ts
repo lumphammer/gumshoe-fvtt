@@ -101,6 +101,8 @@ test("keeping the preset it starts with keeps what the GM has changed", async ({
     has: page.getByTestId("settings-menu"),
   });
   await app.getByTestId("settings-menu").getByText(pageTitle).click();
+  // even if they try another first
+  await app.getByRole("group").getByText("Fear Itself (built-in)").click();
   await app.getByRole("group").getByText("Trail of Cthulhu (built-in)").click();
   await app.getByRole("button", { name: "Save changes" }).click();
   await expect(app).toBeHidden();
