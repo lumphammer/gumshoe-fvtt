@@ -54,6 +54,11 @@ undecided instead, for when it is.
 - The page lists presets, modules' first. Choosing one, or keeping the
   default (which leaves their other settings alone), clears the badge. So does
   choosing one any other way: the Core page, importing settings, or a module.
+- No modules are on in a new world, so the page also lists those which aren't
+  but have presets, with a button for Foundry's module management. Presets are
+  installed by code, so this goes by a flag in their `module.json`, or a list of
+  those from before it (`getInactivePresetModules`). Turning one on reloads the
+  world, and the badge is still there.
 - If we ever ask about usage stats on startup again (`askOnStartup`), new
   worlds get the question on this page instead of in a dialog.
 

@@ -119,3 +119,28 @@ test("a module choosing a preset counts", async ({ page }) => {
   );
   await expect(tabBadge(page)).toHaveCount(0);
 });
+
+test("modules with presets which aren't turned on are pointed out", async ({
+  page,
+}) => {
+  await setSettings(page, { awaitingPresetChoice: true });
+  await page.evaluate(() => {
+    const module = new foundry.packages.Module({
+      id: "e2e-presets",
+      title: "A game from a module",
+      version: "1",
+      active: false,
+      compatibility: { minimum: "14" },
+      relationships: { systems: [{ id: "investigator", type: "system" }] },
+      flags: { investigator: { hasPresets: true } },
+    } as never);
+    game.modules.set(module.id, module);
+  });
+  const app = await openSystemSettings(page);
+  await app.getByTestId("settings-menu").getByText(pageTitle).click();
+  await expect(app.getByRole("listitem")).toContainText([
+    "A game from a module",
+  ]);
+  await app.getByRole("button", { name: "Manage modules" }).click();
+  await expect(page.locator("#module-management")).toBeVisible();
+});

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useId, useState } from "react";
-import { FaCircleDot, FaRegCircle } from "react-icons/fa6";
+import { FaCircleDot, FaCubes, FaRegCircle } from "react-icons/fa6";
 
+import { getInactivePresetModules } from "../../functions/getInactivePresetModules";
 import { assertGame } from "../../functions/isGame";
 import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { basePresets } from "../../presets";
@@ -14,16 +15,35 @@ import {
 import { css, cx } from "../../styled-system/css";
 import {
   badge,
+  displayText,
   mutedText,
   row,
   sectionHeading,
 } from "../../styled-system/recipes";
 import { markAsked } from "../../usageStats/usageStats";
+import { Button } from "../inputs/Button";
 import { Translate } from "../Translate";
 import { DispatchContext, StateContext } from "./contexts";
 import { UsageStatsSettings } from "./Misc/UsageStatsSettings";
 import { SettingsNote } from "./SettingsNote";
 import { store } from "./store";
+
+const headingClass = cx(
+  sectionHeading(),
+  displayText({ size: "lg" }),
+  css({
+    width: "100%",
+    margin: 0,
+    padding: "0.25em 0",
+  }),
+);
+
+/** Foundry's own window for it, which knows what depends on what. */
+const openModuleManagement = () => {
+  void new foundry.applications.sidebar.apps.ModuleManagement().render({
+    force: true,
+  });
+};
 
 /** The title of the module a preset came from, if it came from one. */
 const getModuleTitle = (presetId: string) => {
@@ -52,6 +72,9 @@ export const ChoosePresetSettings = ({
   const groupName = useId();
   // it stays put once they've answered
   const [askAboutUsageStats] = useState(shouldAskNewWorldAboutUsageStats);
+
+  // turning one on reloads the world, so this can't change meanwhile
+  const [inactiveModules] = useState(getInactivePresetModules);
 
   useEffect(() => {
     if (askAboutUsageStats) void markAsked(usageStatsConfig);
@@ -99,6 +122,24 @@ export const ChoosePresetSettings = ({
       <SettingsNote mode="info">
         <Translate>ChooseYourGameNote</Translate>
       </SettingsNote>
+      {inactiveModules.length > 0 && (
+        <section className={css({ marginBottom: "1em" })}>
+          <h2 className={headingClass}>
+            <Translate>ModulesNotTurnedOn</Translate>
+          </h2>
+          <p className={css({ margin: "0.5em 0" })}>
+            <Translate>ModulesNotTurnedOnHint</Translate>
+          </p>
+          <ul className={css({ margin: "0.5em 0", paddingLeft: "1.5em" })}>
+            {inactiveModules.map(({ id, title }) => (
+              <li key={id}>{title}</li>
+            ))}
+          </ul>
+          <Button onClick={openModuleManagement}>
+            <FaCubes /> <Translate>ManageModules</Translate>
+          </Button>
+        </section>
+      )}
       {groups.map(({ label, presetIds }) => (
         <fieldset
           key={label}
@@ -109,12 +150,7 @@ export const ChoosePresetSettings = ({
             minWidth: 0,
           })}
         >
-          <legend
-            className={cx(
-              sectionHeading(),
-              css({ width: "100%", fontWeight: "bold", padding: "0.25em 0" }),
-            )}
-          >
+          <legend className={headingClass}>
             <Translate>{label}</Translate>
           </legend>
           {presetIds.map((presetId) => {
@@ -185,12 +221,7 @@ export const ChoosePresetSettings = ({
       ))}
       {askAboutUsageStats && (
         <section>
-          <h2
-            className={cx(
-              sectionHeading(),
-              css({ fontWeight: "bold", padding: "0.25em 0" }),
-            )}
-          >
+          <h2 className={headingClass}>
             <Translate>UsageStatsTitle</Translate>
           </h2>
           <UsageStatsSettings />

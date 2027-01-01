@@ -1,5 +1,6 @@
 import { defaultSystemPreset } from "../constants";
 import { choosePreset } from "../components/settings/directions";
+import { getInactivePresetModules } from "../functions/getInactivePresetModules";
 import { getTranslated, getTranslatedHtml } from "../functions/getTranslated";
 import { openSystemSettings } from "../module/SettingsClass";
 import { runtimeConfig } from "../runtime";
@@ -24,6 +25,11 @@ export const postNewWorldMessage = async () => {
         <p>${getTranslatedHtml("NewWorldMessage", {
           PresetName: runtimeConfig.presets[defaultSystemPreset].displayName,
         })}</p>
+        ${
+          getInactivePresetModules().length > 0
+            ? `<p>${getTranslatedHtml("NewWorldInactiveModules")}</p>`
+            : ""
+        }
         <button type="button" class="${buttonClass}">
           ${getTranslatedHtml("ChooseYourGame")}
         </button>
