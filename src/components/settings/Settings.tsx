@@ -13,8 +13,13 @@ import {
 } from "react-icons/fa6";
 import { LuSwords } from "react-icons/lu";
 
-import { settingsCloseAttempted, settingsSaved } from "../../constants";
+import {
+  customSystem,
+  settingsCloseAttempted,
+  settingsSaved,
+} from "../../constants";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
+import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { useTheme } from "../../hooks/useTheme";
 import {
@@ -159,8 +164,11 @@ export const Settings = () => {
       label: "Core",
       description: "CoreDescription",
       summary: (s: SettingsDict) =>
-        runtimeConfig.presets[s.systemPreset]?.displayName ?? (
+        s.systemPreset === customSystem ? (
           <Translate>Custom</Translate>
+        ) : (
+          (runtimeConfig.presets[s.systemPreset]?.displayName ??
+          getTranslated("NameNotInstalled", { Name: s.systemPreset }))
         ),
       icon: <FaSliders />,
       content: <CoreSettings setters={setters} />,

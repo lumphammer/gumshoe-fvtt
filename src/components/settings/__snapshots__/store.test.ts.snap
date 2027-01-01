@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`reducer > should add a category 1`] = `
-"@@ -41,6 +41,10 @@
+"@@ -42,6 +42,10 @@
           "name": "initial category",
           "fields": Object {},
         },
@@ -15,7 +15,7 @@ exports[`reducer > should add a category 1`] = `
 `;
 
 exports[`reducer > should add a field 1`] = `
-"@@ -35,6 +35,11 @@
+"@@ -36,6 +36,11 @@
               "max": 10,
               "default": 1,
             },
@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,65 +1,180 @@
+"@@ -1,66 +1,523 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -53,28 +53,297 @@ exports[`reducer > should apply a preset 1`] = `
 -         "max": 10,
 +       "hitThreshold": Object {
 +         "name": "Hit threshold",
-          "default": 3,
--         "name": "PC Statisitic Zero",
++         "default": 3,
 +         "placement": "combat",
-        },
-      },
-      "npcStats": Object {
--       "npcStat0": Object {
--         "min": 0,
--         "max": 10,
++       },
++     },
++     "npcStats": Object {
 +       "hitThreshold": Object {
 +         "name": "Hit threshold",
-          "default": 3,
--         "name": "NPC Statisitic Zero",
-        },
++         "default": 3,
++       },
 +       "armor": Object {
 +         "name": "Armor",
 +         "default": 0,
-        },
++       },
++       "alertness": Object {
++         "name": "Alertness",
++         "default": 0,
++       },
++       "stealth": Object {
++         "name": "Stealth",
++         "default": 0,
++       },
++       "stabilityLoss": Object {
++         "name": "Stability Loss",
++         "default": 0,
++       },
++     },
++     "systemPreset": "pathOfCthulhu",
++     "presetBaseline": Object {
++       "presetId": "pathOfCthulhu",
++       "values": Object {
++         "defaultThemeName": "tealTheme",
++         "investigativeAbilityCategories": Array [
++           Object {
++             "name": "Academic",
++             "iconPath": "systems/investigator/assets/icons/ability/open_book.svg",
++           },
++           Object {
++             "name": "Interpersonal",
++             "iconPath": "systems/investigator/assets/icons/ability/speech-bubble.svg",
++           },
++           Object {
++             "name": "Technical",
++             "iconPath": "systems/investigator/assets/icons/ability/hex_nut.svg",
++           },
++         ],
++         "generalAbilityCategories": Array [
++           Object {
++             "name": "General",
++             "iconPath": "systems/investigator/assets/icons/ability/fist.svg",
++           },
++         ],
++         "combatAbilities": Array [
++           "Scuffling",
++           "Weapons",
++           "Firearms",
++           "Athletics",
++         ],
++         "occupationLabel": "Occupation",
++         "personalDetails": Array [
++           Object {
++             "name": "Drive",
++             "type": "item",
++             "drive": true,
++           },
++         ],
++         "longNotes": Array [
++           "Notes, Contacts etc.",
++           "Occupational Benefits",
++           "Pillars of Sanity",
++           "Sources of Stability",
++         ],
++         "newPCPacks": Array [
++           "investigator.pathOfCthulhuAbilities",
++         ],
++         "newNPCPacks": Array [
++           "investigator.pathOfCthulhuNPCAbilities",
++         ],
++         "useBoost": false,
++         "hideTestDifficulty": true,
++         "defaultTestDifficulty": null,
++         "useExhaustion": false,
++         "useHurtPenalties": true,
++         "useSurprise": true,
++         "surpriseLowersHitThreshold": false,
++         "useDarkness": false,
++         "useMastery": false,
++         "havenRefreshCount": 3,
++         "havenExcludedAbilities": Array [
++           "Health",
++           "Magic",
++           "Sanity",
++           "Stability",
++         ],
++         "useConsciousnessTests": true,
++         "zeroRatedTests": Object {
++           "needsRating": true,
++           "difficultyModifier": 0,
++           "oneIsDamagingFailure": false,
++           "damageModifier": 0,
++         },
++         "zeroRatedAttacks": Object {
++           "needsRating": false,
++           "difficultyModifier": 0,
++           "oneIsDamagingFailure": true,
++           "damageModifier": -2,
++         },
++         "useMwStyleAbilities": false,
++         "mwUseAlternativeItemTypes": false,
++         "useMwInjuryStatus": false,
++         "genericOccupation": "Investigator",
++         "mwHiddenShortNotes": Array [],
++         "showEmptyInvestigativeCategories": false,
++         "investigativeAbilityLayout": "grouped",
++         "generalAbilityLayout": "grouped",
++         "pcStats": Object {
++           "hitThreshold": Object {
++             "name": "Hit threshold",
+              "default": 3,
+-         "name": "PC Statisitic Zero",
++             "placement": "combat",
+            },
+          },
+          "npcStats": Object {
+-       "npcStat0": Object {
+-         "min": 0,
+-         "max": 10,
++           "hitThreshold": Object {
++             "name": "Hit threshold",
+              "default": 3,
+-         "name": "NPC Statisitic Zero",
++           },
++           "armor": Object {
++             "name": "Armor",
++             "default": 0,
++           },
++           "alertness": Object {
++             "name": "Alertness",
++             "default": 0,
++           },
++           "stealth": Object {
++             "name": "Stealth",
++             "default": 0,
++           },
++           "stabilityLoss": Object {
++             "name": "Stability Loss",
++             "default": 0,
++           },
++         },
++         "useNpcCombatBonuses": false,
++         "useTurnPassingInitiative": false,
++         "initiativeOrder": "ratingThenPool",
++         "npcsDieBelowZero": false,
++         "hitThresholdAbility": "Athletics",
++         "useDamageApplication": true,
++         "useGunfireOnHumans": false,
++         "useCriticalHits": false,
++         "useCalledShots": false,
++         "calledShotLocations": Array [
++           Object {
++             "name": "Torso",
++             "hitThreshold": 1,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Gut",
++             "hitThreshold": 2,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Head",
++             "hitThreshold": 2,
++             "weaponDamage": 2,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Limb",
++             "hitThreshold": 2,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Chest, from the front",
++             "hitThreshold": 2,
++             "weaponDamage": 2,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Chest, from behind",
++             "hitThreshold": 4,
++             "weaponDamage": 2,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Heart",
++             "hitThreshold": 3,
++             "weaponDamage": 3,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Throat",
++             "hitThreshold": 3,
++             "weaponDamage": 2,
++             "unarmedDamage": 2,
++           },
++           Object {
++             "name": "Mouth or face",
++             "hitThreshold": 3,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Eye",
++             "hitThreshold": 4,
++             "weaponDamage": 0,
++             "unarmedDamage": 3,
++           },
++           Object {
++             "name": "Joint",
++             "hitThreshold": 3,
++             "weaponDamage": 0,
++             "unarmedDamage": 2,
++           },
++           Object {
++             "name": "Hand or foot",
++             "hitThreshold": 3,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Something in their hand",
++             "hitThreshold": 3,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Something large they’re carrying",
++             "hitThreshold": 1,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Windshield",
++             "hitThreshold": 1,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "A specific window",
++             "hitThreshold": 2,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
++           },
++           Object {
++             "name": "Tire",
++             "hitThreshold": 3,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
+            },
++           Object {
++             "name": "Headlight",
++             "hitThreshold": 4,
++             "weaponDamage": 0,
++             "unarmedDamage": 0,
+            },
 -     "systemPreset": "dnd5e",
+-     "presetBaseline": null,
 -     "combatAbilities": Array [],
 -     "customThemePath": "",
--     "equipmentCategories": Object {
++         ],
++         "unarmedAbility": "",
++         "useLethalityAndAutofire": false,
++         "useMarginAutofire": false,
++         "useStayDown": false,
++         "useEmptyGuns": false,
++         "useTwoPistols": false,
++         "useKillingFever": false,
++         "clearJamAbility": "Mechanics",
++         "useShotDryAndJams": false,
++         "useExtendedRange": false,
++         "useWalkingFire": false,
++         "useWoundStatusEffects": true,
++         "walkingFireSpendAbilities": Array [
++           "Athletics",
++         ],
++         "fullAutoSpendAbilities": Array [
++           "Athletics",
++           "Stability",
++         ],
+          "equipmentCategories": Object {
 -       "category0": Object {
 -         "name": "initial category",
 -         "fields": Object {
@@ -82,28 +351,102 @@ exports[`reducer > should apply a preset 1`] = `
 -             "name": "Initial field",
 -             "type": "string",
 -             "default": "default value",
-+       "alertness": Object {
-+         "name": "Alertness",
-+         "default": 0,
-        },
++           "general": Object {
++             "name": "General",
++             "fields": Object {},
++           },
++         },
++         "useStabilityRules": true,
++         "stabilityAbility": "Stability",
++         "useSanityRules": true,
++         "sanityAbility": "Sanity",
++         "sanityCapAbility": "Cthulhu Mythos",
++         "sanityCapBase": 10,
++         "useStabilityStates": true,
++         "stabilityStates": Object {
++           "shaken": Object {
++             "name": "Shaken",
++             "upTo": 0,
+            },
 -           "field1": Object {
 -             "name": "Initial field",
 -             "type": "number",
 -             "min": 0,
 -             "max": 10,
 -             "default": 1,
-+       "stealth": Object {
-+         "name": "Stealth",
-+         "default": 0,
-        },
-+       "stabilityLoss": Object {
-+         "name": "Stability Loss",
-+         "default": 0,
-        },
-      },
++           "shattered": Object {
++             "name": "Blasted",
++             "upTo": -6,
+            },
++           "gone": Object {
++             "name": "Doomed",
++             "upTo": -12,
+            },
+          },
 -       "category1": Object {
 -         "name": "initial category",
-+     "systemPreset": "pathOfCthulhu",
++         "useBonds": false,
++         "bondRebuildSpendCategory": "Interpersonal",
++         "usePillarsOfSanity": true,
++         "pillarLossStat": "",
++         "useRevelationLosses": true,
++         "revelationLosses": Array [
++           Object {
++             "name": "Distant from their concerns",
++             "stability": 2,
++             "sanity": 0,
++           },
++           Object {
++             "name": "A danger to innocents",
++             "stability": 3,
++             "sanity": 1,
++           },
++           Object {
++             "name": "A danger to them, or global",
++             "stability": 4,
++             "sanity": 2,
++           },
++           Object {
++             "name": "Hypersensitivity",
++             "stability": 0,
++             "sanity": 1,
++           },
++         ],
++         "useSourcesOfStability": false,
++         "stabilityPerSource": 3,
++         "useSourceTests": true,
++         "sourceTestSpendCategory": "Interpersonal",
++         "useTrauma": true,
++         "traumaTypes": Array [
++           Object {
++             "id": "nonMythos",
++             "name": "Non-mythos",
++             "difficulty": 4,
++             "adaptedDifficulty": 4,
++             "causesSanityLoss": false,
++             "useAdaptation": false,
++             "cappedAbilities": Array [],
++             "capsBonds": false,
++             "refreshPenalty": 0,
++           },
++           Object {
++             "id": "mythos",
++             "name": "Mythos",
++             "difficulty": 5,
++             "adaptedDifficulty": 5,
++             "causesSanityLoss": true,
++             "useAdaptation": false,
++             "cappedAbilities": Array [],
++             "capsBonds": false,
++             "refreshPenalty": 0,
++           },
++         ],
++         "useNetworkContacts": false,
++         "networkAbility": "Network",
++         "useCards": false,
++         "cardCategories": Array [],
++       },
++     },
 +     "combatAbilities": Array [
 +       "Scuffling",
 +       "Weapons",
@@ -261,7 +604,7 @@ exports[`reducer > should apply a preset 1`] = `
         "difficultyModifier": 0,
         "oneIsDamagingFailure": false,
         "damageModifier": 0,
-@@ -67,16 +182,17 @@
+@@ -68,16 +525,17 @@
       "zeroRatedAttacks": Object {
         "needsRating": false,
         "difficultyModifier": 0,
@@ -282,7 +625,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -95,8 +211,8 @@
+@@ -96,8 +554,8 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -293,7 +636,7 @@ exports[`reducer > should apply a preset 1`] = `
       "useGunfireOnHumans": false,
       "useCriticalHits": false,
       "useLethalityAndAutofire": false,
-@@ -109,23 +225,51 @@
+@@ -110,23 +568,51 @@
       "useShotDryAndJams": false,
       "useExtendedRange": false,
       "useWalkingFire": false,
@@ -355,7 +698,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -135,42 +279,88 @@
+@@ -136,42 +622,88 @@
       "offeredTrailOfCthulhuRules": false,
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -465,7 +808,7 @@ exports[`reducer > should apply a preset 1`] = `
 `;
 
 exports[`reducer > should change a category id 1`] = `
-"@@ -20,7 +20,7 @@
+"@@ -21,7 +21,7 @@
       "combatAbilities": Array [],
       "customThemePath": "",
       "equipmentCategories": Object {
@@ -477,7 +820,7 @@ exports[`reducer > should change a category id 1`] = `
 `;
 
 exports[`reducer > should change a field id 1`] = `
-"@@ -23,7 +23,7 @@
+"@@ -24,7 +24,7 @@
         "category0": Object {
           "name": "initial category",
           "fields": Object {
@@ -489,7 +832,7 @@ exports[`reducer > should change a field id 1`] = `
 `;
 
 exports[`reducer > should delete a category 1`] = `
-"@@ -20,23 +20,6 @@
+"@@ -21,23 +21,6 @@
       "combatAbilities": Array [],
       "customThemePath": "",
       "equipmentCategories": Object {
@@ -516,7 +859,7 @@ exports[`reducer > should delete a category 1`] = `
 `;
 
 exports[`reducer > should delete a field 1`] = `
-"@@ -23,11 +23,6 @@
+"@@ -24,11 +24,6 @@
         "category0": Object {
           "name": "initial category",
           "fields": Object {
@@ -549,7 +892,7 @@ exports[`reducer > should delete a stat 1`] = `
 `;
 
 exports[`reducer > should make a field visible to Limited users 1`] = `
-"@@ -27,6 +27,7 @@
+"@@ -28,6 +28,7 @@
               "name": "Initial field",
               "type": "string",
               "default": "default value",
@@ -560,7 +903,7 @@ exports[`reducer > should make a field visible to Limited users 1`] = `
 `;
 
 exports[`reducer > should move a category down 1`] = `
-"@@ -20,6 +20,10 @@
+"@@ -21,6 +21,10 @@
       "combatAbilities": Array [],
       "customThemePath": "",
       "equipmentCategories": Object {
@@ -571,7 +914,7 @@ exports[`reducer > should move a category down 1`] = `
         "category0": Object {
           "name": "initial category",
           "fields": Object {
-@@ -34,12 +38,8 @@
+@@ -35,12 +39,8 @@
               "min": 0,
               "max": 10,
               "default": 1,
@@ -587,7 +930,7 @@ exports[`reducer > should move a category down 1`] = `
 `;
 
 exports[`reducer > should move a category up 1`] = `
-"@@ -20,6 +20,10 @@
+"@@ -21,6 +21,10 @@
       "combatAbilities": Array [],
       "customThemePath": "",
       "equipmentCategories": Object {
@@ -598,7 +941,7 @@ exports[`reducer > should move a category up 1`] = `
         "category0": Object {
           "name": "initial category",
           "fields": Object {
-@@ -34,12 +38,8 @@
+@@ -35,12 +39,8 @@
               "min": 0,
               "max": 10,
               "default": 1,
@@ -614,7 +957,7 @@ exports[`reducer > should move a category up 1`] = `
 `;
 
 exports[`reducer > should move a field down 1`] = `
-"@@ -23,17 +23,17 @@
+"@@ -24,17 +24,17 @@
         "category0": Object {
           "name": "initial category",
           "fields": Object {
@@ -640,7 +983,7 @@ exports[`reducer > should move a field down 1`] = `
 `;
 
 exports[`reducer > should move a field up 1`] = `
-"@@ -23,17 +23,17 @@
+"@@ -24,17 +24,17 @@
         "category0": Object {
           "name": "initial category",
           "fields": Object {
@@ -666,7 +1009,7 @@ exports[`reducer > should move a field up 1`] = `
 `;
 
 exports[`reducer > should rename a category 1`] = `
-"@@ -21,7 +21,7 @@
+"@@ -22,7 +22,7 @@
       "customThemePath": "",
       "equipmentCategories": Object {
         "category0": Object {
@@ -678,7 +1021,7 @@ exports[`reducer > should rename a category 1`] = `
 `;
 
 exports[`reducer > should rename a field 1`] = `
-"@@ -24,7 +24,7 @@
+"@@ -25,7 +25,7 @@
           "name": "initial category",
           "fields": Object {
             "field0": Object {
@@ -690,7 +1033,7 @@ exports[`reducer > should rename a field 1`] = `
 `;
 
 exports[`reducer > should reorder categories 1`] = `
-"@@ -20,6 +20,10 @@
+"@@ -21,6 +21,10 @@
       "combatAbilities": Array [],
       "customThemePath": "",
       "equipmentCategories": Object {
@@ -701,7 +1044,7 @@ exports[`reducer > should reorder categories 1`] = `
         "category0": Object {
           "name": "initial category",
           "fields": Object {
-@@ -34,12 +38,8 @@
+@@ -35,12 +39,8 @@
               "min": 0,
               "max": 10,
               "default": 1,
@@ -717,7 +1060,7 @@ exports[`reducer > should reorder categories 1`] = `
 `;
 
 exports[`reducer > should reorder fields 1`] = `
-"@@ -23,17 +23,17 @@
+"@@ -24,17 +24,17 @@
         "category0": Object {
           "name": "initial category",
           "fields": Object {
@@ -745,7 +1088,7 @@ exports[`reducer > should reorder fields 1`] = `
 exports[`reducer > should reorder stats 1`] = `"Compared values have no visual difference."`;
 
 exports[`reducer > should set a field default 1`] = `
-"@@ -26,7 +26,7 @@
+"@@ -27,7 +27,7 @@
             "field0": Object {
               "name": "Initial field",
               "type": "string",
@@ -757,7 +1100,7 @@ exports[`reducer > should set a field default 1`] = `
 `;
 
 exports[`reducer > should set a field maximum 1`] = `
-"@@ -32,7 +32,7 @@
+"@@ -33,7 +33,7 @@
               "name": "Initial field",
               "type": "number",
               "min": 0,
@@ -769,7 +1112,7 @@ exports[`reducer > should set a field maximum 1`] = `
 `;
 
 exports[`reducer > should set a field minimum 1`] = `
-"@@ -31,7 +31,7 @@
+"@@ -32,7 +32,7 @@
             "field1": Object {
               "name": "Initial field",
               "type": "number",
@@ -781,7 +1124,7 @@ exports[`reducer > should set a field minimum 1`] = `
 `;
 
 exports[`reducer > should set a field type 1`] = `
-"@@ -25,8 +25,8 @@
+"@@ -26,8 +26,8 @@
           "fields": Object {
             "field0": Object {
               "name": "Initial field",
@@ -855,7 +1198,7 @@ exports[`reducer > should set a stat name 1`] = `
 `;
 
 exports[`reducer > should set a value using setSome 1`] = `
-"@@ -112,7 +112,7 @@
+"@@ -113,7 +113,7 @@
       "useWoundStatusEffects": false,
       "walkingFireSpendAbilities": Array [],
       "fullAutoSpendAbilities": Array [],

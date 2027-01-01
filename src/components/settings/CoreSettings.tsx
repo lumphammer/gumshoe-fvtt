@@ -1,6 +1,7 @@
 import React, { useCallback, useContext } from "react";
 
 import * as constants from "../../constants";
+import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { InputGrid } from "../inputs/InputGrid";
@@ -14,6 +15,23 @@ import { css } from "../../styled-system/css";
 interface CoreSettingsProps {
   setters: Setters;
 }
+
+/**
+ * The option for a preset or theme that isn't installed (its module may be
+ * off). Without it, the browser would show the first in the list as chosen.
+ */
+const MissingOption = ({
+  value,
+  installed,
+}: {
+  value: string;
+  installed: Record<string, unknown>;
+}) =>
+  Object.hasOwn(installed, value) ? null : (
+    <option value={value} disabled>
+      {getTranslated("NameNotInstalled", { Name: value })}
+    </option>
+  );
 
 export const CoreSettings = ({ setters }: CoreSettingsProps) => {
   const { presets, themes } = useRuntimeRegistries();
@@ -55,6 +73,9 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
           {settings.systemPreset === constants.customSystem && (
             <option value={constants.customSystem}>Custom</option>
           )}
+          {settings.systemPreset !== constants.customSystem && (
+            <MissingOption value={settings.systemPreset} installed={presets} />
+          )}
         </Select>
       </SettingsGridField>
       <SettingsGridField label="Visual Theme">
@@ -69,6 +90,7 @@ export const CoreSettings = ({ setters }: CoreSettingsProps) => {
               {themes[themeName].displayName}
             </option>
           ))}
+          <MissingOption value={settings.defaultThemeName} installed={themes} />
         </Select>
       </SettingsGridField>
     </InputGrid>

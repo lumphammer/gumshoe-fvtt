@@ -27,6 +27,7 @@ const initialState: State = {
       },
     },
     systemPreset: "dnd5e",
+    presetBaseline: null,
     combatAbilities: [],
     customThemePath: "",
     equipmentCategories: {

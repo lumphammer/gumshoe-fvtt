@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     migrationAttempts: { get: vi.fn(), set: vi.fn() },
     migrationFlags: { get: vi.fn(), set: vi.fn() },
     migrationLastError: { get: vi.fn(), set: vi.fn() },
+    presetBaseline: { get: vi.fn(), set: vi.fn() },
     systemMigrationVersion: { get: vi.fn(), set: vi.fn() },
   },
 }));
@@ -82,6 +83,10 @@ describe("migrateWorldIfNeeded", () => {
     expect(mocks.applyPresetSettings).toHaveBeenCalledWith(
       expect.objectContaining({ displayName: "Trail of Cthulhu (built-in)" }),
     );
+    expect(mocks.settings.presetBaseline.set).toHaveBeenCalledWith({
+      presetId: "pathOfCthulhuPreset",
+      values: expect.objectContaining({ useStabilityRules: true }),
+    });
   });
 
   it("leaves an existing world's settings alone", async () => {

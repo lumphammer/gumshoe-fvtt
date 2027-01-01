@@ -52,7 +52,11 @@ import { installPillarLossHandler } from "./startup/installPillarLossHandler";
 import { installWoundStatusHandler } from "./startup/installWoundStatusHandler";
 import { loadCustomThemes } from "./startup/loadCustomThemes";
 import { migrateWorldIfNeeded } from "./startup/migrateWorldIfNeeded";
-import { offerTrailOfCthulhuRules } from "./startup/offerTrailOfCthulhuRules";
+import {
+  getTrailOfCthulhuKeysAsked,
+  offerTrailOfCthulhuRules,
+} from "./startup/offerTrailOfCthulhuRules";
+import { recordPresetBaseline } from "./startup/recordPresetBaseline";
 import { registerBabele } from "./startup/registerBabele";
 import { registerDevModeDebugFlag } from "./startup/registerDevModeDebugFlag";
 import { registerSettingsMenu } from "./startup/registerSettingsMenu";
@@ -74,6 +78,8 @@ Hooks.once("setup", function () {
 });
 
 Hooks.once("ready", async () => {
+  // first, because it depends on which settings the world has stored
+  await recordPresetBaseline(getTrailOfCthulhuKeysAsked());
   await migrateWorldIfNeeded();
   // these wait for the GM to answer, so don't hold up the rest of startup;
   // one question at a time

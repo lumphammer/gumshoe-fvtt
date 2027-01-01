@@ -5,7 +5,9 @@ import { confirmADoodleDo } from "../../../functions/confirmADoodleDo";
 import { saveAsJsonFile } from "../../../functions/saveFile";
 import { getUserFile } from "../../../functions/utilities";
 import { getExportableSettingsDict } from "../../../settings/getExportableSettingsDict";
+import { getImportedPresetBaseline } from "../../../settings/presetBaseline";
 import { validateImportedSettings } from "../../../settings/validateImportedSettings";
+import { useRuntimeRegistries } from "../../../hooks/useRuntimeRegistries";
 import { Button } from "../../inputs/Button";
 import { InputGrid } from "../../inputs/InputGrid";
 import { TextInput } from "../../inputs/TextInput";
@@ -34,6 +36,7 @@ const parseSettingsFile = (
 export const ImportExportSettings = () => {
   const dispatch = useContext(DispatchContext);
   const { settings: settingsState } = useContext(StateContext);
+  const { presets } = useRuntimeRegistries();
   const isDirty = useContext(DirtyContext);
 
   const [filename, setFilename] = useState<string>("settings");
@@ -67,7 +70,18 @@ export const ImportExportSettings = () => {
     if (newSettings === null) {
       return;
     }
-    dispatch(store.creators.setSome({ newSettings }));
+    dispatch(
+      store.creators.setSome({
+        newSettings: {
+          ...newSettings,
+          presetBaseline: getImportedPresetBaseline(
+            newSettings.systemPreset,
+            settingsState.presetBaseline,
+            presets,
+          ),
+        },
+      }),
+    );
     ui.notifications?.info("Successfully imported settings");
   };
 

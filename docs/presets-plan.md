@@ -1,0 +1,90 @@
+# New worlds and preset updates: implementation plan
+
+For #1627, #1451 and trail-of-cthulhu-2e-fvtt#253.
+
+Goals: show a new world's GM where to choose their game, without a pop-up; and
+when a world's preset changes, let its GM bring the world into line without
+losing what they've customised.
+
+## Order of work
+
+1. **Record the preset when it's applied** (the baseline). Out early: every
+   save before a world has one loses information (see below).
+2. **New worlds.** A badge leads to a page for choosing a preset.
+3. **Trail's setup** (trail-of-cthulhu-2e-fvtt#253).
+4. **What's modified** (#1451): badges, and an overview page.
+5. **Preset updates**, on the overview page.
+6. **Settings history** (the rest of #1451). Nothing depends on it.
+
+## 1. The baseline
+
+`presetBaseline` (`src/settings/presetBaseline.ts`) holds the preset's ID and
+its values as they were when it was applied. It's written wherever
+`systemPreset` is: a new world's first run, the settings window,
+`CONFIG.Investigator.applyPreset`, and importing settings. It isn't exported.
+
+It's only about the world's preset if its `presetId` matches `systemPreset`.
+Presets need no version numbers, as we compare values; a module's author has
+nothing to do.
+
+Existing worlds have no baseline, so they get a guess on startup, before
+anything else writes settings (`src/startup/recordPresetBaseline.ts`). The
+settings window stores every setting when it saves, so one which isn't stored
+is newer than the last save, and the GM hasn't had a say in it: its baseline is
+its default. The rest get the preset's current values, so any differences count
+as the GM's.
+
+## 2. New worlds
+
+- Only for a world on its first run (`migrateWorldIfNeeded`), never one that
+  already exists. It starts with the Trail of Cthulhu preset, as now, so it
+  works whatever they do.
+- The badge is Foundry's own `.notification-pip`, which every sidebar tab button
+  has. Only Chat and Placeables use theirs. Ours stays until it's dealt with.
+  (Chat's goes after a couple of seconds, but that's the chat log's doing.)
+- Foundry's pip is small, and faded along with the tabs (`.faded-ui`) until
+  they're hovered over. Ours needs CSS to be seen, only while it's showing and
+  only for the settings tab.
+- Our button in the settings tab has a badge too, with a number.
+- A chat message, whispered to the GMs like Foundry's tips for new worlds, links
+  to the page.
+- The page lists presets, modules' first. Choosing one, or keeping the
+  default, clears the badge.
+- If we ever ask about usage stats on startup again (`askOnStartup`), new
+  worlds get the question on this page instead of in a dialog.
+
+## 3. Trail's setup
+
+- Its presets show on the page without it doing anything.
+- The page lists adventures in active modules' compendiums too.
+- Ship its changelog as `changelog.md`, which is where Big Bad Module Manager
+  looks. It has nothing else for us to integrate with.
+
+## 4. What's modified
+
+- Each setting belongs to one settings page, in a list which TypeScript makes us
+  keep complete. A link is "modified" or "unsaved" if anything under it is, and
+  unsaved wins.
+- The overview page shows each setting's preset, saved and unsaved values, and
+  links to its page.
+- Lists count as one setting, and differ or don't. The overview says what's
+  been added, removed and changed.
+
+## 5. Preset updates
+
+For each setting, comparing the baseline, the preset now, and the world:
+
+| Preset changed | World changed    | What happens                 |
+| -------------- | ---------------- | ---------------------------- |
+| no             | yes              | modified: nothing to do      |
+| yes            | no               | offered, ticked              |
+| yes            | yes, differently | offered, unticked, with both |
+| yes            | to match         | nothing to do                |
+
+- A setting missing from the baseline is newer than it, so its baseline is the
+  default.
+- Nothing changes until the GM says so. Whatever they choose, the baseline
+  becomes the preset as it is now, and the badge goes until it changes again.
+- Lists are offered whole. A GM who wants some of a change can leave it
+  unticked and edit their list.
+- This replaces `offerTrailOfCthulhuRules`.

@@ -12,6 +12,7 @@ import type {
   MigrationFunctionsForType,
 } from "../migrations/types";
 import { runtimeConfig } from "../runtime";
+import { makePresetBaseline } from "../settings/presetBaseline";
 import { settings } from "../settings/settings";
 import { applyPresetSettings } from "./applyPresetSettings";
 
@@ -59,7 +60,11 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     // settings, so it reads the base defaults: give it the preset's values.
     // (Before clearing `firstRun`, so that if we're interrupted, we do it
     // again next time.)
-    await applyPresetSettings(runtimeConfig.presets[defaultSystemPreset]);
+    const preset = runtimeConfig.presets[defaultSystemPreset];
+    await applyPresetSettings(preset);
+    await settings.presetBaseline.set(
+      makePresetBaseline(defaultSystemPreset, preset),
+    );
     // map flaggedMigrations to booleans
     const newMigrationFlags = mapObject<
       MigrationFunctionsForType,

@@ -1043,5 +1043,6 @@
   "investigator.Sanity": "Sanity",
   "investigator.Turn": "Turn",
   "investigator.Caption": "Caption",
-  "investigator.YouHaveUnsavedChangesAreYouSureYouWantToOverwriteThem": "You have unsaved changes. Are you sure you want to overwrite them?"
+  "investigator.YouHaveUnsavedChangesAreYouSureYouWantToOverwriteThem": "You have unsaved changes. Are you sure you want to overwrite them?",
+  "investigator.NameNotInstalled": "{Name} (not installed)"
 }

@@ -6,6 +6,7 @@ import { assertGame } from "../functions/isGame";
 import { pathOfCthulhuPreset } from "../presets";
 import { settings } from "../settings/settings";
 import { applyPresetSettings } from "./applyPresetSettings";
+import { markPresetSettingsDecided } from "./recordPresetBaseline";
 
 /** The Sanity & Stability settings, which the Trail of Cthulhu preset sets. */
 const sanityAndStabilityKeys = [
@@ -66,4 +67,12 @@ export const offerTrailOfCthulhuRules = async () => {
   if (yes) {
     await applyPresetSettings(pathOfCthulhuPreset, sanityAndStabilityKeys);
   }
+  await markPresetSettingsDecided(sanityAndStabilityKeys);
 };
+
+/** The settings we've already asked this world's GM about, here. */
+export const getTrailOfCthulhuKeysAsked = (): readonly string[] =>
+  settings.offeredTrailOfCthulhuRules.get() &&
+  settings.systemPreset.get() === "pathOfCthulhuPreset"
+    ? sanityAndStabilityKeys
+    : [];

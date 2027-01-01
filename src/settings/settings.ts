@@ -25,6 +25,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import type { PresetBaseline } from "./presetBaseline";
 import { calledShotLocationsValidator } from "./validators/calledShotsValidator";
 import { initiativeOrderValidator } from "./validators/initiativeOrderValidator";
 import { abilityLayoutValidator } from "./validators/abilityLayoutValidator";
@@ -171,6 +172,16 @@ export const settings = {
     key: "systemPreset",
     name: "System preset",
     default: "pathOfCthulhuPreset",
+  }),
+  /**
+   * The preset's values when it was last applied. The settings window saves
+   * it, so it changes along with `systemPreset`, and not if they cancel.
+   */
+  presetBaseline: createSetting<PresetBaseline | null>()(Object)({
+    key: "presetBaseline",
+    name: "Preset baseline",
+    default: null,
+    exportable: false,
   }),
   useBoost: createSettingBoolean({
     key: "useBoost",
