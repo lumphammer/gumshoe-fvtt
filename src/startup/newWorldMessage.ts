@@ -53,6 +53,8 @@ export const installNewWorldMessageHandler = () => {
       const button = html.querySelector<HTMLElement>(`button.${buttonClass}`);
       if (!button) return;
       // it's whispered to assistants too, who may not be allowed
+      // or Foundry takes the keyboard's Space and Tab for itself
+      Object.assign(button.dataset, { keyboardFocus: "" });
       button.hidden = !canChangeSettings();
       button.addEventListener("click", () => {
         if (canChangeSettings()) void openSystemSettings(choosePreset());

@@ -22,6 +22,7 @@ import {
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
 import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
+import { useSettings } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
 import {
   getSettingsSaveErrorMessage,
@@ -103,7 +104,6 @@ export const Settings = () => {
     tempState,
     setters,
     tempStateRef,
-    savedState,
     savedStateRef,
     dispatch,
     isDirty,
@@ -134,6 +134,10 @@ export const Settings = () => {
     return handleClose();
   }, [handleClose]);
 
+  // in case they go back to the preset they started with
+  const [settingsBeforeChoice, setSettingsBeforeChoice] =
+    useState<SettingsDict | null>(null);
+
   // one save at a time, so an older one can't land after a newer one
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -144,24 +148,40 @@ export const Settings = () => {
     savingRef.current = true;
     setSaving(true);
     const state = tempStateRef.current;
+    const isChanged = (key: string) =>
+      JSON.stringify(state.settings[key as keyof SettingsDict]) !==
+      JSON.stringify(savedStateRef.current.settings[key as keyof SettingsDict]);
+    // after a failure, what did save has to be known, or changing it back and
+    // trying again would leave it as it is
+    const markKeysSaved = (keys: string[]) => {
+      markSaved({
+        settings: {
+          ...savedStateRef.current.settings,
+          ...pickBy(state.settings, (key) => keys.includes(key)),
+        },
+      });
+    };
+    const write = async (definitions: Partial<typeof settings>) => {
+      try {
+        await saveSettings(state.settings, definitions);
+        markKeysSaved(Object.keys(definitions));
+      } catch (error) {
+        if (error instanceof SettingsSaveError) {
+          markKeysSaved(error.savedSettingKeys);
+        }
+        throw error;
+      }
+    };
     try {
       // someone else may have changed settings since the window opened: leave
       // what hasn't been changed here. But choosing a preset is about all of
       // them.
-      const saved = savedStateRef.current.settings;
-      const isChanged = (key: string) =>
-        JSON.stringify(state.settings[key as keyof SettingsDict]) !==
-        JSON.stringify(saved[key as keyof SettingsDict]);
       const { presetBaseline, awaitingPresetChoice, ...rest } = settings;
-      await saveSettings(
-        state.settings,
-        isChanged("presetBaseline") ? rest : pickBy(rest, isChanged),
-      );
+      await write(isChanged("presetBaseline") ? rest : pickBy(rest, isChanged));
       // once the rest have worked: these say that the preset's been dealt with
-      await saveSettings(
-        state.settings,
-        pickBy({ presetBaseline, awaitingPresetChoice }, isChanged),
-      );
+      await write(pickBy({ presetBaseline }, isChanged));
+      await write(pickBy({ awaitingPresetChoice }, isChanged));
+      setSettingsBeforeChoice(null);
       markSaved(state);
       Hooks.call(settingsSaved);
       return true;
@@ -189,14 +209,13 @@ export const Settings = () => {
     }
   }, [handleClose, save]);
 
-  // until the choice is saved, so they can change their mind
-  const isChoosingPreset =
-    savedState.settings.awaitingPresetChoice ||
-    tempState.settings.awaitingPresetChoice;
-
-  // in case they go back to the preset they started with
-  const [settingsBeforeChoice, setSettingsBeforeChoice] =
-    useState<SettingsDict | null>(null);
+  // as they're saved, as another GM may be the one to deal with them
+  const live = useSettings((s) => ({
+    awaitingPresetChoice: s.awaitingPresetChoice,
+    showNewWorldPage: s.showNewWorldPage,
+    systemPreset: s.systemPreset,
+  }));
+  const isGM = game.user?.isGM ?? false;
 
   const pages = [
     {
@@ -204,12 +223,16 @@ export const Settings = () => {
       label: "ChooseYourGame",
       description: "ChooseYourGameDescription",
       summary: (s: SettingsDict) =>
-        s.awaitingPresetChoice ? <AttentionBadge /> : null,
+        s.awaitingPresetChoice && live.awaitingPresetChoice ? (
+          <AttentionBadge />
+        ) : null,
       icon: <FaDiceD20 />,
       content: (
         <ChoosePresetSettings
           settingsBefore={settingsBeforeChoice}
           onFirstChoice={setSettingsBeforeChoice}
+          isChoiceSaved={!live.awaitingPresetChoice}
+          savedPresetId={live.systemPreset}
         />
       ),
     },
@@ -390,7 +413,10 @@ export const Settings = () => {
                           data-testid="settings-menu"
                           pages={pages.filter(
                             ({ direction }) =>
-                              direction !== choosePreset || isChoosingPreset,
+                              direction !== choosePreset ||
+                              (isGM &&
+                                (live.awaitingPresetChoice ||
+                                  live.showNewWorldPage)),
                           )}
                         />
                       </Region>

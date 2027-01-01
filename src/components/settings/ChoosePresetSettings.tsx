@@ -1,5 +1,6 @@
+import { useNavigationContext } from "@lumphammer/minirouter";
 import { useContext, useEffect, useId, useState } from "react";
-import { FaCircleDot, FaCubes, FaRegCircle } from "react-icons/fa6";
+import { FaCheck, FaCircleDot, FaCubes, FaRegCircle } from "react-icons/fa6";
 
 import { getInactivePresetModules } from "../../functions/getInactivePresetModules";
 import { assertGame } from "../../functions/isGame";
@@ -7,36 +8,25 @@ import { useRuntimeRegistries } from "../../hooks/useRuntimeRegistries";
 import { basePresets } from "../../presets";
 import { runtimeConfig } from "../../runtime";
 import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
-import type { SettingsDict } from "../../settings/settings";
+import {
+  settings as liveSettings,
+  type SettingsDict,
+} from "../../settings/settings";
 import {
   shouldAskNewWorldAboutUsageStats,
   usageStatsConfig,
 } from "../../startup/installUsageStats";
 import { css, cx } from "../../styled-system/css";
-import {
-  badge,
-  displayText,
-  mutedText,
-  row,
-  sectionHeading,
-} from "../../styled-system/recipes";
+import { badge, mutedText, row } from "../../styled-system/recipes";
 import { markAsked } from "../../usageStats/usageStats";
 import { Button } from "../inputs/Button";
 import { Translate } from "../Translate";
 import { DispatchContext, StateContext } from "./contexts";
 import { UsageStatsSettings } from "./Misc/UsageStatsSettings";
+import { NewWorldAdventures } from "./NewWorldAdventures";
+import { newWorldHeading } from "./newWorldHeading";
 import { SettingsNote } from "./SettingsNote";
 import { store } from "./store";
-
-const headingClass = cx(
-  sectionHeading(),
-  displayText({ size: "lg" }),
-  css({
-    width: "100%",
-    margin: 0,
-    padding: "0.25em 0",
-  }),
-);
 
 /** Foundry's own window for it, which knows what depends on what. */
 const openModuleManagement = () => {
@@ -61,11 +51,18 @@ const getModuleTitle = (presetId: string) => {
 export const ChoosePresetSettings = ({
   settingsBefore,
   onFirstChoice,
+  isChoiceSaved,
+  savedPresetId,
 }: {
-  /** the settings as they were before choosing anything here */
+  /** the settings before choosing anything here, since they last saved */
   settingsBefore: SettingsDict | null;
   onFirstChoice: (settingsBefore: SettingsDict) => void;
+  /** whether there's a choice of game which has been saved */
+  isChoiceSaved: boolean;
+  /** the world's preset, whatever's chosen here */
+  savedPresetId: string;
 }) => {
+  const { navigate } = useNavigationContext();
   const { presets } = useRuntimeRegistries();
   const { settings } = useContext(StateContext);
   const dispatch = useContext(DispatchContext);
@@ -80,10 +77,13 @@ export const ChoosePresetSettings = ({
     if (askAboutUsageStats) void markAsked(usageStatsConfig);
   }, [askAboutUsageStats]);
 
+  // (another GM may have chosen since the window opened)
+  const isAwaiting = settings.awaitingPresetChoice && !isChoiceSaved;
+
   const choose = (presetId: string) => {
-    const before = settings.awaitingPresetChoice ? settings : settingsBefore;
-    if (settings.awaitingPresetChoice) onFirstChoice(settings);
-    if (before && presetId === before.systemPreset) {
+    const before = settingsBefore ?? settings;
+    if (!settingsBefore) onFirstChoice(settings);
+    if (presetId === before.systemPreset) {
       // keeping it, along with anything they'd changed already
       const keys = [
         "systemPreset",
@@ -124,7 +124,7 @@ export const ChoosePresetSettings = ({
       </SettingsNote>
       {inactiveModules.length > 0 && (
         <section className={css({ marginBottom: "1em" })}>
-          <h2 className={headingClass}>
+          <h2 className={newWorldHeading}>
             <Translate>ModulesNotTurnedOn</Translate>
           </h2>
           <p className={css({ margin: "0.5em 0" })}>
@@ -140,6 +140,10 @@ export const ChoosePresetSettings = ({
           </Button>
         </section>
       )}
+      {/* what they'll have come back for */}
+      {isChoiceSaved && (
+        <NewWorldAdventures isReady={settings.systemPreset === savedPresetId} />
+      )}
       {groups.map(({ label, presetIds }) => (
         <fieldset
           key={label}
@@ -150,12 +154,12 @@ export const ChoosePresetSettings = ({
             minWidth: 0,
           })}
         >
-          <legend className={headingClass}>
+          <legend className={newWorldHeading}>
             <Translate>{label}</Translate>
           </legend>
           {presetIds.map((presetId) => {
             const isCurrent = presetId === settings.systemPreset;
-            const isChosen = isCurrent && !settings.awaitingPresetChoice;
+            const isChosen = isCurrent && !isAwaiting;
             const moduleTitle = getModuleTitle(presetId);
             return (
               <label
@@ -219,13 +223,24 @@ export const ChoosePresetSettings = ({
           })}
         </fieldset>
       ))}
+      {!isChoiceSaved && <NewWorldAdventures isReady={false} />}
       {askAboutUsageStats && (
         <section>
-          <h2 className={headingClass}>
+          <h2 className={newWorldHeading}>
             <Translate>UsageStatsTitle</Translate>
           </h2>
           <UsageStatsSettings />
         </section>
+      )}
+      {isChoiceSaved && (
+        <Button
+          onClick={async () => {
+            await liveSettings.showNewWorldPage.set(false);
+            navigate("root", []);
+          }}
+        >
+          <FaCheck /> <Translate>DoneWithThisPage</Translate>
+        </Button>
       )}
     </div>
   );

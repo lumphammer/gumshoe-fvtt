@@ -254,6 +254,11 @@ async function setUpServer(browser: Browser, server: FoundryServer) {
       "awaitingPresetChoice" as never,
       false as never,
     );
+    await game.settings.set(
+      "investigator",
+      "showNewWorldPage" as never,
+      false as never,
+    );
     // A world setting: no scrolling text over tokens when their actors
     // change. It animates on, and the next test switching scene tears the
     // canvas down under it, so PIXI throws into that test.

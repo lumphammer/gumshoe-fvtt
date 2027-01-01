@@ -138,6 +138,7 @@ const initialState: State = {
     shortNotes: [],
     firstRun: true,
     awaitingPresetChoice: false,
+    showNewWorldPage: false,
     offeredTrailOfCthulhuRules: false,
     journalMemories: {},
     cardCategories: [],

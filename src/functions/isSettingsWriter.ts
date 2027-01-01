@@ -7,7 +7,8 @@ import { assertGame } from "./isGame";
 export const isSettingsWriter = () => {
   assertGame(game);
   return (
-    (game.users.activeGM?.isSelf ?? false) &&
-    (game.user?.can("SETTINGS_MODIFY") ?? false)
+    game.users.getDesignatedUser(
+      (user) => user.active && user.isGM && user.can("SETTINGS_MODIFY"),
+    )?.isSelf ?? false
   );
 };

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
     migrationFlags: { get: vi.fn(), set: vi.fn() },
     migrationLastError: { get: vi.fn(), set: vi.fn() },
     awaitingPresetChoice: { get: vi.fn(), set: vi.fn() },
+    showNewWorldPage: { get: vi.fn(), set: vi.fn() },
     presetBaseline: { get: vi.fn(), set: vi.fn() },
     systemMigrationVersion: { get: vi.fn(), set: vi.fn() },
   },
@@ -52,11 +53,11 @@ describe("migrateWorldIfNeeded", () => {
     Object.assign(globalThis, {
       foundry: { Game: TestGame },
       game: Object.assign(new TestGame(), {
-        user: { isGM: true, can: () => true },
-        users: { activeGM: { isSelf: true } },
+        user: { isGM: true },
+        users: { getDesignatedUser: () => ({ isSelf: true }) },
         actors: { size: 1 },
         items: { size: 0 },
-        scenes: { size: 0 },
+        scenes: [],
       }),
     });
     vi.clearAllMocks();
@@ -95,6 +96,7 @@ describe("migrateWorldIfNeeded", () => {
       values: expect.objectContaining({ useStabilityRules: true }),
     });
     expect(mocks.settings.awaitingPresetChoice.set).toHaveBeenCalledWith(true);
+    expect(mocks.settings.showNewWorldPage.set).toHaveBeenCalledWith(true);
     expect(mocks.postNewWorldMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -107,6 +109,18 @@ describe("migrateWorldIfNeeded", () => {
     expect(mocks.settings.awaitingPresetChoice.set).not.toHaveBeenCalled();
     expect(mocks.postNewWorldMessage).not.toHaveBeenCalled();
     expect(mocks.settings.firstRun.set).toHaveBeenCalledWith(false);
+  });
+
+  it("sets up a new world which only has Foundry's welcome scene", async () => {
+    mocks.settings.firstRun.get.mockReturnValue(true);
+    Object.assign(game, {
+      actors: { size: 0 },
+      scenes: [{ id: "NUEDEFAULTSCENE0" }],
+    });
+
+    await migrateWorldIfNeeded();
+
+    expect(mocks.applyPresetSettings).toHaveBeenCalledTimes(1);
   });
 
   it("carries on setting up a new world which has a scene by now", async () => {
@@ -123,7 +137,7 @@ describe("migrateWorldIfNeeded", () => {
     mocks.settings.firstRun.get.mockReturnValue(true);
     Object.assign(game, {
       actors: { size: 0 },
-      user: { isGM: true, can: () => false },
+      users: { getDesignatedUser: () => null },
     });
 
     await migrateWorldIfNeeded();
