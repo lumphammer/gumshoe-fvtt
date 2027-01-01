@@ -67,18 +67,15 @@ export const AbilityRowsSection = ({
   const shown = Object.keys(groups).filter(
     (cat) => showEmpty || groups[cat].length > 0,
   );
-  return Object.keys(groups).map((cat) =>
-    shown.includes(cat) ? (
-      <Fragment key={cat}>
-        <h2 className={cx(headingClassName, fullWidth)}>{cat}</h2>
-        {cat === shown[0] && afterFirstHeading}
-        {groups[cat].map((row) => renderRow(row))}
-        {groups[cat].length === 0 && <NoAbilitiesNote />}
-      </Fragment>
-    ) : (
-      <span key={cat} />
-    ),
-  );
+  // (nothing for a hidden category: an empty element would take a grid cell)
+  return shown.map((cat) => (
+    <Fragment key={cat}>
+      <h2 className={cx(headingClassName, fullWidth)}>{cat}</h2>
+      {cat === shown[0] && afterFirstHeading}
+      {groups[cat].map((row) => renderRow(row))}
+      {groups[cat].length === 0 && <NoAbilitiesNote />}
+    </Fragment>
+  ));
 };
 
 AbilityRowsSection.displayName = "AbilityRowsSection";
