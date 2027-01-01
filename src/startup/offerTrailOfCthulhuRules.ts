@@ -70,9 +70,28 @@ export const offerTrailOfCthulhuRules = async () => {
   await markPresetSettingsDecided(sanityAndStabilityKeys);
 };
 
-/** The settings we've already asked this world's GM about, here. */
+/**
+ * Those the offer was about before 10.134. Worlds which were offered the rules
+ * then haven't been asked about the others, and we can't tell which did when.
+ */
+const keysAlwaysOffered = [
+  "useStabilityRules",
+  "stabilityAbility",
+  "useSanityRules",
+  "sanityAbility",
+  "sanityCapAbility",
+  "sanityCapBase",
+  "useStabilityStates",
+  "stabilityStates",
+  "useBonds",
+  "bondRebuildSpendCategory",
+  "useTrauma",
+  "traumaTypes",
+] as const satisfies readonly (typeof sanityAndStabilityKeys)[number][];
+
+/** The settings we know we've already asked this world's GM about, here. */
 export const getTrailOfCthulhuKeysAsked = (): readonly string[] =>
   settings.offeredTrailOfCthulhuRules.get() &&
   settings.systemPreset.get() === "pathOfCthulhuPreset"
-    ? sanityAndStabilityKeys
+    ? keysAlwaysOffered
     : [];

@@ -47,13 +47,16 @@ describe("guessPresetBaseline", () => {
 
 describe("getImportedPresetBaseline", () => {
   const presets = { toc: pathOfCthulhuPreset, fodg: fallOfDeltaGreenPreset };
-  const current = { presetId: "toc", values: { useTrauma: false } };
+  const saved = { presetId: "toc", values: { useTrauma: false } };
+  const draft = { presetId: "other", values: {} };
+  const current = { saved, draft };
 
-  it.each([
-    ["the file doesn't name a preset", undefined],
-    ["the file's for the same preset", "toc"],
-  ])("keeps the world's if %s", (_, presetId) => {
-    expect(getImportedPresetBaseline(presetId, current, presets)).toBe(current);
+  it("leaves the draft's alone if the file doesn't name a preset", () => {
+    expect(getImportedPresetBaseline(undefined, current, presets)).toBe(draft);
+  });
+
+  it("goes back to the world's if the file's for the same preset", () => {
+    expect(getImportedPresetBaseline("toc", current, presets)).toBe(saved);
   });
 
   it("uses the file's preset as it is now", () => {

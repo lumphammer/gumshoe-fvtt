@@ -25,7 +25,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
-import type { PresetBaseline } from "./presetBaseline";
+import type { StoredPresetBaseline } from "./presetBaseline";
 import { calledShotLocationsValidator } from "./validators/calledShotsValidator";
 import { initiativeOrderValidator } from "./validators/initiativeOrderValidator";
 import { abilityLayoutValidator } from "./validators/abilityLayoutValidator";
@@ -175,9 +175,10 @@ export const settings = {
   }),
   /**
    * The preset's values when it was last applied. The settings window saves
-   * it, so it changes along with `systemPreset`, and not if they cancel.
+   * it if they've chosen a preset, and otherwise leaves it alone, in case
+   * it's changed since the window opened.
    */
-  presetBaseline: createSetting<PresetBaseline | null>()(Object)({
+  presetBaseline: createSetting<StoredPresetBaseline | null>()(Object)({
     key: "presetBaseline",
     name: "Preset baseline",
     default: null,

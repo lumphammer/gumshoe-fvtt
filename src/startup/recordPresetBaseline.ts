@@ -1,4 +1,4 @@
-import { systemId } from "../constants";
+import { customSystem, systemId } from "../constants";
 import { assertGame } from "../functions/isGame";
 import { defaultSettings } from "../presets";
 import { runtimeConfig } from "../runtime";
@@ -29,9 +29,21 @@ const isStored = (key: string) => {
 };
 
 /**
+ * Whether this is the one client which should write it: not everyone who's an
+ * active GM can (an assistant may not be allowed to change settings).
+ */
+const isOurJob = () => {
+  assertGame(game);
+  return (
+    (game.users.activeGM?.isSelf ?? false) &&
+    (game.user?.can("SETTINGS_MODIFY") ?? false)
+  );
+};
+
+/**
  * Give a world a baseline for its preset if it hasn't got one: it's from
  * before we kept them, or something wrote `systemPreset` by itself. If the
- * preset isn't installed (its module may be off), this waits until it is.
+ * preset isn't installed, this notes what it needs to do it when it is.
  *
  * Call this before anything else writes settings, because it depends on which
  * are stored. A new world gets its real baseline straight afterwards.
@@ -42,20 +54,28 @@ const isStored = (key: string) => {
 export const recordPresetBaseline = async (
   alreadyAskedKeys: readonly string[],
 ) => {
-  assertGame(game);
-  if (!game.users.activeGM?.isSelf) return;
-  const world = getWorldPreset();
-  if (!world || settings.presetBaseline.get()?.presetId === world.presetId) {
-    return;
-  }
-  await settings.presetBaseline.set(
-    guessPresetBaseline(
-      world.presetId,
-      world.preset,
-      defaultSettings,
-      (key) => !isStored(key) && !alreadyAskedKeys.includes(key),
-    ),
+  const presetId = settings.systemPreset.get();
+  if (!isOurJob() || presetId === customSystem) return;
+  const stored = settings.presetBaseline.get();
+  const current = stored?.presetId === presetId ? stored : null;
+  if (current && "values" in current) return;
+
+  const undecided = Object.keys(defaultSettings).filter(
+    (key) =>
+      Object.hasOwn(settings, key) &&
+      ((!isStored(key) && !alreadyAskedKeys.includes(key)) ||
+        current?.undecided.includes(key)),
   );
+  const world = getWorldPreset();
+  if (world) {
+    await settings.presetBaseline.set(
+      guessPresetBaseline(presetId, world.preset, defaultSettings, (key) =>
+        undecided.includes(key),
+      ),
+    );
+  } else if (!current) {
+    await settings.presetBaseline.set({ presetId, undecided });
+  }
 };
 
 /**
@@ -65,7 +85,14 @@ export const recordPresetBaseline = async (
 export const markPresetSettingsDecided = async (keys: readonly string[]) => {
   const world = getWorldPreset();
   const baseline = settings.presetBaseline.get();
-  if (!world || baseline?.presetId !== world.presetId) return;
+  if (
+    !isOurJob() ||
+    !world ||
+    baseline?.presetId !== world.presetId ||
+    !("values" in baseline)
+  ) {
+    return;
+  }
   const { values } = makePresetBaseline(world.presetId, world.preset);
   await settings.presetBaseline.set({
     ...baseline,

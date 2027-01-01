@@ -54,11 +54,18 @@ const applyPresetNow = async (presetId: string): Promise<void> => {
       );
     }
   }
-  // after `systemPreset`: until then, it would be about another preset
-  await settings.presetBaseline.set(makePresetBaseline(presetId, preset));
   // as the settings window does after saving (e.g. to show or hide the
   // alternative item type)
   Hooks.call(settingsSaved);
+  // after `systemPreset`: until then, it would be about another preset
+  try {
+    await settings.presetBaseline.set(makePresetBaseline(presetId, preset));
+  } catch (cause) {
+    throw new Error(
+      `Applied preset "${presetId}", but could not write setting "presetBaseline".`,
+      { cause },
+    );
+  }
 };
 
 let queue: Promise<unknown> = Promise.resolve();

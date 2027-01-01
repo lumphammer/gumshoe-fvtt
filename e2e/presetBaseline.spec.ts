@@ -3,7 +3,11 @@ import type { Page } from "@playwright/test";
 import { expect, reloadGame, setSettings, test } from "./foundry.ts";
 import { applyPreset, goTo, openSystemSettings } from "./systemSettings.ts";
 
-type Baseline = { presetId: string; values: Record<string, unknown> } | null;
+type Baseline = {
+  presetId: string;
+  values: Record<string, unknown>;
+  undecided?: string[];
+} | null;
 
 const getBaseline = (page: Page) =>
   page.evaluate(
@@ -73,6 +77,7 @@ test("a world from before it was recorded gets one, which knows what's new to it
     "presetBaseline",
     "useHurtPenalties",
     "useTrauma",
+    "useRevelationLosses",
   ]);
   await reloadGame(page);
   await expect
@@ -85,6 +90,63 @@ test("a world from before it was recorded gets one, which knows what's new to it
   expect(values["useHurtPenalties"]).toBe(false);
   // not stored, but it's one of those we asked them about
   expect(values["useTrauma"]).toBe(true);
+  // the offer hasn't always included this one
+  expect(values["useRevelationLosses"]).toBe(false);
+});
+
+test("what's new to a world is remembered while its preset isn't installed", async ({
+  page,
+}) => {
+  await setSettings(page, { systemPreset: "e2eGonePreset" });
+  await forgetSettings(page, ["presetBaseline", "useHurtPenalties"]);
+  await reloadGame(page);
+  await expect
+    .poll(async () => (await getBaseline(page))?.undecided)
+    .toEqual(["useHurtPenalties"]);
+
+  // saving stores every setting
+  const app = await openSystemSettings(page);
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+
+  // as if the module that has it came back
+  await page.evaluate(async () => {
+    const key = "presetBaseline" as never;
+    const baseline = game.settings.get("investigator", key) as object;
+    await game.settings.set(
+      "investigator",
+      "systemPreset" as never,
+      "pathOfCthulhuPreset" as never,
+    );
+    await game.settings.set("investigator", key, {
+      ...baseline,
+      presetId: "pathOfCthulhuPreset",
+    } as never);
+  });
+  await reloadGame(page);
+  await expect
+    .poll(async () => (await getBaseline(page))?.values?.["useHurtPenalties"])
+    .toBe(false);
+  expect((await getBaseline(page))?.values["useSurprise"]).toBe(true);
+});
+
+test("saving doesn't undo what's been decided since the window opened", async ({
+  page,
+}) => {
+  const app = await openSystemSettings(page);
+  const changed = { presetId: "pathOfCthulhuPreset", values: {} };
+  await page.evaluate(
+    (changed) =>
+      game.settings.set(
+        "investigator",
+        "presetBaseline" as never,
+        changed as never,
+      ),
+    changed,
+  );
+  await app.getByRole("button", { name: "Save changes" }).click();
+  await expect(app).toBeHidden();
+  expect(await getBaseline(page)).toEqual(changed);
 });
 
 test("a preset and theme which aren't installed are shown as such", async ({

@@ -6,6 +6,7 @@ import { saveAsJsonFile } from "../../../functions/saveFile";
 import { getUserFile } from "../../../functions/utilities";
 import { getExportableSettingsDict } from "../../../settings/getExportableSettingsDict";
 import { getImportedPresetBaseline } from "../../../settings/presetBaseline";
+import { settings } from "../../../settings/settings";
 import { validateImportedSettings } from "../../../settings/validateImportedSettings";
 import { useRuntimeRegistries } from "../../../hooks/useRuntimeRegistries";
 import { Button } from "../../inputs/Button";
@@ -76,7 +77,10 @@ export const ImportExportSettings = () => {
           ...newSettings,
           presetBaseline: getImportedPresetBaseline(
             newSettings.systemPreset,
-            settingsState.presetBaseline,
+            {
+              draft: settingsState.presetBaseline,
+              saved: settings.presetBaseline.get(),
+            },
             presets,
           ),
         },

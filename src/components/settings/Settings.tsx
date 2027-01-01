@@ -90,6 +90,7 @@ export const Settings = () => {
     tempState,
     setters,
     tempStateRef,
+    savedStateRef,
     dispatch,
     isDirty,
     hasChanges,
@@ -130,7 +131,16 @@ export const Settings = () => {
     setSaving(true);
     const state = tempStateRef.current;
     try {
-      await saveSettings(state.settings, settings);
+      // someone may have decided about the preset since the window opened: if
+      // they haven't here, leave that be
+      const { presetBaseline, ...otherSettings } = settings;
+      const baselineChanged =
+        JSON.stringify(state.settings.presetBaseline) !==
+        JSON.stringify(savedStateRef.current.settings.presetBaseline);
+      await saveSettings(
+        state.settings,
+        baselineChanged ? settings : otherSettings,
+      );
       markSaved(state);
       Hooks.call(settingsSaved);
       return true;
@@ -145,7 +155,7 @@ export const Settings = () => {
       savingRef.current = false;
       setSaving(false);
     }
-  }, [markSaved, tempStateRef]);
+  }, [markSaved, savedStateRef, tempStateRef]);
 
   const handleClickApply = useCallback(async () => {
     await save();

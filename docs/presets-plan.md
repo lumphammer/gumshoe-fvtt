@@ -34,6 +34,9 @@ is newer than the last save, and the GM hasn't had a say in it: its baseline is
 its default. The rest get the preset's current values, so any differences count
 as the GM's.
 
+While the preset isn't installed, `presetBaseline` holds which settings were
+undecided instead, for when it is.
+
 ## 2. New worlds
 
 - Only for a world on its first run (`migrateWorldIfNeeded`), never one that

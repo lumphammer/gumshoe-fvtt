@@ -22,6 +22,18 @@ export interface PresetBaseline {
   values: Partial<PresetValues>;
 }
 
+/**
+ * What we know about a world from before we kept baselines, while its preset
+ * isn't installed (its module may be off): which settings the GM hasn't had a
+ * say in. Saving the settings would lose that (see `guessPresetBaseline`).
+ */
+export interface PendingPresetBaseline {
+  presetId: string;
+  undecided: string[];
+}
+
+export type StoredPresetBaseline = PresetBaseline | PendingPresetBaseline;
+
 const getPresetValues = (preset: PresetV1): PresetValues => {
   const { schemaVersion, displayName, ...values } =
     resolvePresetSettings(preset);
@@ -69,10 +81,12 @@ export const guessPresetBaseline = (
  */
 export const getImportedPresetBaseline = (
   presetId: string | undefined,
-  current: PresetBaseline | null,
+  { draft, saved }: Record<"draft" | "saved", StoredPresetBaseline | null>,
   presets: Record<string, PresetV1>,
-): PresetBaseline | null => {
-  if (presetId === undefined || presetId === current?.presetId) return current;
+): StoredPresetBaseline | null => {
+  if (presetId === undefined) return draft;
+  // (not the draft's: they may have been trying out another preset)
+  if (presetId === saved?.presetId) return saved;
   return Object.hasOwn(presets, presetId)
     ? makePresetBaseline(presetId, presets[presetId])
     : null;
