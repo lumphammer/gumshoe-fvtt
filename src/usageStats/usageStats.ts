@@ -194,6 +194,11 @@ export async function resetInstallId(config: UsageStatsConfig) {
 
 export type OfferAnswer = "yes" | "no" | "later";
 
+/** The GM has seen the question: don't ask again until the next update. */
+export async function markAsked(config: UsageStatsConfig) {
+  await set(config, settingKeys.askedVersion, packageVersion(config.packageId));
+}
+
 /**
  * Ask the GM whether to share usage stats, if we haven't got an answer.
  * "Ask me later" (or closing the dialog) asks again after the package's next
@@ -203,18 +208,17 @@ export async function offerUsageStats(
   config: UsageStatsConfig,
   ask: (config: UsageStatsConfig) => Promise<OfferAnswer>,
 ) {
-  const version = packageVersion(config.packageId);
   if (
     config.endpoint === null ||
     !isActiveGM() ||
     getUsageStatsState(config).consent !== "unset" ||
-    get(config, settingKeys.askedVersion) === version
+    get(config, settingKeys.askedVersion) === packageVersion(config.packageId)
   ) {
     return;
   }
   const answer = await ask(config);
   if (answer === "later") {
-    await set(config, settingKeys.askedVersion, version);
+    await markAsked(config);
   } else {
     await setSharing(config, answer === "yes");
   }

@@ -412,6 +412,16 @@
   "investigator.Custom": "Custom",
   "investigator.Off": "Off",
   "investigator.UnsavedChanges": "Unsaved changes",
+  "investigator.ChooseYourGame": "Choose your game",
+  "investigator.ChooseYourGameDescription": "Set this world up with the rules for the game you’re playing",
+  "investigator.ChooseYourGameNote": "This sets up this world’s rules, abilities and theme. You can change any of it later.",
+  "investigator.NewWorldMessage": "This world is set up for {PresetName}. If you’re playing something else, choose your game to get the right rules, abilities and theme.",
+  "investigator.NewWorldInactiveModules": "You also have modules with games in them which aren’t turned on yet.",
+  "investigator.ModulesNotTurnedOn": "Modules which aren’t turned on",
+  "investigator.ModulesNotTurnedOnHint": "These have games to choose from too. Turn them on, and come back here when the world has reloaded.",
+  "investigator.ManageModules": "Manage modules",
+  "investigator.FromYourModules": "From your modules",
+  "investigator.InUse": "In use",
   "investigator.CoreDescription": "System preset and visual theme",
   "investigator.ActorsDescription": "Character options, personal details, notes fields and stats",
   "investigator.AbilitiesDescription": "Ability categories and the abilities new characters start with",
@@ -1043,5 +1053,6 @@
   "investigator.Sanity": "Sanity",
   "investigator.Turn": "Turn",
   "investigator.Caption": "Caption",
-  "investigator.YouHaveUnsavedChangesAreYouSureYouWantToOverwriteThem": "You have unsaved changes. Are you sure you want to overwrite them?"
+  "investigator.YouHaveUnsavedChangesAreYouSureYouWantToOverwriteThem": "You have unsaved changes. Are you sure you want to overwrite them?",
+  "investigator.NameNotInstalled": "{Name} (not installed)"
 }

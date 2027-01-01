@@ -4,6 +4,7 @@ import "./themes/catalogue/elements.css";
 import "./themes/catalogue/states.css";
 import "./themes/catalogue/elementStates.generated.css";
 import "./components/componentDefaults.css";
+import "./settingsBadge.css";
 import "./investigator.less";
 import "./configuration";
 
@@ -41,6 +42,8 @@ import { installTurnPassingHandler } from "./startup/installTurnPassingHandler";
 import { installStabilityStatusHandler } from "./startup/installStabilityStatusHandler";
 import { installConsciousnessHandler } from "./startup/installConsciousnessHandler";
 import { installExhaustionHandler } from "./startup/installExhaustionHandler";
+import { installSettingsBadge } from "./startup/installSettingsBadge";
+import { installNewWorldMessageHandler } from "./startup/newWorldMessage";
 import { installSceneDarknessField } from "./startup/installSceneDarknessField";
 import { installChallengeHandler } from "./startup/installChallengeHandler";
 import { installContestHandler } from "./startup/installContestHandler";
@@ -52,7 +55,11 @@ import { installPillarLossHandler } from "./startup/installPillarLossHandler";
 import { installWoundStatusHandler } from "./startup/installWoundStatusHandler";
 import { loadCustomThemes } from "./startup/loadCustomThemes";
 import { migrateWorldIfNeeded } from "./startup/migrateWorldIfNeeded";
-import { offerTrailOfCthulhuRules } from "./startup/offerTrailOfCthulhuRules";
+import {
+  getTrailOfCthulhuKeysAsked,
+  offerTrailOfCthulhuRules,
+} from "./startup/offerTrailOfCthulhuRules";
+import { recordPresetBaseline } from "./startup/recordPresetBaseline";
 import { registerBabele } from "./startup/registerBabele";
 import { registerDevModeDebugFlag } from "./startup/registerDevModeDebugFlag";
 import { registerSettingsMenu } from "./startup/registerSettingsMenu";
@@ -74,6 +81,8 @@ Hooks.once("setup", function () {
 });
 
 Hooks.once("ready", async () => {
+  // first, because it depends on which settings the world has stored
+  await recordPresetBaseline(getTrailOfCthulhuKeysAsked());
   await migrateWorldIfNeeded();
   // these wait for the GM to answer, so don't hold up the rest of startup;
   // one question at a time
@@ -90,6 +99,8 @@ hideDecorativeIcons();
 installAbilityCategoryHookHandler();
 installItemImageHookHandler();
 installRenderSettingsHandler();
+installSettingsBadge();
+installNewWorldMessageHandler();
 installDropActorSheetDataHandler();
 installPartyMemberPruner();
 registerDevModeDebugFlag();

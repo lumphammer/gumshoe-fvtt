@@ -56,6 +56,8 @@ export const useSettingsState = () => {
   return {
     tempState,
     tempStateRef,
+    savedState,
+    savedStateRef,
     setters,
     dispatch,
     isDirty,

@@ -14,11 +14,14 @@ const mocks = vi.hoisted(() => ({
   },
   migrateWorld: vi.fn(),
   applyPresetSettings: vi.fn(),
+  postNewWorldMessage: vi.fn(),
   settings: {
     firstRun: { get: vi.fn(), set: vi.fn() },
     migrationAttempts: { get: vi.fn(), set: vi.fn() },
     migrationFlags: { get: vi.fn(), set: vi.fn() },
     migrationLastError: { get: vi.fn(), set: vi.fn() },
+    awaitingPresetChoice: { get: vi.fn(), set: vi.fn() },
+    presetBaseline: { get: vi.fn(), set: vi.fn() },
     systemMigrationVersion: { get: vi.fn(), set: vi.fn() },
   },
 }));
@@ -33,6 +36,9 @@ vi.mock("../settings/settings", () => ({ settings: mocks.settings }));
 vi.mock("./applyPresetSettings", () => ({
   applyPresetSettings: mocks.applyPresetSettings,
 }));
+vi.mock("./newWorldMessage", () => ({
+  postNewWorldMessage: mocks.postNewWorldMessage,
+}));
 
 import {
   maximumAutomaticMigrationAttempts,
@@ -46,7 +52,8 @@ describe("migrateWorldIfNeeded", () => {
     Object.assign(globalThis, {
       foundry: { Game: TestGame },
       game: Object.assign(new TestGame(), {
-        user: { isGM: true },
+        user: { isGM: true, can: () => true },
+        users: { activeGM: { isSelf: true } },
         actors: { size: 1 },
         items: { size: 0 },
         scenes: { size: 0 },
@@ -54,6 +61,7 @@ describe("migrateWorldIfNeeded", () => {
     });
     vi.clearAllMocks();
     mocks.settings.firstRun.get.mockReturnValue(false);
+    mocks.settings.awaitingPresetChoice.get.mockReturnValue(false);
     mocks.settings.migrationAttempts.get.mockReturnValue(0);
     mocks.settings.migrationLastError.get.mockReturnValue("");
     // nothing has run yet, so the actor migration is outstanding
@@ -82,6 +90,12 @@ describe("migrateWorldIfNeeded", () => {
     expect(mocks.applyPresetSettings).toHaveBeenCalledWith(
       expect.objectContaining({ displayName: "Trail of Cthulhu (built-in)" }),
     );
+    expect(mocks.settings.presetBaseline.set).toHaveBeenCalledWith({
+      presetId: "pathOfCthulhuPreset",
+      values: expect.objectContaining({ useStabilityRules: true }),
+    });
+    expect(mocks.settings.awaitingPresetChoice.set).toHaveBeenCalledWith(true);
+    expect(mocks.postNewWorldMessage).toHaveBeenCalledTimes(1);
   });
 
   it("leaves an existing world's settings alone", async () => {
@@ -90,7 +104,33 @@ describe("migrateWorldIfNeeded", () => {
     await migrateWorldIfNeeded();
 
     expect(mocks.applyPresetSettings).not.toHaveBeenCalled();
+    expect(mocks.settings.awaitingPresetChoice.set).not.toHaveBeenCalled();
+    expect(mocks.postNewWorldMessage).not.toHaveBeenCalled();
     expect(mocks.settings.firstRun.set).toHaveBeenCalledWith(false);
+  });
+
+  it("carries on setting up a new world which has a scene by now", async () => {
+    mocks.settings.firstRun.get.mockReturnValue(true);
+    mocks.settings.awaitingPresetChoice.get.mockReturnValue(true);
+
+    await migrateWorldIfNeeded();
+
+    expect(mocks.applyPresetSettings).toHaveBeenCalledTimes(1);
+    expect(mocks.settings.firstRun.set).toHaveBeenCalledWith(false);
+  });
+
+  it("leaves a new world to a GM who can change its settings", async () => {
+    mocks.settings.firstRun.get.mockReturnValue(true);
+    Object.assign(game, {
+      actors: { size: 0 },
+      user: { isGM: true, can: () => false },
+    });
+
+    await migrateWorldIfNeeded();
+
+    for (const setting of Object.values(mocks.settings)) {
+      expect(setting.set).not.toHaveBeenCalled();
+    }
   });
 
   it("flags the migrations and clears the failure state on success", async () => {

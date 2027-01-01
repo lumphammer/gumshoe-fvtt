@@ -1,6 +1,7 @@
 import system from "../../public/system.json";
 import { defaultSystemPreset } from "../constants";
 import { assertGame } from "../functions/isGame";
+import { isSettingsWriter } from "../functions/isSettingsWriter";
 import { mapObject, systemLogger } from "../functions/utilities";
 import { errorMessage } from "../migrations/failures";
 import { flaggedMigrations } from "../migrations/flaggedMigrations";
@@ -12,8 +13,10 @@ import type {
   MigrationFunctionsForType,
 } from "../migrations/types";
 import { runtimeConfig } from "../runtime";
+import { makePresetBaseline } from "../settings/presetBaseline";
 import { settings } from "../settings/settings";
 import { applyPresetSettings } from "./applyPresetSettings";
+import { postNewWorldMessage } from "./newWorldMessage";
 
 /**
  * How many times we let a migration fail on startup before we give up and
@@ -36,16 +39,22 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
   if (!game.user.isGM) {
     return;
   }
+  if (settings.firstRun.get() && !isSettingsWriter()) {
+    return;
+  }
   // first, we do some work to see if this is the first run of a new world,
   let firstRun = settings.firstRun.get();
   if (firstRun) {
     // if there are any actors, scenes, or items, then this isn't the first run
     // it's probably someone upgrading from a previous version from before we
     // had this logic here
+    // (unless we were interrupted setting it up: Foundry makes a new world a
+    // scene in the meantime)
     firstRun =
-      game.actors?.size === 0 &&
-      game.scenes?.size === 0 &&
-      game.items?.size === 0;
+      settings.awaitingPresetChoice.get() ||
+      (game.actors?.size === 0 &&
+        game.scenes?.size === 0 &&
+        game.items?.size === 0);
     if (!firstRun) {
       systemLogger.log("Detected a non-first run - setting firstRun to false");
       await settings.firstRun.set(false);
@@ -59,7 +68,12 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     // settings, so it reads the base defaults: give it the preset's values.
     // (Before clearing `firstRun`, so that if we're interrupted, we do it
     // again next time.)
-    await applyPresetSettings(runtimeConfig.presets[defaultSystemPreset]);
+    await settings.awaitingPresetChoice.set(true);
+    const preset = runtimeConfig.presets[defaultSystemPreset];
+    await applyPresetSettings(preset);
+    await settings.presetBaseline.set(
+      makePresetBaseline(defaultSystemPreset, preset),
+    );
     // map flaggedMigrations to booleans
     const newMigrationFlags = mapObject<
       MigrationFunctionsForType,
@@ -71,6 +85,7 @@ export const migrateWorldIfNeeded = async ({ force = false } = {}) => {
     await settings.migrationFlags.set(newMigrationFlags);
     await settings.firstRun.set(false);
     await settings.systemMigrationVersion.set(system.version);
+    await postNewWorldMessage();
   }
 
   // now we carry on with the main migration logic

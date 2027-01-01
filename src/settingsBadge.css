@@ -1,0 +1,57 @@
+/*
+ * The badge on Foundry's settings tab, and on our button in it, for when
+ * there's something in our settings for the GM to see to.
+ *
+ * Foundry has a pip for its tabs (`.notification-pip`), but it fades along
+ * with the tabs (`.faded-ui`) until they're hovered over, and nothing inside
+ * them can be any less faded than they are. So ours is next to the tabs, and
+ * anchored to the settings one. It's only there while there's something to
+ * show, so Foundry's own UI is otherwise left alone.
+ */
+@layer system.base {
+  #sidebar-tabs:has(~ .investigator-settings-tab-badge)
+    button[data-tab="settings"] {
+    anchor-name: --investigator-settings-tab;
+  }
+
+  .investigator-settings-tab-badge,
+  .investigator-settings-button-badge {
+    box-sizing: border-box;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border: 1px solid #fff;
+    border-radius: 9px;
+    background: #c9302c;
+    box-shadow: 0 0 4px #000;
+    color: #fff;
+    font:
+      bold 12px/16px "Signika",
+      sans-serif;
+    text-align: center;
+    text-shadow: none;
+  }
+
+  .investigator-settings-tab-badge {
+    position: fixed;
+    position-anchor: --investigator-settings-tab;
+    top: calc(anchor(top) - 7px);
+    left: calc(anchor(right) - 11px);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* without anchors there's nowhere to put it: Foundry's pip will have to do */
+  @supports not (anchor-name: --a) {
+    .investigator-settings-tab-badge {
+      display: none;
+    }
+  }
+
+  .investigator-settings-button-badge {
+    flex: none;
+  }
+  .investigator-settings-button-badge[hidden] {
+    display: none;
+  }
+}

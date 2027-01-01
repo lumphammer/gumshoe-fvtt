@@ -14,6 +14,7 @@ import {
   reorderKeys,
   systemLogger,
 } from "../../functions/utilities";
+import { makePresetBaseline } from "../../settings/presetBaseline";
 import { resolvePresetSettings } from "../../settings/resolvePresetSettings";
 import type { SettingsDict } from "../../settings/settings";
 import type { EquipmentFieldType } from "../../types";
@@ -268,8 +269,10 @@ export const createSystemSlice = (args: CreateSliceArgs) =>
         ...draft.settings,
         // now the preset, over defaults for everything it leaves out
         ...resolvePresetSettings(payload.preset),
-        // and finally, set the actual preset id
+        // and finally, set the actual preset id, and what it's like now
         systemPreset: payload.presetId,
+        presetBaseline: makePresetBaseline(payload.presetId, payload.preset),
+        awaitingPresetChoice: false,
       };
       assertUniqueIds(
         draft.settings.cardCategories.map(({ id }) => id),

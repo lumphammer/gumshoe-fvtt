@@ -2,10 +2,11 @@ import type { PresetV1 } from "@lumphammer/investigator-fvtt-types";
 
 import { confirmADoodleDo } from "../functions/confirmADoodleDo";
 import { getTranslated } from "../functions/getTranslated";
-import { assertGame } from "../functions/isGame";
+import { isSettingsWriter } from "../functions/isSettingsWriter";
 import { pathOfCthulhuPreset } from "../presets";
 import { settings } from "../settings/settings";
 import { applyPresetSettings } from "./applyPresetSettings";
+import { markPresetSettingsDecided } from "./recordPresetBaseline";
 
 /** The Sanity & Stability settings, which the Trail of Cthulhu preset sets. */
 const sanityAndStabilityKeys = [
@@ -41,9 +42,8 @@ const sanityAndStabilityKeys = [
  * never asked.
  */
 export const offerTrailOfCthulhuRules = async () => {
-  assertGame(game);
   if (
-    !game.users.activeGM?.isSelf ||
+    !isSettingsWriter() ||
     settings.offeredTrailOfCthulhuRules.get() ||
     settings.systemPreset.get() !== "pathOfCthulhuPreset" ||
     settings.useStabilityRules.get()
@@ -66,4 +66,31 @@ export const offerTrailOfCthulhuRules = async () => {
   if (yes) {
     await applyPresetSettings(pathOfCthulhuPreset, sanityAndStabilityKeys);
   }
+  await markPresetSettingsDecided(sanityAndStabilityKeys);
 };
+
+/**
+ * Those the offer was about before 10.134. Worlds which were offered the rules
+ * then haven't been asked about the others, and we can't tell which did when.
+ */
+const keysAlwaysOffered = [
+  "useStabilityRules",
+  "stabilityAbility",
+  "useSanityRules",
+  "sanityAbility",
+  "sanityCapAbility",
+  "sanityCapBase",
+  "useStabilityStates",
+  "stabilityStates",
+  "useBonds",
+  "bondRebuildSpendCategory",
+  "useTrauma",
+  "traumaTypes",
+] as const satisfies readonly (typeof sanityAndStabilityKeys)[number][];
+
+/** The settings we know we've already asked this world's GM about, here. */
+export const getTrailOfCthulhuKeysAsked = (): readonly string[] =>
+  settings.offeredTrailOfCthulhuRules.get() &&
+  settings.systemPreset.get() === "pathOfCthulhuPreset"
+    ? keysAlwaysOffered
+    : [];

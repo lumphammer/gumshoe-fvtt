@@ -1,5 +1,6 @@
 import { createDirection } from "@lumphammer/minirouter";
 
+export const choosePreset = createDirection("choosePreset");
 export const coreSettings = createDirection("coreSettings");
 export const combatSettings = createDirection("combatSettings");
 export const equipmentSettings = createDirection("equipmentSettings");

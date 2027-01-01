@@ -247,6 +247,13 @@ async function setUpServer(browser: Browser, server: FoundryServer) {
       "usageStatsConsent" as never,
       "no" as never,
     );
+    // A world setting: the preset's chosen, so there's no badge.
+    // (newWorlds.spec.ts puts it back.)
+    await game.settings.set(
+      "investigator",
+      "awaitingPresetChoice" as never,
+      false as never,
+    );
     // A world setting: no scrolling text over tokens when their actors
     // change. It animates on, and the next test switching scene tears the
     // canvas down under it, so PIXI throws into that test.

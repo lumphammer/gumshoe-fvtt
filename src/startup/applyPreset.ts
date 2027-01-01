@@ -1,6 +1,7 @@
 import { settingsSaved } from "../constants";
 import { assertGame } from "../functions/isGame";
 import { runtimeConfig } from "../runtime";
+import { makePresetBaseline } from "../settings/presetBaseline";
 import { resolvePresetSettings } from "../settings/resolvePresetSettings";
 import { settings } from "../settings/settings";
 import { applyPresetSettings, listKeys } from "./applyPresetSettings";
@@ -56,6 +57,18 @@ const applyPresetNow = async (presetId: string): Promise<void> => {
   // as the settings window does after saving (e.g. to show or hide the
   // alternative item type)
   Hooks.call(settingsSaved);
+  // after `systemPreset`: until then, it would be about another preset
+  try {
+    await settings.presetBaseline.set(makePresetBaseline(presetId, preset));
+  } catch (cause) {
+    throw new Error(
+      `Applied preset "${presetId}", but could not write setting "presetBaseline".`,
+      { cause },
+    );
+  }
+  if (settings.awaitingPresetChoice.get()) {
+    await settings.awaitingPresetChoice.set(false);
+  }
 };
 
 let queue: Promise<unknown> = Promise.resolve();

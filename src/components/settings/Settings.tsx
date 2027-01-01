@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   FaCircle,
   FaBrain,
+  FaDiceD20,
   FaEllipsis,
   FaLayerGroup,
   FaLightbulb,
@@ -13,8 +14,13 @@ import {
 } from "react-icons/fa6";
 import { LuSwords } from "react-icons/lu";
 
-import { settingsCloseAttempted, settingsSaved } from "../../constants";
+import {
+  customSystem,
+  settingsCloseAttempted,
+  settingsSaved,
+} from "../../constants";
 import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
+import { getTranslated } from "../../functions/getTranslated";
 import { assertGame } from "../../functions/isGame";
 import { useTheme } from "../../hooks/useTheme";
 import {
@@ -45,11 +51,13 @@ import {
   ModifyContext,
   StateContext,
 } from "./contexts";
+import { ChoosePresetSettings } from "./ChoosePresetSettings";
 import { CoreSettings } from "./CoreSettings";
 import {
   abilitySettings,
   actorSettings,
   cardsSettings,
+  choosePreset,
   combatSettings,
   coreSettings,
   equipmentSettings,
@@ -58,6 +66,8 @@ import {
 } from "./directions";
 import { EquipmentSettings } from "./Equipment/EquipmentSettings";
 import { EquipmentSettingsRoutes } from "./Equipment/EquipmentSettingsRoutes";
+import { AttentionBadge } from "./AttentionBadge";
+import { GoToRequestedPage } from "./GoToRequestedPage";
 import { useSettingsState } from "./hooks";
 import { miscPages, useVisibleMiscPages } from "./Misc/miscPages";
 import { MiscSettingsRoutes } from "./Misc/MiscSettingsRoutes";
@@ -75,6 +85,14 @@ import { UnderPanels } from "../nestedPanels/UnderPanels";
 /** the height of the back button and the status, beside the breadcrumbs */
 const headerFloatHeight = "1.75em";
 
+const pickBy = <T extends object>(
+  settings: T,
+  isWanted: (key: string) => boolean,
+): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(settings).filter(([key]) => isWanted(key)),
+  ) as Partial<T>;
+
 export const Settings = () => {
   assertGame(game);
   const foundryApplication = useContext(FoundryAppContext);
@@ -85,6 +103,8 @@ export const Settings = () => {
     tempState,
     setters,
     tempStateRef,
+    savedState,
+    savedStateRef,
     dispatch,
     isDirty,
     hasChanges,
@@ -125,7 +145,23 @@ export const Settings = () => {
     setSaving(true);
     const state = tempStateRef.current;
     try {
-      await saveSettings(state.settings, settings);
+      // someone else may have changed settings since the window opened: leave
+      // what hasn't been changed here. But choosing a preset is about all of
+      // them.
+      const saved = savedStateRef.current.settings;
+      const isChanged = (key: string) =>
+        JSON.stringify(state.settings[key as keyof SettingsDict]) !==
+        JSON.stringify(saved[key as keyof SettingsDict]);
+      const { presetBaseline, awaitingPresetChoice, ...rest } = settings;
+      await saveSettings(
+        state.settings,
+        isChanged("presetBaseline") ? rest : pickBy(rest, isChanged),
+      );
+      // once the rest have worked: these say that the preset's been dealt with
+      await saveSettings(
+        state.settings,
+        pickBy({ presetBaseline, awaitingPresetChoice }, isChanged),
+      );
       markSaved(state);
       Hooks.call(settingsSaved);
       return true;
@@ -140,7 +176,7 @@ export const Settings = () => {
       savingRef.current = false;
       setSaving(false);
     }
-  }, [markSaved, tempStateRef]);
+  }, [markSaved, savedStateRef, tempStateRef]);
 
   const handleClickApply = useCallback(async () => {
     await save();
@@ -153,14 +189,40 @@ export const Settings = () => {
     }
   }, [handleClose, save]);
 
+  // until the choice is saved, so they can change their mind
+  const isChoosingPreset =
+    savedState.settings.awaitingPresetChoice ||
+    tempState.settings.awaitingPresetChoice;
+
+  // in case they go back to the preset they started with
+  const [settingsBeforeChoice, setSettingsBeforeChoice] =
+    useState<SettingsDict | null>(null);
+
   const pages = [
+    {
+      direction: choosePreset,
+      label: "ChooseYourGame",
+      description: "ChooseYourGameDescription",
+      summary: (s: SettingsDict) =>
+        s.awaitingPresetChoice ? <AttentionBadge /> : null,
+      icon: <FaDiceD20 />,
+      content: (
+        <ChoosePresetSettings
+          settingsBefore={settingsBeforeChoice}
+          onFirstChoice={setSettingsBeforeChoice}
+        />
+      ),
+    },
     {
       direction: coreSettings,
       label: "Core",
       description: "CoreDescription",
       summary: (s: SettingsDict) =>
-        runtimeConfig.presets[s.systemPreset]?.displayName ?? (
+        s.systemPreset === customSystem ? (
           <Translate>Custom</Translate>
+        ) : (
+          (runtimeConfig.presets[s.systemPreset]?.displayName ??
+          getTranslated("NameNotInstalled", { Name: s.systemPreset }))
         ),
       icon: <FaSliders />,
       content: <CoreSettings setters={setters} />,
@@ -264,6 +326,7 @@ export const Settings = () => {
             >
               <ShowBackLinkContext.Provider value={false}>
                 <Router>
+                  <GoToRequestedPage />
                   {/* The back button and status float either side of the
                   breadcrumbs, which drop below them when they don't fit
                   between. Floats come first so the breadcrumbs flow around
@@ -325,7 +388,10 @@ export const Settings = () => {
                       >
                         <SettingsMenu
                           data-testid="settings-menu"
-                          pages={pages}
+                          pages={pages.filter(
+                            ({ direction }) =>
+                              direction !== choosePreset || isChoosingPreset,
+                          )}
                         />
                       </Region>
                     </UnderPanels>

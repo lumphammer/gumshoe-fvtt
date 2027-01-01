@@ -92,6 +92,18 @@ const preset: PresetV1 = {
 CONFIG.Investigator?.installPreset("my-module", preset);
 ```
 
+If your module installs a preset, say so in its `module.json`:
+
+```json
+"flags": {
+  "investigator": {
+    "hasPresets": true
+  }
+}
+```
+
+In a new world, no modules are turned on yet, so yours can't install anything. The flag lets INVESTIGATOR tell the GM that they have your module, and that it has a game they could choose.
+
 ### `applyPreset`
 
 `CONFIG.Investigator.applyPreset(id)` applies an installed preset to the world, exactly the same as choosing it in the GUMSHOE system settings and saving would.

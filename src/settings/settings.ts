@@ -25,6 +25,7 @@ import {
   readStoredAbilityCategories,
 } from "./abilityCategories";
 import { abilityCategoriesValidator } from "./validators/abilityCategoriesValidator";
+import type { StoredPresetBaseline } from "./presetBaseline";
 import { calledShotLocationsValidator } from "./validators/calledShotsValidator";
 import { initiativeOrderValidator } from "./validators/initiativeOrderValidator";
 import { abilityLayoutValidator } from "./validators/abilityLayoutValidator";
@@ -171,6 +172,27 @@ export const settings = {
     key: "systemPreset",
     name: "System preset",
     default: "pathOfCthulhuPreset",
+  }),
+  /**
+   * The preset's values when it was last applied. The settings window saves
+   * it if they've chosen a preset, and otherwise leaves it alone, in case
+   * it's changed since the window opened.
+   */
+  presetBaseline: createSetting<StoredPresetBaseline | null>()(Object)({
+    key: "presetBaseline",
+    name: "Preset baseline",
+    default: null,
+    exportable: false,
+  }),
+  /**
+   * Whether this is a new world whose GM hasn't chosen a preset (or to keep
+   * the one it started with). Saved like `presetBaseline`.
+   */
+  awaitingPresetChoice: createSettingBoolean({
+    key: "awaitingPresetChoice",
+    name: "Waiting for the GM to choose a preset?",
+    default: false,
+    exportable: false,
   }),
   useBoost: createSettingBoolean({
     key: "useBoost",
