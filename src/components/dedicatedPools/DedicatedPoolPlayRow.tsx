@@ -9,7 +9,7 @@ import { useItemSelector } from "../../hooks/useItemSnapshot";
 import type { DedicatedPoolItem } from "../../module/items/dedicatedPool";
 import { css, cx } from "../../styled-system/css";
 import { displayText, row as rowClass } from "../../styled-system/recipes";
-import { PoolPips } from "../characters/PoolPips";
+import { NameAndPips } from "../characters/NameAndPips";
 import { RollPopover } from "../characters/RollPopover";
 import { Button } from "../inputs/Button";
 import { InputGrid } from "../inputs/InputGrid";
@@ -51,21 +51,20 @@ export const DedicatedPoolPlayRow = memo(function DedicatedPoolPlayRow({
     },
   };
   const cells = (
-    <>
-      <span className={css({ lineHeight: 1, overflowWrap: "anywhere" })}>
-        {row.name}
-        {row.scope !== "" && (
-          <span className={css({ display: "block", fontSize: "0.8em" })}>
-            {row.scope}
-          </span>
-        )}
-      </span>
-      <PoolPips
-        pool={row.pool}
-        rating={row.rating}
-        className={css({ justifySelf: "end" })}
-      />
-    </>
+    <NameAndPips
+      name={
+        <span className={css({ lineHeight: 1, overflowWrap: "anywhere" })}>
+          {row.name}
+          {row.scope !== "" && (
+            <span className={css({ display: "block", fontSize: "0.8em" })}>
+              {row.scope}
+            </span>
+          )}
+        </span>
+      }
+      pool={row.pool}
+      rating={row.rating}
+    />
   );
 
   if (!isEditable) {

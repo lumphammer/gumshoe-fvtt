@@ -87,8 +87,9 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
           className={css({
             gridArea: "investigative",
             display: "grid",
-            // the name, the pool's pips, and a Push button (Quick Shock)
-            gridTemplateColumns: "1fr max-content max-content",
+            // the name and the pool's pips (each row sharing its own width
+            // between them), and a Push button (Quick Shock)
+            gridTemplateColumns: "minmax(0, 1fr) max-content",
             columnGap: "0.2em",
             rowGap: "0.25em",
             alignItems: "center",
@@ -127,8 +128,9 @@ export const AbilitiesAreaPlay = memo(function AbilitiesAreaPlay({
           className={css({
             gridArea: "general",
             display: "grid",
-            // the name, the pool's pips, and a Push button (Quick Shock)
-            gridTemplateColumns: "1fr max-content max-content",
+            // the name and the pool's pips (each row sharing its own width
+            // between them), and a Push button (Quick Shock)
+            gridTemplateColumns: "minmax(0, 1fr) max-content",
             columnGap: "0.2em",
             rowGap: "0.25em",
             alignItems: "center",

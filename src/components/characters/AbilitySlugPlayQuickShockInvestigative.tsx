@@ -1,7 +1,7 @@
 import { memo, useCallback } from "react";
 
 import { AbilityRollRow } from "./AbilityRollRow";
-import { RowCategoryIcon } from "./RowCategoryIcon";
+import { AbilityRowName } from "./AbilityRowName";
 import { AbilityRowTags } from "./AbilityRowTags";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
@@ -50,20 +50,11 @@ export const AbilitySlugPlayQuickShockInvestigative = memo(
           ability={ability}
           className={css({ gridColumn: "1 / -2" })}
         >
-          <span
-            className={css({
-              gridColumn: "1 / -1",
-              lineHeight: 0.9,
-              // a long name wraps anywhere, not past the column
-              overflowWrap: "anywhere",
-            })}
-          >
-            <RowCategoryIcon
-              categoryName={categoryName}
-              categoryIconPath={categoryIconPath}
-            />
-            {name}
-          </span>
+          <AbilityRowName
+            name={name}
+            categoryName={categoryName}
+            categoryIconPath={categoryIconPath}
+          />
         </AbilityRollRow>
         <Button
           className={css({ width: "4.1em" })}
