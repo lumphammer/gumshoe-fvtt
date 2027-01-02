@@ -37,6 +37,7 @@ export const networkContact = "networkContact";
 export const dedicatedPool = "dedicatedPool";
 export const pillarOfSanity = "pillarOfSanity";
 export const sourceOfStability = "sourceOfStability";
+export const disorder = "disorder";
 
 // assets
 // all generated through https://game-icons.net/
@@ -54,6 +55,7 @@ export const networkContactIcon = `/systems/${systemId}/assets/icons/rotary-phon
 export const dedicatedPoolIcon = `/systems/${systemId}/assets/icons/magnifying-glass.webp`;
 export const pillarOfSanityIcon = `/systems/${systemId}/assets/icons/ionic-column.webp`;
 export const sourceOfStabilityIcon = `/systems/${systemId}/assets/icons/anchor.webp`;
+export const disorderIcon = `/systems/${systemId}/assets/icons/brainstorm.webp`;
 export const challengeIcon = `/systems/${systemId}/assets/icons/peaks.webp`;
 
 // packs
@@ -111,6 +113,7 @@ export const htmlDataModeMwNegate = "mw-negate";
 export const htmlDataModePush = "push";
 export const htmlDataModeBondRebuild = "bond-rebuild";
 export const htmlDataModeSourceTest = "source-test";
+export const htmlDataModeResistTest = "resist-test";
 export const htmlDataModeBondEstablish = "bond-establish";
 export const htmlDataModeBondCrisis = "bond-crisis";
 export const htmlDataModeBondCrisisCall = "bond-crisis-call";
@@ -125,6 +128,7 @@ export const htmlDataBondSpends = "data-bond-spends";
 export const htmlDataPoolSpends = "data-pool-spends";
 export const htmlDataBondRebuild = "data-bond-rebuild";
 export const htmlDataSourceTest = "data-source-test";
+export const htmlDataResistTest = "data-resist-test";
 export const htmlDataBondEstablish = "data-bond-establish";
 export const htmlDataBondCrisis = "data-bond-crisis";
 export const htmlDataBondCrisisCall = "data-bond-crisis-call";

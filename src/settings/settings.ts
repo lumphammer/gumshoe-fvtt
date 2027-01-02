@@ -644,6 +644,16 @@ export const settings = {
     name: "Category spent on tests with Sources",
     default: defaultSettings.sourceTestSpendCategory,
   }),
+  useDisorders: createSettingBoolean({
+    key: "useDisorders",
+    name: "Use disorders?",
+    default: defaultSettings.useDisorders,
+  }),
+  disordersName: createSettingString({
+    key: "disordersName",
+    name: "What disorders are called",
+    default: defaultSettings.disordersName,
+  }),
   useTrauma: createSettingBoolean({
     key: "useTrauma",
     name: "Use trauma?",

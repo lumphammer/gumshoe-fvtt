@@ -45,6 +45,8 @@ import {
 } from "./pcDerived";
 import type { SourceTest } from "../sources/sourceTest";
 import { getSourceTestIn } from "../sources/sourceTest";
+import type { ResistTest } from "../disorders/resistTest";
+import { getResistTestIn } from "../disorders/resistTest";
 import {
   adaptationThreshold,
   adaptedRatingCap,
@@ -670,6 +672,11 @@ export class PCModel extends ActiveCharacterModel<
     return getSourceTestIn({ ...this.view(), type: c.pc });
   }
 
+  /** What a test to resist a disorder would be (see `disorders/rules.ts`) */
+  getResistTest(difficultyModifier: number): ResistTest | null {
+    return getResistTestIn({ ...this.view(), type: c.pc }, difficultyModifier);
+  }
+
   /**
    * Only ordinary Bonds can be rebuilt this way (DELTA GREEN Bonds have their
    * own rules, p. 046), and a broken Bond is gone for good.
@@ -851,6 +858,14 @@ export class PCModel extends ActiveCharacterModel<
     await this.parent.createEmbeddedDocuments(
       "Item",
       [{ type: c.sourceOfStability, name: getTranslated("New Source") }],
+      { renderSheet: true },
+    );
+  };
+
+  createDisorder = async (): Promise<void> => {
+    await this.parent.createEmbeddedDocuments(
+      "Item",
+      [{ type: c.disorder, name: getTranslated("New Disorder") }],
       { renderSheet: true },
     );
   };

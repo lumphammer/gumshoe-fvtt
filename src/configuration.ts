@@ -43,6 +43,7 @@ import { DedicatedPoolModel } from "./module/items/dedicatedPool";
 import { NetworkContactModel } from "./module/items/networkContact";
 import { PillarOfSanityModel } from "./module/items/pillarOfSanity";
 import { SourceOfStabilityModel } from "./module/items/sourceOfStability";
+import { DisorderModel } from "./module/items/disorder";
 import { CardModel } from "./module/items/card";
 import { EquipmentModel } from "./module/items/equipment";
 import { GeneralAbilityModel } from "./module/items/generalAbility";
@@ -152,6 +153,7 @@ declare module "fvtt-types/configuration" {
       dedicatedPool: typeof DedicatedPoolModel;
       pillarOfSanity: typeof PillarOfSanityModel;
       sourceOfStability: typeof SourceOfStabilityModel;
+      disorder: typeof DisorderModel;
     };
     ChatMessage: {
       attack: typeof AttackMessageModel;
@@ -266,6 +268,7 @@ Hooks.once("init", function () {
   CONFIG.Item.dataModels.dedicatedPool = DedicatedPoolModel;
   CONFIG.Item.dataModels.pillarOfSanity = PillarOfSanityModel;
   CONFIG.Item.dataModels.sourceOfStability = SourceOfStabilityModel;
+  CONFIG.Item.dataModels.disorder = DisorderModel;
 
   CONFIG.ChatMessage.dataModels.attack = AttackMessageModel;
   CONFIG.ChatMessage.dataModels.abilityTest = AbilityTestMessageModel;
@@ -317,6 +320,7 @@ Hooks.once("init", function () {
       constants.dedicatedPool,
       constants.pillarOfSanity,
       constants.sourceOfStability,
+      constants.disorder,
     ],
   });
 

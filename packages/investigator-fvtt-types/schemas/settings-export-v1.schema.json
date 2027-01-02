@@ -362,6 +362,14 @@
       "type": "string",
       "description": "The investigative ability category a point is spent from to test Stability with a Source. Defaults to Interpersonal."
     },
+    "useDisorders": {
+      "type": "boolean",
+      "description": "Can PCs have disorders: lasting harm from losing too much Stability? If so, they're on the Psyche tab, and each can be resisted with a Stability test when something sets it off."
+    },
+    "disordersName": {
+      "type": "string",
+      "description": "What this game calls them, e.g. Mental Trauma. Empty (the default) for \"Disorders\", translated."
+    },
     "useTrauma": {
       "type": "boolean",
       "description": "Stability tests against trauma."

@@ -862,6 +862,17 @@ export interface PresetV1 {
    */
   sourceTestSpendCategory?: string;
   /**
+   * Can PCs have disorders: lasting harm from losing too much Stability? If
+   * so, they're on the Psyche tab, and each can be resisted with a Stability
+   * test when something sets it off.
+   */
+  useDisorders?: boolean;
+  /**
+   * What this game calls them, e.g. Mental Trauma. Empty (the default) for
+   * "Disorders", translated.
+   */
+  disordersName?: string;
+  /**
    * Stability tests against trauma.
    */
   useTrauma?: boolean;

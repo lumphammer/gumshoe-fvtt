@@ -179,6 +179,13 @@ const quickDeletes = [
     name: "Alice",
     settings: { useStabilityRules: true, useSourcesOfStability: true },
   },
+  {
+    type: "disorder",
+    what: "a disorder",
+    tab: "Psyche",
+    name: "Nightmares",
+    settings: { useStabilityRules: true, useDisorders: true },
+  },
 ] as const;
 
 for (const { type, what, tab, name, settings } of quickDeletes) {
@@ -287,6 +294,7 @@ const followedFields = {
   dedicatedPool: { notes: "<p>Changed notes</p>" },
   pillarOfSanity: { notes: "<p>Changed notes</p>" },
   sourceOfStability: { notes: "<p>Changed notes</p>" },
+  disorder: { notes: "<p>Changed notes</p>" },
   card: { description: "<p>Changed notes</p>" },
 } as const;
 

@@ -13,17 +13,17 @@ import { getSourceTestIn } from "../../module/sources/sourceTest";
 import { testWithSource } from "../../module/sources/testWithSource";
 import { hasZeroRatedPenalties } from "../../module/zeroRated/rules";
 import { css, cx } from "../../styled-system/css";
-import { button, displayText } from "../../styled-system/recipes";
+import { displayText } from "../../styled-system/recipes";
 import { ConditionsWarning } from "../abilities/ConditionsWarning";
 import { ZeroRatedWarning } from "../abilities/ZeroRatedWarning";
 import { Callout } from "../Callout";
-import { RollPopover } from "../characters/RollPopover";
 import { Button } from "../inputs/Button";
 import { GridField } from "../inputs/GridField";
 import { InputGrid } from "../inputs/InputGrid";
 import { Select } from "../inputs/Select";
 import { SpendButtons } from "../inputs/SpendButtons";
 import { Translate } from "../Translate";
+import { PsycheTestButton } from "./PsycheTestButton";
 
 type SourceTestPanelProps = {
   source: SourceOfStabilityItem;
@@ -204,38 +204,18 @@ export const SourceTestButton = ({
   });
   if (!isEditable) return null;
   return (
-    <RollPopover
-      trigger={
-        compact ? (
-          <i className="fa fa-hand-holding-heart" aria-hidden />
-        ) : (
-          <>
-            <i className="fa fa-hand-holding-heart" aria-hidden />{" "}
-            <Translate values={{ AbilityName: abilityName }}>
-              RegainAbilityName
-            </Translate>
-          </>
-        )
+    <PsycheTestButton
+      icon="fa-hand-holding-heart"
+      text={
+        <Translate values={{ AbilityName: abilityName }}>
+          RegainAbilityName
+        </Translate>
       }
-      triggerProps={{
-        className: cx(
-          button({ kind: compact ? "ghost" : "default" }),
-          compact
-            ? css({
-                "&&": { width: "auto" },
-                padding: "0 0.3em",
-                margin: "0.1em 0",
-                lineHeight: 1.4,
-              })
-            : css({ width: "100%" }),
-        ),
-        title: compact ? label : undefined,
-        "aria-label": label,
-      }}
       label={label}
+      compact={compact}
     >
       {(close) => <SourceTestPanel source={source} onDone={close} />}
-    </RollPopover>
+    </PsycheTestButton>
   );
 };
 

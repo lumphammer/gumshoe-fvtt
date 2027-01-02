@@ -273,6 +273,8 @@ export const defaultSettings: Required<PresetV1> = {
   stabilityPerSource: 3,
   useSourceTests: false,
   sourceTestSpendCategory: "Interpersonal",
+  useDisorders: false,
+  disordersName: "",
   useTrauma: false,
   traumaTypes: [],
   useNetworkContacts: false,
@@ -302,6 +304,9 @@ export const pathOfCthulhuPreset: Required<PresetV1> = {
   useRevelationLosses: true,
   // for Pulp games, which use Sources (PG p. 116)
   useSourceTests: true,
+  // PG p. 112
+  useDisorders: true,
+  disordersName: "Mental Trauma",
   useStabilityStates: true,
   stabilityStates: {
     shaken: { name: "Shaken", upTo: 0 },
@@ -410,6 +415,8 @@ export const niceBlackAgentsPreset: PresetV1 = {
   // three, whatever the rating (pp. 35–36)
   useSourcesOfStability: true,
   stabilityPerSource: 0,
+  // pp. 82–87
+  useDisorders: true,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
   useNetworkContacts: true,
@@ -453,6 +460,8 @@ export const nothingToFearPreset: PresetV1 = {
   useStabilityRules: true,
   // p. 16
   useSourcesOfStability: true,
+  // p. 48
+  useDisorders: true,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
 };
@@ -644,6 +653,8 @@ export const esoterroristsPreset: PresetV1 = {
   useStabilityRules: true,
   useStabilityStates: true,
   stabilityStates: incurablyInsaneStabilityStates,
+  // p. 32
+  useDisorders: true,
   useTrauma: true,
   traumaTypes: [basicTraumaType],
 };
@@ -852,6 +863,8 @@ export const fallOfDeltaGreenPreset: PresetV1 = {
   useSanityRules: true,
   sanityCapAbility: "The Unnatural",
   useStabilityStates: true,
+  // pp. 123–125
+  useDisorders: true,
   useBonds: true,
   useNetworkContacts: true,
   useTrauma: true,

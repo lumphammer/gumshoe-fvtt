@@ -44,7 +44,7 @@ exports[`reducer > should add a stat 1`] = `
 `;
 
 exports[`reducer > should apply a preset 1`] = `
-"@@ -1,66 +1,523 @@
+"@@ -1,66 +1,525 @@
   Object {
     "settings": Object {
       "pcStats": Object {
@@ -195,12 +195,16 @@ exports[`reducer > should apply a preset 1`] = `
 +           "stealth": Object {
 +             "name": "Stealth",
 +             "default": 0,
-+           },
+            },
 +           "stabilityLoss": Object {
 +             "name": "Stability Loss",
 +             "default": 0,
 +           },
-+         },
+          },
+-     "systemPreset": "dnd5e",
+-     "presetBaseline": null,
+-     "combatAbilities": Array [],
+-     "customThemePath": "",
 +         "useNpcCombatBonuses": false,
 +         "useTurnPassingInitiative": false,
 +         "initiativeOrder": "ratingThenPool",
@@ -312,17 +316,13 @@ exports[`reducer > should apply a preset 1`] = `
 +             "hitThreshold": 3,
 +             "weaponDamage": 0,
 +             "unarmedDamage": 0,
-            },
++           },
 +           Object {
 +             "name": "Headlight",
 +             "hitThreshold": 4,
 +             "weaponDamage": 0,
 +             "unarmedDamage": 0,
-            },
--     "systemPreset": "dnd5e",
--     "presetBaseline": null,
--     "combatAbilities": Array [],
--     "customThemePath": "",
++           },
 +         ],
 +         "unarmedAbility": "",
 +         "useLethalityAndAutofire": false,
@@ -377,14 +377,12 @@ exports[`reducer > should apply a preset 1`] = `
 +           "shattered": Object {
 +             "name": "Blasted",
 +             "upTo": -6,
-            },
++           },
 +           "gone": Object {
 +             "name": "Doomed",
 +             "upTo": -12,
             },
           },
--       "category1": Object {
--         "name": "initial category",
 +         "useBonds": false,
 +         "bondRebuildSpendCategory": "Interpersonal",
 +         "usePillarsOfSanity": true,
@@ -395,7 +393,9 @@ exports[`reducer > should apply a preset 1`] = `
 +             "name": "Distant from their concerns",
 +             "stability": 2,
 +             "sanity": 0,
-+           },
+            },
+-       "category1": Object {
+-         "name": "initial category",
 +           Object {
 +             "name": "A danger to innocents",
 +             "stability": 3,
@@ -416,6 +416,8 @@ exports[`reducer > should apply a preset 1`] = `
 +         "stabilityPerSource": 3,
 +         "useSourceTests": true,
 +         "sourceTestSpendCategory": "Interpersonal",
++         "useDisorders": true,
++         "disordersName": "Mental Trauma",
 +         "useTrauma": true,
 +         "traumaTypes": Array [
 +           Object {
@@ -604,7 +606,7 @@ exports[`reducer > should apply a preset 1`] = `
         "difficultyModifier": 0,
         "oneIsDamagingFailure": false,
         "damageModifier": 0,
-@@ -68,16 +525,17 @@
+@@ -68,16 +527,17 @@
       "zeroRatedAttacks": Object {
         "needsRating": false,
         "difficultyModifier": 0,
@@ -625,7 +627,7 @@ exports[`reducer > should apply a preset 1`] = `
         },
       ],
       "migrationFlags": Object {
-@@ -96,8 +554,8 @@
+@@ -96,8 +556,8 @@
       "useTurnPassingInitiative": false,
       "initiativeOrder": "ratingThenPool",
       "npcsDieBelowZero": false,
@@ -636,7 +638,7 @@ exports[`reducer > should apply a preset 1`] = `
       "useGunfireOnHumans": false,
       "useCriticalHits": false,
       "useLethalityAndAutofire": false,
-@@ -110,23 +568,51 @@
+@@ -110,23 +570,51 @@
       "useShotDryAndJams": false,
       "useExtendedRange": false,
       "useWalkingFire": false,
@@ -662,11 +664,11 @@ exports[`reducer > should apply a preset 1`] = `
 +       Object {
 +         "name": "Interpersonal",
 +         "iconPath": "systems/investigator/assets/icons/ability/speech-bubble.svg",
-        },
++       },
 +       Object {
 +         "name": "Technical",
 +         "iconPath": "systems/investigator/assets/icons/ability/hex_nut.svg",
-+       },
+        },
       ],
 -     "longNotes": Array [],
 +     "longNotes": Array [
@@ -698,7 +700,7 @@ exports[`reducer > should apply a preset 1`] = `
       "showEmptyInvestigativeCategories": false,
       "investigativeAbilityLayout": "grouped",
       "generalAbilityLayout": "grouped",
-@@ -139,42 +625,88 @@
+@@ -139,44 +627,90 @@
       "settingsHistory": Array [],
       "journalMemories": Object {},
       "cardCategories": Array [],
@@ -767,10 +769,14 @@ exports[`reducer > should apply a preset 1`] = `
       "stabilityPerSource": 3,
 -     "useSourceTests": false,
 -     "sourceTestSpendCategory": "",
+-     "useDisorders": false,
+-     "disordersName": "",
 -     "useTrauma": false,
 -     "traumaTypes": Array [],
 +     "useSourceTests": true,
 +     "sourceTestSpendCategory": "Interpersonal",
++     "useDisorders": true,
++     "disordersName": "Mental Trauma",
 +     "useTrauma": true,
 +     "traumaTypes": Array [
 +       Object {

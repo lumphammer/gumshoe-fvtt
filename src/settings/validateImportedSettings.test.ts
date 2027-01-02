@@ -91,6 +91,8 @@ it("should accept an older export without the damage application settings", () =
     "stabilityPerSource",
     "useSourceTests",
     "sourceTestSpendCategory",
+    "useDisorders",
+    "disordersName",
     "useTrauma",
     "traumaTypes",
     "useNetworkContacts",
@@ -178,6 +180,8 @@ it("should preserve the Sanity & Stability settings through a round trip", () =>
     stabilityPerSource: 0,
     useSourceTests: true,
     sourceTestSpendCategory: "Social",
+    useDisorders: true,
+    disordersName: "Scars",
     useTrauma: true,
     traumaTypes: [
       {

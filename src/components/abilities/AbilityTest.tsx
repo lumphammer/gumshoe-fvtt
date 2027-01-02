@@ -1,8 +1,7 @@
 import { memo, useState } from "react";
-import { FaHeartCrack } from "react-icons/fa6";
 
 import * as c from "../../constants";
-import { confirmADoodleDo } from "../../functions/confirmADoodleDo";
+import { confirmBondSpends } from "../../functions/confirmBondSpends";
 import { getTranslated } from "../../functions/getTranslated";
 import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useSettings } from "../../hooks/useSettings";
@@ -18,7 +17,6 @@ import {
   getTraumaTestDifficultyIn,
   isExhaustedIn,
 } from "../../module/actors/pcDerived";
-import { doesSpendBreakBond, getMaxBondSpend } from "../../module/bonds/rules";
 import type { AbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { isGeneralAbilitySnapshot } from "../../module/items/abilitySnapshots";
 import { doesSpendExhaust } from "../../module/exhaustion/rules";
@@ -63,6 +61,7 @@ import {
   hasZeroRatedPenalties,
 } from "../../module/zeroRated/rules";
 import { canBuyExtraDie, extraDieCost } from "../../module/mastery/rules";
+import { BondSpendFields } from "./BondSpendFields";
 import { ConditionsWarning } from "./ConditionsWarning";
 import { FleeingField } from "./FleeingField";
 import { HealingPanel } from "./HealingPanel";
@@ -235,7 +234,7 @@ export const AbilityTest = memo(function AbilityTest({
         isStability && areBondsOn(settings)
           ? // broken ones too, so nobody goes looking for them
             getBondsIn(snapshot.items).map((bond) => ({
-              _id: bond._id,
+              id: bond._id ?? "",
               name: bond.name,
               ...getBondPointsOf(bond),
             }))
@@ -327,31 +326,12 @@ export const AbilityTest = memo(function AbilityTest({
 
   const handleClickTest = async () => {
     // test with the live Bonds (the test re-checks what they can spare)
-    const spends = bonds.flatMap((bond) => {
-      const live = actor?.items.get(bond._id ?? "");
-      return isBondItem(live)
-        ? [{ bond: live, spend: bondSpends[bond._id ?? ""] ?? 0 }]
-        : [];
+    const spends = bonds.flatMap(({ id }) => {
+      const bond = actor?.items.get(id);
+      return isBondItem(bond) ? [{ bond, spend: bondSpends[id] ?? 0 }] : [];
     });
-    const breaking = spends.filter(({ bond, spend }) =>
-      doesSpendBreakBond(bond.system.points, spend),
-    );
-    if (breaking.length > 0) {
-      const yes = await confirmADoodleDo({
-        message: "SpendBreaksBondsConfirm",
-        confirmText: "Test",
-        cancelText: "Cancel",
-        confirmIconClass: "fa-dice",
-        resolveFalseOnCancel: true,
-        values: {
-          BondNames: new Intl.ListFormat(game.i18n?.lang).format(
-            breaking.map(({ bond }) => bond.name ?? ""),
-          ),
-        },
-      });
-      if (!yes) {
-        return;
-      }
+    if (!(await confirmBondSpends(spends))) {
+      return;
     }
     const liveTrauma =
       trauma && getTraumaTypes().find(({ id }) => id === trauma.id);
@@ -637,44 +617,14 @@ export const AbilityTest = memo(function AbilityTest({
           />
         </GridField>
       )}
-      {bonds.map((bond) => (
-        <GridField
-          key={bond._id}
-          label={
-            <>
-              <EmbeddedItemSheetLink
-                actor={actor}
-                id={bond._id}
-                name={bond.name}
-              />
-              {/* no points: the enabled buttons say how many there are */}
-              {bond.isBroken && (
-                <>
-                  {" "}
-                  <FaHeartCrack
-                    aria-hidden={false}
-                    role="img"
-                    title={getTranslated("Broken")}
-                    className={css({ verticalAlign: "middle" })}
-                  />
-                </>
-              )}
-            </>
-          }
-          // a label would pass clicks on the link to the buttons
-          noLabel
-        >
-          <SpendButtons
-            value={bondSpends[bond._id ?? ""] ?? 0}
-            onChange={(bondSpend) => {
-              const id = bond._id ?? "";
-              setBondSpends((current) => ({ ...current, [id]: bondSpend }));
-            }}
-            max={getMaxBondSpend(bond.points)}
-            disabled={bond.isBroken}
-          />
-        </GridField>
-      ))}
+      <BondSpendFields
+        actor={actor}
+        bonds={bonds}
+        spends={bondSpends}
+        onChange={(id, bondSpend) =>
+          setBondSpends((current) => ({ ...current, [id]: bondSpend }))
+        }
+      />
       {isGeneral && (
         <GridFieldStacked>
           <Button

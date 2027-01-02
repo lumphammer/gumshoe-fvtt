@@ -9,6 +9,7 @@ import { isDedicatedPoolItem } from "../module/items/dedicatedPool";
 import { isCardItem } from "../module/items/card";
 import { isEquipmentItem } from "../module/items/equipment";
 import { isAbilityItem } from "../module/items/exports";
+import { isDisorderItem } from "../module/items/disorder";
 import { isMwItem } from "../module/items/mwItem";
 import { isPersonalDetailItem } from "../module/items/personalDetail";
 import { isWeaponItem } from "../module/items/weapon";
@@ -23,6 +24,7 @@ import { MwItemSheet } from "./equipment/MwItemSheet";
 import { WeaponSheet } from "./equipment/WeaponSheet";
 import { NotesTypeContext } from "./NotesTypeContext";
 import { PersonalDetailSheet } from "./personalDetails/PersonalDetailSheet";
+import { DisorderSheet } from "./psyche/DisorderSheet";
 import { isSupportItem } from "./psyche/SupportRow";
 import { SupportSheet } from "./psyche/SupportSheet";
 import { ThrowError } from "./ThrowError";
@@ -69,6 +71,8 @@ export const ItemSheet = () => {
             <DedicatedPoolSheet />
           ) : isSupportItem(item) ? (
             <SupportSheet />
+          ) : isDisorderItem(item) ? (
+            <DisorderSheet />
           ) : (
             <ThrowError
               message={`No sheet defined for item type ${item.type}`}

@@ -23,7 +23,8 @@ PRs.
   Fighting (animals and monsters use Fighting, p. 089).
 - Occupation label "Department"; generic occupation "Agent".
 - Personal details: Military Service (item), Motivation (text).
-- Long notes: Service Record/Bio, Disorders, Notes. (Bonds and Network
+- Long notes: Service Record/Bio, Disorders, Notes. (Disorders have since
+  become items on the Psyche tab, which hides the empty note. Bonds and Network
   contacts have their own tabs.)
 - PC and NPC stats: the same as Trail of Cthulhu (Hit Threshold; plus Armor,
   Alertness, Stealth and Stability Loss for NPCs), which match the book's stat
