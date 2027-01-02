@@ -1,13 +1,11 @@
 import { useState } from "react";
 
 import * as constants from "../../constants";
-import { confirmBondSpends } from "../../functions/confirmBondSpends";
 import { getTranslated } from "../../functions/getTranslated";
 import { systemLogger } from "../../functions/utilities";
 import { useActorAndSettings } from "../../hooks/useActorSnapshot";
 import { useIsEditable } from "../../hooks/useIsEditable";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
-import { useSettings } from "../../hooks/useSettings";
 import { resistDisorder } from "../../module/disorders/resistDisorder";
 import { getResistTestIn } from "../../module/disorders/resistTest";
 import { isBondItem } from "../../module/items/bond";
@@ -80,13 +78,12 @@ const ResistPanel = ({
       const bond = actor?.items.get(id);
       return isBondItem(bond) ? [{ bond, spend: bondSpends[id] ?? 0 }] : [];
     });
-    if (!(await confirmBondSpends(spends))) return;
-    await resistDisorder(disorder, {
+    const made = await resistDisorder(disorder, {
       difficultyModifier: modifier,
       stabilitySpend: spend,
       bondSpends: spends,
     });
-    onDone();
+    if (made) onDone();
   };
 
   const onTest = () => {
@@ -198,16 +195,11 @@ export const ResistButton = ({
   const name = useItemSelector(disorder, (snapshot) => snapshot.name);
   // there may be several
   const label = getTranslated("ResistName", { Name: name });
-  const abilityName = useSettings((s) => s.stabilityAbility);
   if (!isEditable) return null;
   return (
     <PsycheTestButton
       icon="fa-shield-halved"
-      text={
-        <Translate values={{ AbilityName: abilityName }}>
-          ResistWithAbilityName
-        </Translate>
-      }
+      text={label}
       label={label}
       compact={compact}
     >

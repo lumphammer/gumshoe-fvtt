@@ -997,7 +997,6 @@
   "investigator.MarkCured": "Mark cured",
   "investigator.ItsComeBack": "It’s come back",
   "investigator.ResistName": "Resist {Name}",
-  "investigator.ResistWithAbilityName": "Resist it with {AbilityName}",
   "investigator.ResistHint": "Test {AbilityName} at Difficulty {Difficulty}. Failing loses no more than the points you spend.",
   "investigator.Resisted": "Resisted",
   "investigator.NotResisted": "Not resisted",

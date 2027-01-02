@@ -280,3 +280,102 @@ for (const cancelled of ["Stability", "card"]) {
     pageErrors.length = 0;
   });
 }
+
+/** Hold up the next roll, as entering dice by hand does, until it's let go */
+const holdNextRoll = (page: Page) =>
+  page.evaluate(() => {
+    const prototype = Roll.prototype as unknown as Record<
+      "evaluate",
+      (this: unknown, ...args: unknown[]) => Promise<unknown>
+    >;
+    const original = prototype.evaluate;
+    const wait = new Promise<void>((resolve) => {
+      (globalThis as unknown as { releaseRoll: () => void }).releaseRoll =
+        resolve;
+    });
+    prototype.evaluate = async function (...args) {
+      prototype.evaluate = original;
+      await wait;
+      return original.apply(this, args);
+    };
+  });
+
+const releaseRoll = (page: Page) =>
+  page.evaluate(() => {
+    (globalThis as unknown as { releaseRoll: () => void }).releaseRoll();
+  });
+
+test("a Bond isn't broken by what happens during the roll, but an unused one doesn't matter", async ({
+  page,
+}) => {
+  const { actorId, disorderId } = await setUpNicholls(page, {
+    settings: { useBonds: true },
+  });
+  const addBond = (name: string, points: number) =>
+    createOwnedItem(page, actorId, { name, type: "bond", system: { points } });
+  const momId = await addBond("Mom", 3);
+  const dadId = await addBond("Dad", 3);
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${disorderId}`);
+  await sheet.getByRole("button", { name: "Resist Shell Shock" }).click();
+  const panel = sheet.getByTestId("resist-panel");
+  await panel
+    .getByRole("radiogroup", { name: "Mom" })
+    .or(panel.getByRole("group", { name: "Mom" }))
+    .getByText("2", { exact: true })
+    .click();
+  const testButton = panel.getByRole("button", { name: "Test" });
+  const setMom = (points: number) =>
+    page.evaluate(
+      async ({ actorId, momId, points }) => {
+        await game.actors
+          .get(actorId)!
+          .items.get(momId)!
+          .update({ system: { points } });
+      },
+      { actorId, momId, points },
+    );
+  await forceDice(page, 4);
+  await holdNextRoll(page);
+  await testButton.click();
+  await setMom(1);
+  await releaseRoll(page);
+  await expect(
+    page.locator("#notifications", { hasText: "make that test any more" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => game.messages.size)).toBe(0);
+
+  await setMom(3);
+  await holdNextRoll(page);
+  await testButton.click();
+  await page.evaluate(
+    async ({ actorId, dadId }) => {
+      await game.actors.get(actorId)!.items.get(dadId)!.delete();
+    },
+    { actorId, dadId },
+  );
+  await releaseRoll(page);
+  await expect(
+    lastChatMessage(page).getByTestId("resist-test-card"),
+  ).toContainText("Mom 2");
+});
+
+test("nothing's posted for someone deleted during the roll", async ({
+  page,
+}) => {
+  const { actorId, disorderId } = await setUpNicholls(page);
+  await holdNextRoll(page);
+  const sheet = await openSheet(page, `Actor.${actorId}.Item.${disorderId}`);
+  await sheet.getByRole("button", { name: "Resist Shell Shock" }).click();
+  await sheet
+    .getByTestId("resist-panel")
+    .getByRole("button", { name: "Test" })
+    .click();
+  await page.evaluate(async (actorId) => {
+    await game.actors.get(actorId)!.delete();
+  }, actorId);
+  await releaseRoll(page);
+  await expect(
+    page.locator("#notifications", { hasText: "make that test any more" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => game.messages.size)).toBe(0);
+});
