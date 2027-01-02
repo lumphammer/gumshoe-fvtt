@@ -40,7 +40,7 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
       </InputGrid>
       {settings.useSourcesOfStability && (
         <>
-          <SettingsNote>
+          <SettingsNote mode="info">
             <NamedTranslate>SourcesNote</NamedTranslate>
           </SettingsNote>
           <InputGrid>
@@ -66,7 +66,7 @@ export const SourcesSettings = ({ setters }: { setters: Setters }) => {
             )}
           </InputGrid>
           {settings.useSourceTests && (
-            <SettingsNote>
+            <SettingsNote mode="info">
               <NamedTranslate>SourceTestsNote</NamedTranslate>
             </SettingsNote>
           )}

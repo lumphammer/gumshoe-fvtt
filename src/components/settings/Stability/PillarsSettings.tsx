@@ -53,7 +53,7 @@ export const PillarsSettings = ({ setters }: { setters: Setters }) => {
         )}
       </InputGrid>
       {settings.usePillarsOfSanity && (
-        <SettingsNote>
+        <SettingsNote mode="info">
           <NamedTranslate>PillarsNote</NamedTranslate>
         </SettingsNote>
       )}

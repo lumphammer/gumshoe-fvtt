@@ -60,7 +60,7 @@ export const CalledShotsSettings = ({ setters }: { setters: Setters }) => {
       </InputGrid>
       {settings.useCalledShots && (
         <>
-          <SettingsNote>
+          <SettingsNote mode="info">
             <Translate>CalledShotsNote</Translate>
           </SettingsNote>
           <div

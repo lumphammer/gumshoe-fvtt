@@ -58,7 +58,7 @@ export const RevelationsSettings = ({ setters }: { setters: Setters }) => {
       </InputGrid>
       {settings.useRevelationLosses && (
         <>
-          <SettingsNote>
+          <SettingsNote mode="info">
             <Translate
               values={{ ...names, AbilityName: settings.sanityCapAbility }}
             >
