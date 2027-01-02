@@ -121,7 +121,7 @@ const ResistPanel = ({
           })}
         >
           <b>
-            <Translate>What sets it off</Translate>
+            <Translate>Triggers</Translate>
           </b>
           {": "}
           {trigger}

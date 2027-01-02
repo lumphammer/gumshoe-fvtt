@@ -74,7 +74,7 @@ test("resisting one costs only the points spent", async ({ page }) => {
   );
   await section.getByRole("button", { name: "Resist Shell Shock" }).click();
   const panel = sheet.getByTestId("resist-panel");
-  await expect(panel).toContainText("What sets it off: Sudden bangs");
+  await expect(panel).toContainText("Triggers: Sudden bangs");
   await expect(panel).toContainText("Test Stability at Difficulty 4.");
   await expect(panel.getByTestId("conditions-warning")).toHaveCount(0);
   // more than 3 would make no difference
@@ -207,8 +207,8 @@ test("one can be added, and filled in", async ({ page }) => {
     actorId,
   );
   const sheet = await openSheet(page, `Actor.${actorId}.Item.${id}`);
-  await sheet.getByLabel("What sets it off").fill("The sea");
-  await sheet.getByLabel("What happens if it’s not resisted").fill("Flees");
+  await sheet.getByLabel("Triggers").fill("The sea");
+  await sheet.getByLabel("Acute Episode").fill("Flees");
   await sheet.getByLabel("Difficulty modifier").fill("2");
   await expect
     .poll(() =>
@@ -240,9 +240,7 @@ test("there's nothing of them with the setting off", async ({ page }) => {
     settings: { useDisorders: false },
   });
   const sheet = await openSheet(page, `Actor.${actorId}.Item.${disorderId}`);
-  await expect(sheet.getByLabel("What sets it off")).toHaveValue(
-    "Sudden bangs",
-  );
+  await expect(sheet.getByLabel("Triggers")).toHaveValue("Sudden bangs");
   await expect(
     sheet.getByRole("button", { name: "Resist Shell Shock" }),
   ).toHaveCount(0);

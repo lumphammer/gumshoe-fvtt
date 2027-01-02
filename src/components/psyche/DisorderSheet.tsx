@@ -55,14 +55,14 @@ export const DisorderSheet = memo(function DisorderSheet() {
             overflow: "auto",
           }}
         >
-          <GridField label="What sets it off">
+          <GridField label="Triggers">
             <AsyncTextArea
               className={textAreaClass}
               value={system.trigger}
               onChange={setTrigger}
             />
           </GridField>
-          <GridField label="What happens if its not resisted">
+          <GridField label="Acute Episode">
             <AsyncTextArea
               className={textAreaClass}
               value={system.episode}

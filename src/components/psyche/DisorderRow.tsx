@@ -39,7 +39,7 @@ export const DisorderRow = memo(function DisorderRow({
         row.trigger.trim() !== "" && (
           <div
             data-testid="disorder-trigger"
-            title={getTranslated("What sets it off")}
+            title={getTranslated("Triggers")}
             className={css({
               fontSize: "0.9em",
               // under the name, not its icon
