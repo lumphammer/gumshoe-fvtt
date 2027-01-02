@@ -1,6 +1,7 @@
 import {
   bondIcon,
   dedicatedPoolIcon,
+  disorderIcon,
   networkContactIcon,
   cardIcon,
   equipmentIcon,
@@ -22,6 +23,7 @@ import { isGeneralAbilityItem } from "../module/items/generalAbility";
 import { isPersonalDetailItem } from "../module/items/personalDetail";
 import { isPillarOfSanityItem } from "../module/items/pillarOfSanity";
 import { isSourceOfStabilityItem } from "../module/items/sourceOfStability";
+import { isDisorderItem } from "../module/items/disorder";
 import { isWeaponItem } from "../module/items/weapon";
 
 export const installItemImageHookHandler = () => {
@@ -57,7 +59,9 @@ export const installItemImageHookHandler = () => {
                             ? pillarOfSanityIcon
                             : isSourceOfStabilityItem(item)
                               ? sourceOfStabilityIcon
-                              : investigativeAbilityIcon,
+                              : isDisorderItem(item)
+                                ? disorderIcon
+                                : investigativeAbilityIcon,
         });
       }
     },

@@ -77,6 +77,7 @@ type RuleSystems = {
   >;
   pillarOfSanity: Pick<ItemSystems["pillarOfSanity"], "isLost">;
   sourceOfStability: Pick<ItemSystems["sourceOfStability"], "isLost">;
+  disorder: Pick<ItemSystems["disorder"], "isCured">;
 };
 export type ItemView = {
   [K in Item.SubType]: {
@@ -500,6 +501,25 @@ export function getSupportsIn<
     compareSupports(
       { name: a.name, isLost: isLost(a) },
       { name: b.name, isLost: isLost(b) },
+    ),
+  );
+}
+
+/** Disorders in display order: by name, the cured ones last */
+export function getDisordersIn<T extends ItemView>(
+  items: readonly T[],
+): OfType<T, typeof c.disorder>[] {
+  const isCured = (item: ItemView) =>
+    item.type === c.disorder && (item.system.isCured ?? false);
+  return (
+    items.filter((item) => item.type === c.disorder) as OfType<
+      T,
+      typeof c.disorder
+    >[]
+  ).toSorted((a, b) =>
+    compareSupports(
+      { name: a.name, isLost: isCured(a) },
+      { name: b.name, isLost: isCured(b) },
     ),
   );
 }

@@ -24,6 +24,7 @@ import { RevelationCard } from "../components/messageCards/RevelationCard";
 import { RefreshCard } from "../components/messageCards/RefreshCard";
 import { NetworkContactCard } from "../components/messageCards/NetworkContactCard";
 import { RebuildBondCard } from "../components/messageCards/RebuildBondCard";
+import { ResistTestCard } from "../components/messageCards/ResistTestCard";
 import { SourceTestCard } from "../components/messageCards/SourceTestCard";
 import { TeamCrisisCard } from "../components/messageCards/TeamCrisisCard";
 import { TraumaTestCard } from "../components/messageCards/TraumaTestCard";
@@ -39,6 +40,7 @@ import { parseTraumaTestRecord } from "../module/stability/trauma";
 import { parseCrisisCall, parseCrisisRecord } from "../module/bonds/crisis";
 import { parseEstablishRecord } from "../module/bonds/establish";
 import { parseRebuildRecord } from "../module/bonds/rebuild";
+import { parseResistTestRecord } from "../module/disorders/rules";
 import { parseSourceTestRecord } from "../module/sources/rules";
 import {
   parseConsciousnessCall,
@@ -422,6 +424,22 @@ export const installAbilityCardChatWrangler = () => {
           renderCardNow(
             el,
             <SourceTestCard record={record} imageUrl={imageUrl ?? ""} />,
+          );
+        }
+        return;
+      }
+
+      // and one to resist a disorder
+      if (mode === constants.htmlDataModeResistTest) {
+        const record = parseResistTestRecord(
+          el.getAttribute(constants.htmlDataResistTest),
+        );
+        if (record === null) {
+          renderBroken("BrokenCardDamaged");
+        } else {
+          renderCardNow(
+            el,
+            <ResistTestCard record={record} imageUrl={imageUrl ?? ""} />,
           );
         }
         return;

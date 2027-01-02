@@ -1,20 +1,15 @@
 import { memo } from "react";
 
 import { getTranslated } from "../../functions/getTranslated";
-import { openSheet } from "../../functions/openSheet";
-import { useDragStart } from "../../hooks/useDragStart";
 import { useItemSelector } from "../../hooks/useItemSnapshot";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import type { PillarOfSanityItem } from "../../module/items/pillarOfSanity";
 import { isPillarOfSanityItem } from "../../module/items/pillarOfSanity";
 import type { SourceOfStabilityItem } from "../../module/items/sourceOfStability";
 import { isSourceOfStabilityItem } from "../../module/items/sourceOfStability";
-import { css, cx } from "../../styled-system/css";
-import { row as rowClass } from "../../styled-system/recipes";
-import { ItemNameWithIcon } from "../characters/ItemNameWithIcon";
-import { clickable } from "../clickable";
-import { DeleteItemButton } from "../inputs/DeleteItemButton";
+import { css } from "../../styled-system/css";
 import { ItemRowButton } from "../inputs/ItemRowButton";
+import { PsycheRow } from "./PsycheRow";
 import { SourceTestButton } from "./SourceTestButton";
 
 export type SupportItem = PillarOfSanityItem | SourceOfStabilityItem;
@@ -43,47 +38,15 @@ export const SupportRow = memo(function SupportRow({
     isLost: system.isLost,
   }));
   const { setIsLost } = useSystemMethods(support);
-  const onDragStart = useDragStart();
 
   return (
-    <div
-      className={cx(
-        rowClass({ interactive: true }),
-        css({
-          gridColumn: "1/-1",
-          display: "grid",
-          gridTemplateColumns: "subgrid",
-          alignItems: "center",
-        }),
-      )}
+    <PsycheRow
+      item={support}
+      view={row}
+      isGone={row.isLost}
+      goneLabel={getTranslated("NameLost", { Name: row.name })}
+      testId="support-row"
     >
-      {/* everything but the buttons, to click and drag */}
-      <a
-        className={css({
-          padding: "0.2em 0.25em",
-          cursor: "pointer",
-          minWidth: 0,
-          "&&:hover": { textDecoration: "none" },
-        })}
-        {...clickable(() => openSheet(support))}
-        aria-label={
-          row.isLost ? getTranslated("NameLost", { Name: row.name }) : undefined
-        }
-        data-item-id={support.id}
-        data-testid="support-row"
-        onDragStart={onDragStart}
-        draggable="true"
-      >
-        <ItemNameWithIcon
-          item={row}
-          title={row.name}
-          className={
-            row.isLost
-              ? css({ textDecoration: "line-through", opacity: 0.6 })
-              : undefined
-          }
-        />
-      </a>
       {offersTest && (
         // empty for a lost one, to keep the column
         <div className={css({ alignSelf: "center" })}>
@@ -97,8 +60,7 @@ export const SupportRow = memo(function SupportRow({
         icon={row.isLost ? "fa-rotate-left" : "fa-heart-crack"}
         onClick={() => void setIsLost(!row.isLost)}
       />
-      <DeleteItemButton item={support} />
-    </div>
+    </PsycheRow>
   );
 });
 

@@ -10,10 +10,9 @@ import { getSupportsIn } from "../../module/actors/pcDerived";
 import { findGeneralAbilityIn } from "../../module/items/findGeneralAbility";
 import { getSupportedCount, ratingPerPillar } from "../../module/pillars/rules";
 import { areSourceTestsOn } from "../../module/stability/settings";
-import { css, cx } from "../../styled-system/css";
-import { tableHeader } from "../../styled-system/recipes";
-import { Button } from "../inputs/Button";
+import { css } from "../../styled-system/css";
 import { Translate } from "../Translate";
+import { PsycheSection } from "./PsycheSection";
 import type { SupportItem } from "./SupportRow";
 import { isSupportItem, SupportRow } from "./SupportRow";
 
@@ -67,17 +66,10 @@ export const SupportsSection = memo(function SupportsSection({
   const text = texts[type];
 
   return (
-    <section data-testid={isPillars ? "pillars" : "sources"}>
-      <div
-        className={css({
-          display: "flex",
-          flexDirection: "row",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: "0.5em",
-        })}
-      >
-        <h2 className={css({ flex: "[1]", "&&": { margin: 0 } })}>
+    <PsycheSection
+      testId={isPillars ? "pillars" : "sources"}
+      heading={
+        <>
           <Translate>{text.heading}</Translate>
           {supported !== null && (
             <small
@@ -95,53 +87,23 @@ export const SupportsSection = memo(function SupportsSection({
               </Translate>
             </small>
           )}
-        </h2>
-        <Button
-          className={css({ flexBasis: "max-content" })}
-          onClick={isPillars ? createPillarOfSanity : createSourceOfStability}
-        >
-          <i className="fa fa-plus" />
-          <Translate>{text.add}</Translate>
-        </Button>
-      </div>
-
-      {supports.length === 0 ? (
-        <i className={css({ display: "block", fontSize: "1.2em" })}>
-          <Translate>{text.none}</Translate>
-        </i>
-      ) : (
-        <div
-          className={css({
-            marginTop: "0.5em",
-            display: "grid",
-            gridAutoRows: "min-content",
-            columnGap: "0.5em",
-          })}
-          style={{
-            // name, (test,) lost, delete
-            gridTemplateColumns: `minmax(0, 1fr) repeat(${offersTest ? 3 : 2}, max-content)`,
-          }}
-        >
-          <div
-            className={cx(
-              tableHeader(),
-              css({ gridColumn: "1/-1", "& > *": { paddingInline: "0.25em" } }),
-            )}
-          >
-            <div>
-              <Translate>Name</Translate>
-            </div>
-          </div>
-          {supports.map((support) => (
-            <SupportRow
-              key={support.id}
-              support={support}
-              offersTest={offersTest}
-            />
-          ))}
-        </div>
-      )}
-    </section>
+        </>
+      }
+      add={text.add}
+      onAdd={isPillars ? createPillarOfSanity : createSourceOfStability}
+      none={text.none}
+      isEmpty={supports.length === 0}
+      // (test,) lost, delete
+      actionCount={offersTest ? 3 : 2}
+    >
+      {supports.map((support) => (
+        <SupportRow
+          key={support.id}
+          support={support}
+          offersTest={offersTest}
+        />
+      ))}
+    </PsycheSection>
   );
 });
 

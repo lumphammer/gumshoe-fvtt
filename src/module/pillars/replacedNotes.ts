@@ -1,5 +1,5 @@
 // Notes fields which the Psyche tab replaces. Our presets have some for
-// Pillars of Sanity and Sources of Stability, from before those were items,
+// Pillars of Sanity, Sources of Stability and disorders, from before those were items,
 // and characters may still have things written there. Pure: keep Foundry out
 // of this file.
 
@@ -10,13 +10,19 @@
  */
 export function isNotesFieldReplaced(
   name: string,
-  { pillarsOn, sourcesOn }: { pillarsOn: boolean; sourcesOn: boolean },
+  {
+    pillarsOn,
+    sourcesOn,
+    disordersOn,
+  }: { pillarsOn: boolean; sourcesOn: boolean; disordersOn: boolean },
 ): boolean {
   switch (name.trim().toLowerCase()) {
     case "pillars of sanity":
       return pillarsOn;
     case "sources of stability":
       return sourcesOn;
+    case "disorders":
+      return disordersOn;
     default:
       return false;
   }

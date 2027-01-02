@@ -53,7 +53,7 @@ export const StabilityStatesSettings = ({ setters }: { setters: Setters }) => {
       </InputGrid>
       {settings.useStabilityStates && (
         <>
-          <SettingsNote>
+          <SettingsNote mode="info">
             <NamedTranslate>StabilityStatesNote</NamedTranslate>{" "}
             <SettingBadge setting="stabilityStates" />
           </SettingsNote>

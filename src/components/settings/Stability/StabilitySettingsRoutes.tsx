@@ -3,6 +3,7 @@ import type { Setters } from "../types";
 import { BondsSettings } from "./BondsSettings";
 import {
   bondsSettings,
+  disordersSettings,
   pillarsSettings,
   revelationsSettings,
   sourcesSettings,
@@ -10,6 +11,7 @@ import {
   traumaType,
   traumaTypes,
 } from "./directions";
+import { DisordersSettings } from "./DisordersSettings";
 import { PillarsSettings } from "./PillarsSettings";
 import { RevelationsSettings } from "./RevelationsSettings";
 import { SourcesSettings } from "./SourcesSettings";
@@ -39,6 +41,9 @@ export const StabilitySettingsRoutes = ({ setters }: { setters: Setters }) => {
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute direction={sourcesSettings} margin="0em">
         <SourcesSettings setters={setters} />
+      </SlideInNestedPanelRoute>
+      <SlideInNestedPanelRoute direction={disordersSettings} margin="0em">
+        <DisordersSettings setters={setters} />
       </SlideInNestedPanelRoute>
       <SlideInNestedPanelRoute
         direction={traumaTypes}

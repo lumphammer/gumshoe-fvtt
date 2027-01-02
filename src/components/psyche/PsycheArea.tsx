@@ -7,6 +7,7 @@ import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { assertPCActor } from "../../module/actors/pc";
 import {
   areBondsOn,
+  areDisordersOn,
   arePillarsOn,
   areSourcesOn,
   getAdaptableTraumaTypesFrom,
@@ -20,6 +21,7 @@ import { EstablishBondPanel } from "../bonds/EstablishBondPanel";
 import { NestedTeamCrisisPanel } from "../bonds/NestedTeamCrisisPanel";
 import { SlideInNestedPanelRoute } from "../nestedPanels/SlideInNestedPanelRoute";
 import { UnderPanels } from "../nestedPanels/UnderPanels";
+import { DisordersSection } from "./DisordersSection";
 import { SupportsSection } from "./SupportsSection";
 
 /**
@@ -35,6 +37,7 @@ export const PsycheArea = memo(function PsycheArea() {
     adaptations: getAdaptableTraumaTypesFrom(s).length > 0,
     pillars: arePillarsOn(s),
     sources: areSourcesOn(s),
+    disorders: areDisordersOn(s),
   }));
 
   return (
@@ -59,6 +62,7 @@ export const PsycheArea = memo(function PsycheArea() {
           {show.sources && (
             <SupportsSection actor={actor} type={constants.sourceOfStability} />
           )}
+          {show.disorders && <DisordersSection actor={actor} />}
         </div>
       </UnderPanels>
       <SlideInNestedPanelRoute direction={establish}>

@@ -71,6 +71,7 @@ export const stabilityRulesOn = {
   useRevelationLosses: false,
   useSourcesOfStability: false,
   useSourceTests: false,
+  useDisorders: false,
   useTrauma: true,
   traumaTypes: fodgTraumaTypes(),
 };

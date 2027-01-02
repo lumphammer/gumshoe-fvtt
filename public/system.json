@@ -319,7 +319,8 @@
       "networkContact": {},
       "dedicatedPool": {},
       "pillarOfSanity": {},
-      "sourceOfStability": {}
+      "sourceOfStability": {},
+      "disorder": {}
     },
     "Combat": {
       "turnPassing": {},

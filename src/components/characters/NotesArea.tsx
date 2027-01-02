@@ -7,7 +7,11 @@ import { useActorSheetContext } from "../../hooks/useSheetContexts";
 import { useSystemMethods } from "../../hooks/useSystemMethods";
 import { assertPCActor } from "../../module/actors/pc";
 import { isNotesFieldReplaced } from "../../module/pillars/replacedNotes";
-import { arePillarsOn, areSourcesOn } from "../../module/stability/settings";
+import {
+  areDisordersOn,
+  arePillarsOn,
+  areSourcesOn,
+} from "../../module/stability/settings";
 import { IndexedRichTextEditor } from "../inputs/IndexedRichTextEditor";
 import { NotesTypeContext } from "../NotesTypeContext";
 import { Translate } from "../Translate";
@@ -44,6 +48,7 @@ export const NotesArea = memo(function NotesArea({
       isNotesFieldReplaced(name, {
         pillarsOn: arePillarsOn(s),
         sourcesOn: areSourcesOn(s),
+        disordersOn: areDisordersOn(s),
       }),
     ),
   );

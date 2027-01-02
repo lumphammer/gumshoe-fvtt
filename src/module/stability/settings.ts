@@ -61,6 +61,16 @@ export function areSourceTestsOn(s: SettingsView = liveSettings): boolean {
   return areSourcesOn(s) && s.useSourceTests;
 }
 
+/** Whether PCs can have disorders (see `module/disorders`) */
+export function areDisordersOn(s: SettingsView = liveSettings): boolean {
+  return isStabilityOn(s) && s.useDisorders;
+}
+
+/** What disorders are called: as configured, or the translated default */
+export function getDisordersName(s: SettingsView = liveSettings): string {
+  return s.disordersName || getTranslated("Disorders");
+}
+
 /** The highest pool in each state, or null if states are off */
 export function getStabilityThresholds(
   s: SettingsView = liveSettings,
@@ -115,6 +125,7 @@ export function isPsycheTabOn(s: SettingsView = liveSettings): boolean {
     areBondsOn(s) ||
     getAdaptableTraumaTypesFrom(s).length > 0 ||
     arePillarsOn(s) ||
-    areSourcesOn(s)
+    areSourcesOn(s) ||
+    areDisordersOn(s)
   );
 }

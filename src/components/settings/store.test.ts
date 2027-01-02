@@ -165,6 +165,8 @@ const initialState: State = {
     stabilityPerSource: 3,
     useSourceTests: false,
     sourceTestSpendCategory: "",
+    useDisorders: false,
+    disordersName: "",
     useTrauma: false,
     traumaTypes: [],
     useNetworkContacts: false,

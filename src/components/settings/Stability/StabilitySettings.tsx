@@ -89,7 +89,7 @@ export const StabilitySettings = ({ setters }: { setters: Setters }) => {
       {settings.useStabilityRules && (
         <>
           {settings.useSanityRules && (
-            <SettingsNote>
+            <SettingsNote mode="info">
               <NamedTranslate>SanityCapNote</NamedTranslate>
             </SettingsNote>
           )}

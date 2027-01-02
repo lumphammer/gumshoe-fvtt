@@ -20,6 +20,7 @@ import type { NetworkContactSystemData } from "../items/networkContact";
 import type { PersonalDetailSystemData } from "../items/personalDetail";
 import type { PillarOfSanitySystemData } from "../items/pillarOfSanity";
 import type { SourceOfStabilitySystemData } from "../items/sourceOfStability";
+import type { DisorderSystemData } from "../items/disorder";
 import type { WeaponSystemData } from "../items/weapon";
 import type { DeepReadonly } from "./createSnapshotStore";
 
@@ -37,6 +38,7 @@ export type ItemSystems = {
   dedicatedPool: DedicatedPoolSystemData;
   pillarOfSanity: PillarOfSanitySystemData;
   sourceOfStability: SourceOfStabilitySystemData;
+  disorder: DisorderSystemData;
 };
 export type ItemType = keyof ItemSystems;
 

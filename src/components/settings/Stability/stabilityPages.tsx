@@ -2,6 +2,7 @@ import { Translate } from "../../Translate";
 import type { SettingsPageDef } from "../SettingsMenu";
 import {
   bondsSettings,
+  disordersSettings,
   pillarsSettings,
   revelationsSettings,
   sourcesSettings,
@@ -45,6 +46,12 @@ export const stabilityPages: SettingsPageDef[] = [
     label: "Sources of Stability",
     description: "SourcesOfStabilityDescription",
     summary: (s) => onOff(s.useSourcesOfStability),
+  },
+  {
+    direction: disordersSettings,
+    label: "Disorders",
+    description: "DisordersDescription",
+    summary: (s) => onOff(s.useDisorders),
   },
   {
     direction: traumaTypes,

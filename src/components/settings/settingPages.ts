@@ -327,6 +327,14 @@ export const settingPages: Record<PageSetting, SettingInfo> = {
     page: [stabilitySettings, stability.sourcesSettings],
     label: "Category spent on the test",
   },
+  useDisorders: {
+    page: [stabilitySettings, stability.disordersSettings],
+    label: "Use disorders?",
+  },
+  disordersName: {
+    page: [stabilitySettings, stability.disordersSettings],
+    label: "What to call them",
+  },
   useTrauma: {
     page: [stabilitySettings, stability.traumaTypes],
     label: "Use trauma?",

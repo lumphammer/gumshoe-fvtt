@@ -66,7 +66,7 @@ Rules in `src/module/stability/` (pure, tested); Foundry glue alongside.
     +1 when Shaken or worse before the test.
   - A failure loses the potential loss.
   - Getting worse (Shaken, Shattered, Gone) shows what that means on the
-    card, as reminders: disorders aren't tracked.
+    card, as reminders. (Disorders are items on the Psyche tab now: #1675.)
   - Newly Shattered: the Stability rating drops by 1, automatically.
   - Unnatural: newly Shaken costs 1 Sanity rating, newly Shattered 2, less
     whatever this operation's shocks have already cost

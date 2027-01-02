@@ -15,7 +15,7 @@ export const SafeHavenSettings = ({ setters }: { setters: Setters }) => {
 
   return (
     <>
-      <SettingsNote>
+      <SettingsNote mode="info">
         <Translate>SafeHavensNote</Translate>
       </SettingsNote>
       <InputGrid>
