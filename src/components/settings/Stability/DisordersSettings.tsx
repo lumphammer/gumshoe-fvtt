@@ -31,7 +31,7 @@ export const DisordersSettings = ({ setters }: { setters: Setters }) => {
         )}
       </InputGrid>
       {settings.useDisorders && (
-        <SettingsNote>
+        <SettingsNote mode="info">
           <NamedTranslate>DisordersNote</NamedTranslate>
         </SettingsNote>
       )}
